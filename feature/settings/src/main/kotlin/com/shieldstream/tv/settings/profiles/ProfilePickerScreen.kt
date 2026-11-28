@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -55,7 +56,7 @@ import com.shieldstream.tv.ui.component.onBackKey
 import com.shieldstream.tv.ui.component.tvClickable
 import kotlinx.coroutines.delay
 
-internal val ProfileBackground = Brush.verticalGradient(listOf(AppColors.BackgroundRaised, Color.Black))
+internal val ProfileBackground: Brush = SolidColor(AppColors.Background)
 internal val ProfileMuted = AppColors.TextTertiary
 
 @Composable
@@ -67,7 +68,7 @@ fun ProfilePickerScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? ProfilesUiState.Ready ?: run {
-        Box(Modifier.fillMaxSize().background(Color.Black))
+        Box(Modifier.fillMaxSize().background(AppColors.Background))
         return
     }
     var manage by remember { mutableStateOf(false) }
@@ -233,7 +234,7 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
                     scaleX = scale
                     scaleY = scale
                 }
-                .border(FocusStyle.Border, if (focused) Color.White else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
+                .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
                 .padding(6.dp),
         ) {
             ProfileAvatar(initial = profile.initial, avatar = profile.avatar, size = TileSize, image = profile.avatarImage)
@@ -251,7 +252,7 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
         Spacer(Modifier.height(16.dp))
         Text(
             profile.name,
-            color = if (focused) Color.White else ProfileMuted,
+            color = if (focused) FocusStyle.Content else ProfileMuted,
             fontSize = 20.sp,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
@@ -292,7 +293,7 @@ private fun AddTile(onClick: () -> Unit) {
                     scaleX = scale
                     scaleY = scale
                 }
-                .border(FocusStyle.Border, if (focused) Color.White else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
+                .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
                 .padding(6.dp),
         ) {
             Box(
@@ -307,7 +308,7 @@ private fun AddTile(onClick: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(
             localizedStringResource(StringsR.string.settings_add_profile),
-            color = if (focused) Color.White else ProfileMuted,
+            color = if (focused) FocusStyle.Content else ProfileMuted,
             fontSize = 20.sp,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
         )

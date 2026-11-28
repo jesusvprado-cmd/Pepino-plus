@@ -415,7 +415,7 @@ private data class HomeChip(
 )
 
 /**
- * Fila de categorías del Inicio, estilo ruleta: un recuadro blanco fijo en el centro y las categorías como palabras
+ * Fila de categorías del Inicio, estilo ruleta: un recuadro verde fijo en el centro y las categorías como palabras
  * que se deslizan por debajo. La fila es un único elemento enfocable: ◀ ▶ cambian la categoría (la tira se anima hasta
  * dejarla bajo el recuadro), OK la abre. La tira se repite tres veces para dar la vuelta sin saltos.
  */
@@ -493,17 +493,17 @@ private fun CategoryChipsRow(
             }
             .focusable(),
     ) {
-        // Recuadro blanco fijo en el centro.
+        // Recuadro fijo en el centro, relleno del verde pepino claro de la app (antes, blanco).
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(width = boxWidth, height = 48.dp)
                 .graphicsLayer { alpha = boxAlpha }
-                .background(Color.White, RoundedCornerShape(10.dp)),
+                .background(AppColors.Accent, RoundedCornerShape(10.dp)),
         )
         // Tira en blanco.
         ChipStrip(chips, Color.White, offset, itemX, itemW) { measured = true }
-        // La misma tira en negro, recortada a la zona del recuadro.
+        // La misma tira en verde muy oscuro (se lee sobre el verde claro), recortada a la zona del recuadro.
         Box(
             Modifier
                 .matchParentSize()
@@ -516,7 +516,7 @@ private fun CategoryChipsRow(
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            ChipStrip(chips, Color.Black, offset, null, null) {}
+            ChipStrip(chips, AppColors.OnAccent, offset, null, null) {}
         }
     }
 }

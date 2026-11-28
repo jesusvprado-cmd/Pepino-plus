@@ -1,19 +1,21 @@
 name: Compilar APK
 
-# Cada cambio en main compila Pepino+, lo firma con app/pepino.p12 y lo publica en Releases como PepinoPlus.apk.
-# La app comprueba esas versiones y se actualiza sola (etiqueta vN = número de compilación = versionCode).
+# Cada cambio en main compila Pepino+, pasa las pruebas, lo firma con app/pepino.p12 y lo publica en Releases como
+# PepinoPlus.apk. La app comprueba esas versiones y se actualiza sola (etiqueta vN = número de compilación = versionCode).
+# En cualquier otra rama solo compila y pasa las pruebas: sirve para comprobar los cambios sin publicar nada.
 on:
   push:
-    branches: [ main ]
+    branches: [ '**', '!registro' ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 # Una compilación cada vez y en orden, para que una antigua no quede como «última versión».
+# En las ramas de prueba, una compilación nueva cancela la anterior de esa rama (no publica nada).
 concurrency:
-  group: compilar-apk
-  cancel-in-progress: false
+  group: compilar-apk-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -48,6 +50,44 @@ jobs:
           } > local.properties
           chmod 600 local.properties
 
+      # Copia de Android que usan las pruebas con Robolectric (Android 15). Se descarga aquí, con reintentos, y se
+      # guarda entre compilaciones: si la bajaba cada prueba por su cuenta, a veces fallaba la descarga.
+      - name: Copia de Android para las pruebas (caché)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-android-all-15-robolectric-12650502-i7
+
+      - name: Copia de Android para las pruebas (descarga)
+        timeout-minutes: 20
+        run: |
+          V=15-robolectric-12650502-i7
+          D=~/.m2/repository/org/robolectric/android-all-instrumented/$V
+          F="$D/android-all-instrumented-$V.jar"
+          P="org/robolectric/android-all-instrumented/$V/android-all-instrumented-$V.jar"
+          mkdir -p "$D"
+          # Primero el espejo de Maven Central en Google (rápido desde GitHub) y, si no, Maven Central. Si la descarga
+          # se atasca (menos de 100 KB/s durante un minuto) se corta y se reintenta: antes se quedaba colgada 40 minutos.
+          for url in "https://maven-central.storage-download.googleapis.com/maven2/$P" "https://repo1.maven.org/maven2/$P"; do
+            [ -s "$F" ] && break
+            curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 --connect-timeout 20 \
+              --speed-limit 100000 --speed-time 60 --max-time 900 -o "$F.part" "$url" && mv "$F.part" "$F" || rm -f "$F.part"
+          done
+          [ -s "$F" ] || { echo "::error::No se pudo descargar la copia de Android para las pruebas"; exit 1; }
+          ls -l "$D"
+
+      # Pruebas automáticas (reglas de fuentes, perfiles, subtítulos, Trakt...). Si alguna falla no se publica nada.
+      - name: Pruebas
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          # En serie (sin paralelo): las pruebas con Robolectric descargan su copia de Android y, si varias lo hacen a la
+          # vez, chocan entre sí. --continue: si algo falla, salen todos los fallos de una vez.
+          if ! ./gradlew testDebugUnitTest :core:model:test :core:domain:test --continue --no-parallel --no-daemon -PbuildNumber=${{ github.run_number }} 2>&1 | tee test.log; then
+            grep -E " FAILED$|^e: |Execution failed for task" -A2 test.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+
       - name: Compilar
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -65,10 +105,10 @@ jobs:
 
       # Si falla, el registro se guarda en la rama «registro» (para poder leerlo sin entrar en GitHub).
       - name: Guardar registro si falla
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/main'
         run: |
           mkdir -p /tmp/reg
-          cp build.log /tmp/reg/ 2>/dev/null || true
+          cp build.log test.log /tmp/reg/ 2>/dev/null || true
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan registro-tmp
@@ -88,6 +128,7 @@ jobs:
           path: PepinoPlus.apk
 
       - name: Publicar versión descargable
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
