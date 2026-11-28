@@ -144,7 +144,7 @@ fun SearchScreen(
         runCatching { layoutKey.requestFocus() }
     }
 
-    Row(Modifier.fillMaxSize().background(Color.Black)) {
+    Row(Modifier.fillMaxSize().background(AppColors.Background)) {
         Column(
             Modifier
                 .width(if (qwerty) 540.dp else 400.dp)

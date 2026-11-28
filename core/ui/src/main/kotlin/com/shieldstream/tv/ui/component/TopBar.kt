@@ -88,22 +88,12 @@ fun TopBar(
             .fillMaxWidth()
             .height(64.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 32.dp),
-        ) {
-            // Marca de Bambi: gatito + "BAMBI" (no enfocable). Las esquinas redondeadas ya vienen en el PNG.
-            Image(
-                painter = painterResource(R.drawable.bambi_logo),
-                contentDescription = "Pepino+",
-                modifier = Modifier.size(40.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Image(
-                painter = painterResource(R.drawable.bambi_wordmark),
-                contentDescription = null,
-                modifier = Modifier.height(22.dp),
-            )
+        // Arriba a la izquierda, el perfil que se está usando (antes iban aquí el logo y el nombre de la app, y el
+        // perfil a la derecha): el menú queda más limpio. OK cambia de perfil.
+        if (profileInitial != null) {
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 32.dp)) {
+                ProfileButton(initial = profileInitial, avatar = profileAvatar, image = profileImage, onClick = onProfile)
+            }
         }
         // Con el cursor en el menú, solo la pestaña con el cursor va en verde (como en Pepino IPTV); si estás abajo,
         // la pestaña abierta.
@@ -136,9 +126,6 @@ fun TopBar(
             Spacer(Modifier.width(8.dp))
             if (downloads != null) {
                 DownloadIndicator(state = downloads, onClick = onDownloads)
-            }
-            if (profileInitial != null) {
-                ProfileButton(initial = profileInitial, avatar = profileAvatar, image = profileImage, onClick = onProfile)
             }
             TopBarItem(
                 icon = AppIcons.Settings,
@@ -173,7 +160,7 @@ private fun ProfileButton(initial: String, avatar: Int, image: String?, onClick:
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick),
     ) {
-        ProfileAvatar(initial = initial, avatar = avatar, size = 32.dp, shape = RoundedCornerShape(6.dp), image = image)
+        ProfileAvatar(initial = initial, avatar = avatar, size = 36.dp, shape = RoundedCornerShape(7.dp), image = image)
     }
 }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -111,7 +112,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 import java.util.Locale
 
 private val ContentStart = AppSpacing.ScreenEdge
-private val RowBackground = Color.Black
+// Mismo fondo liso arriba (menú y portada) y abajo (filas): el de Pepino IPTV.
+private val RowBackground = AppColors.Background
 
 internal enum class UpNextBadge { UP_NEXT, NEW_EPISODE, NEW_SEASON }
 
@@ -828,8 +830,8 @@ private fun HeroBackdrop(item: CatalogItem) {
         Box(
             area.background(
                 Brush.horizontalGradient(
-                    0f to Color.Black,
-                    0.35f to Color.Black.copy(alpha = 0.7f),
+                    0f to AppColors.Background,
+                    0.35f to AppColors.Background.copy(alpha = 0.7f),
                     0.72f to Color.Transparent,
                 ),
             ),
@@ -838,7 +840,7 @@ private fun HeroBackdrop(item: CatalogItem) {
             area.background(
                 Brush.verticalGradient(
                     0.45f to Color.Transparent,
-                    1f to Color.Black,
+                    1f to AppColors.Background,
                 ),
             ),
         )
@@ -880,7 +882,9 @@ private fun metaLine(item: CatalogItem): String = buildList {
     item.rating?.takeIf { it > 0f }?.let { add("★ " + String.format(Lang.locale, "%.1f", it)) }
 }.joinToString("  ·  ")
 
-private val BillboardBackground = Brush.verticalGradient(listOf(AppColors.BackgroundRaised, Color.Black))
+// Parte de arriba del Inicio (menú y portada): el mismo fondo liso que las filas. Antes era un degradado de gris
+// verdoso a negro y el menú se veía más claro que el resto.
+private val BillboardBackground: Brush = SolidColor(AppColors.Background)
 private val SkeletonColor = AppColors.Placeholder
 
 @Composable

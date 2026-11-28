@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +47,7 @@ import com.shieldstream.tv.ui.component.TvButton
 import com.shieldstream.tv.ui.component.onBackKey
 import com.shieldstream.tv.ui.theme.DisplayFont
 
-private val PhoneBackground = Brush.verticalGradient(listOf(AppColors.BackgroundRaised, Color.Black))
+private val PhoneBackground: Brush = SolidColor(AppColors.Background)
 private val PhoneMuted = AppColors.TextSecondary
 private val PhonePanel = AppColors.Surface
 

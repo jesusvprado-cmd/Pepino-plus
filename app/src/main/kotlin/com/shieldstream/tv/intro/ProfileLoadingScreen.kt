@@ -79,7 +79,7 @@ fun ProfileLoadingScreen(
         label = "sweep",
     )
     BackHandler { /* se espera a que cargue */ }
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(AppColors.Background), contentAlignment = Alignment.Center) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.graphicsLayer {

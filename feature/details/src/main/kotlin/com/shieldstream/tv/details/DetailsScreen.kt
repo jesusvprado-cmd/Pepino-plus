@@ -170,7 +170,7 @@ fun DetailsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onScreenHidden() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(AppColors.Background)) {
         when (val s = state) {
             DetailsUiState.Loading -> CircularProgressIndicator(
                 color = Color.White,
@@ -252,15 +252,15 @@ private fun DetailsContent(
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
-                    0f to Color.Black,
-                    0.40f to Color.Black.copy(alpha = 0.85f),
+                    0f to AppColors.Background,
+                    0.40f to AppColors.Background.copy(alpha = 0.85f),
                     0.75f to Color.Transparent,
                 ),
             ),
         )
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.40f to Color.Transparent, 1f to Color.Black),
+                Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
             ),
         )
 

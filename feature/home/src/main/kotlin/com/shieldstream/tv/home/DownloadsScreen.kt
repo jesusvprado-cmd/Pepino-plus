@@ -122,7 +122,7 @@ fun DownloadsRoute(onPlay: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(AppColors.Background)
             .padding(top = 36.dp),
     ) {
         Text(

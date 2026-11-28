@@ -92,7 +92,8 @@ import com.shieldstream.tv.ui.component.onBackKey
 import com.shieldstream.tv.ui.component.tvClickable
 import com.shieldstream.tv.ui.theme.DisplayFont
 
-private val Background = Brush.verticalGradient(listOf(AppColors.BackgroundRaised, Color.Black))
+// Fondo liso de Pepino IPTV (antes, degradado de gris verdoso a negro).
+private val Background: Brush = SolidColor(AppColors.Background)
 private val Panel = AppColors.Surface
 private val Muted = AppColors.TextSecondary
 private val Green = AppColors.Success
