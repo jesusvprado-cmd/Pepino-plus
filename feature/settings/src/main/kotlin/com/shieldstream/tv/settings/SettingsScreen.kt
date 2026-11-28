@@ -161,6 +161,20 @@ fun SettingsScreen(
     val pendingRequestCount by viewModel.pendingRequestCount.collectAsStateWithLifecycle()
     val subtitleAppearance by viewModel.subtitleAppearance.collectAsStateWithLifecycle()
     val matchContentFrameRate by viewModel.matchContentFrameRate.collectAsStateWithLifecycle()
+    // Ajustes con los tamaños de Pepino IPTV (más compactos que el resto de Pepino+): es una lista larga de opciones.
+    val base = MaterialTheme.typography
+    val settingsTypography = remember(base) {
+        base.copy(
+            titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp),
+            titleSmall = base.titleSmall.copy(fontSize = 15.sp, lineHeight = 21.sp),
+            bodyLarge = base.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
+            bodyMedium = base.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            labelLarge = base.labelLarge.copy(fontSize = 13.sp, lineHeight = 17.sp),
+            headlineSmall = base.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp),
+        )
+    }
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = settingsTypography) {
     Box(
         Modifier
             .fillMaxSize()
@@ -212,7 +226,11 @@ fun SettingsScreen(
             }
         }
     }
+    }
 }
+
+/** Títulos de Ajustes («Ajustes» y el de cada apartado): 28 sp, como en Pepino IPTV (en el resto de la app, 32). */
+private val SettingsTitle = TypeScale.ScreenTitle.copy(fontSize = 28.sp, lineHeight = 34.sp)
 
 @Composable
 private fun SettingsList(
@@ -271,12 +289,12 @@ private fun SettingsList(
     ProvideMinimalScroll(margin = 56.dp) {
         LazyColumn(
             contentPadding = PaddingValues(start = 48.dp, end = 64.dp, top = 44.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) {
             item {
                 Column(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
-                    Text(section.title(), style = TypeScale.ScreenTitle, color = Color.White)
+                    Text(section.title(), style = SettingsTitle, color = Color.White)
                     Spacer(Modifier.height(6.dp))
                     Text(section.description(), style = MaterialTheme.typography.bodyLarge, color = Muted)
                 }
@@ -556,7 +574,7 @@ private fun SettingsSideMenu(title: String, current: SettingsSection, onSelect: 
             Spacer(Modifier.width(14.dp))
             Text(
                 if (com.shieldstream.tv.model.Lang.isEnglish) "Settings" else "Ajustes",
-                style = TypeScale.ScreenTitle,
+                style = SettingsTitle,
                 color = Color.White,
             )
         }
@@ -675,7 +693,7 @@ private fun SectionTitle(text: String) {
     // Etiqueta de grupo (como Pepino IPTV): pequeña, en mayúsculas y espaciada.
     Text(
         text = text.uppercase(com.shieldstream.tv.model.Lang.locale),
-        fontSize = 14.sp, lineHeight = 18.sp,
+        fontSize = 13.sp, lineHeight = 17.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.4.sp,
         color = AppColors.TextTertiary,
@@ -695,7 +713,7 @@ private fun FocusCard(
     Box(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 54.dp)
             .background(if (focused) CardFocused else CardColor, CardShape)
             .drawBehind {
                 if (focused) {
@@ -710,7 +728,7 @@ private fun FocusCard(
             }
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick ?: {})
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(LocalCardFocused provides focused) {
@@ -732,13 +750,13 @@ private fun cardTitleColor(): Color = if (LocalCardFocused.current) AppColors.Ac
 /** Interruptor (como Pepino IPTV): pista verde con la bola a la derecha si está activado; gris si no. */
 @Composable
 private fun SettingSwitch(on: Boolean) {
-    androidx.compose.foundation.Canvas(Modifier.size(width = 56.dp, height = 32.dp)) {
+    androidx.compose.foundation.Canvas(Modifier.size(width = 46.dp, height = 26.dp)) {
         val h = size.height
         drawRoundRect(
             if (on) AppColors.Accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2),
         )
-        val r = h / 2 - 4.dp.toPx()
+        val r = h / 2 - 3.dp.toPx()
         drawCircle(
             if (on) AppColors.Accent else Color.White.copy(alpha = 0.85f),
             radius = r,
@@ -984,7 +1002,7 @@ internal fun DebridSelectorCard(active: DebridService, onChange: (DebridService)
                     Text(
                         active.title,
                         fontFamily = DisplayFont,
-                        fontSize = 24.sp, lineHeight = 28.sp,
+                        fontSize = 20.sp, lineHeight = 25.sp,
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 18.dp),
                     )
@@ -1053,7 +1071,7 @@ private fun HomeRowLimitCard(viewModel: SettingsViewModel = hiltViewModel()) {
                 Text(
                     "$limit",
                     fontFamily = DisplayFont,
-                    fontSize = 30.sp, lineHeight = 35.sp,
+                    fontSize = 24.sp, lineHeight = 29.sp,
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
@@ -1779,7 +1797,7 @@ private fun BufferCard(seconds: Int, enabled: Boolean, onChange: (Int) -> Unit) 
                     Text(
                         "$seconds s",
                         fontFamily = DisplayFont,
-                        fontSize = 30.sp, lineHeight = 35.sp,
+                        fontSize = 24.sp, lineHeight = 29.sp,
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 18.dp),
                     )
