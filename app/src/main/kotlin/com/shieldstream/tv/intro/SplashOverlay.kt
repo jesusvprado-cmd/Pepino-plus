@@ -1,5 +1,7 @@
 package com.shieldstream.tv.intro
 
+import com.shieldstream.tv.ui.component.BrandGreen
+import com.shieldstream.tv.ui.component.BrandMark
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
@@ -44,39 +46,8 @@ import com.shieldstream.tv.ui.theme.Manrope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Verde del logo y del nombre (el mismo de Pepino IPTV): fijo, se ve verde sobre cualquier fondo. */
-private val BrandGreen = Color(0xFF8FE27C)
-
 /** Se enseña una vez por cada vez que se abre la app (el proceso), no al volver de otra pantalla. */
 private var splashShown = false
-
-/** Marca de Pepino+: rodaja de pepino (aro y 8 semillas). [ring] de 0 a 1 dibuja el aro poco a poco. */
-@Composable
-fun BrandMark(size: Dp, ring: Float = 1f, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
-        val s = this.size.width
-        val stroke = s * 0.075f
-        val r = s * 0.42f
-        drawArc(
-            BrandGreen, startAngle = -90f, sweepAngle = 360f * ring, useCenter = false,
-            topLeft = Offset(s / 2 - r, s / 2 - r),
-            size = Size(r * 2, r * 2),
-            style = Stroke(stroke, cap = StrokeCap.Round),
-        )
-        val a = ring.coerceIn(0f, 1f)
-        val sw = s * 0.052f
-        val sh = s * 0.105f
-        for (i in 0 until 8) {
-            rotate(i * 45f, Offset(s / 2, s / 2)) {
-                drawOval(
-                    BrandGreen.copy(alpha = a),
-                    topLeft = Offset(s / 2 - sw / 2, s / 2 - s * 0.145f - sh / 2),
-                    size = Size(sw, sh),
-                )
-            }
-        }
-    }
-}
 
 /**
  * Pantalla de arranque (de Pepino IPTV): la rodaja aparece y su aro se dibuja, sale «Pepino+» y se funde en
@@ -104,14 +75,16 @@ fun SplashOverlay() {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(com.shieldstream.tv.ui.theme.AppColors.Background)
                 .background(Brush.radialGradient(listOf(Color(0x66235C2B), Color.Transparent), radius = 900f)),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // La marca de Pepino+ (core/ui): el aro se dibuja poco a poco y al final aparece el +.
                 BrandMark(
-                    120.dp, ring.value,
-                    Modifier.graphicsLayer {
+                    size = 120.dp,
+                    ring = ring.value,
+                    modifier = Modifier.graphicsLayer {
                         val sc = 0.82f + 0.18f * mark.value
                         scaleX = sc
                         scaleY = sc
