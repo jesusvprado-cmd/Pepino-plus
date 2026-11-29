@@ -60,7 +60,9 @@ fun MainScreen(
 ) {
     var tab by rememberSaveable { mutableStateOf(TopTab.HOME) }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
-    var focusMenuAfterSwitch by remember { mutableStateOf(false) }
+    // Al entrar en la app (o con otro perfil), el cursor empieza en «Inicio», en el menú de arriba. Se guarda: al volver
+    // de una película o serie no se repite y el cursor vuelve a donde estaba.
+    var focusMenuAfterSwitch by rememberSaveable { mutableStateOf(true) }
     // Como en Pepino IPTV: con el cursor un momento sobre una pestaña, la pantalla cambia sola (sin OK) y el cursor
     // sigue en el menú. La pausa evita cargar Series o Películas al pasar de largo por ellas.
     var hoveredTab by remember { mutableStateOf<TopTab?>(null) }
