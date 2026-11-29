@@ -732,7 +732,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun FocusCard(
+internal fun FocusCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     content: @Composable (focused: Boolean) -> Unit,
@@ -771,11 +771,11 @@ private val LocalCardFocused = androidx.compose.runtime.compositionLocalOf { fal
 
 /** Las explicaciones de cada opción ocupan una línea; con el cursor encima se ven enteras. */
 @Composable
-private fun summaryMaxLines(): Int = if (LocalCardFocused.current) 6 else 1
+internal fun summaryMaxLines(): Int = if (LocalCardFocused.current) 6 else 1
 
 /** Color del título de una fila de Ajustes: verde con el cursor encima, blanco si no. */
 @Composable
-private fun cardTitleColor(): Color = if (LocalCardFocused.current) AppColors.Accent else Color.White
+internal fun cardTitleColor(): Color = if (LocalCardFocused.current) AppColors.Accent else Color.White
 
 /** Interruptor (como Pepino IPTV): pista verde con la bola a la derecha si está activado; gris si no. */
 @Composable

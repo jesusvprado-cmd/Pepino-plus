@@ -134,8 +134,9 @@ fun TopBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Pepino+: sin la pestaña «Episodios» (los nuevos episodios siguen en su fila del Inicio).
-            TopTab.entries.filter { it != TopTab.EPISODES }.forEach { tab ->
+            // Pepino+: sin la pestaña «Episodios» (los nuevos episodios siguen en su fila del Inicio), y la lupa al
+            // final: así, al ir hacia el perfil no se pasa por Buscar (se abría sola, con su teclado, al pasar).
+            TopBarTabs.forEach { tab ->
                 TopBarItem(
                     icon = if (tab == TopTab.SEARCH) AppIcons.Search else null,
                     label = if (tab == TopTab.SEARCH) null else localizedStringResource(tab.labelResource),
@@ -198,6 +199,8 @@ private fun ProfileSection(
             avatar = avatar,
             image = image,
             highlighted = open,
+            // Con desplegable, sin marco verde: ya se ve que estás ahí porque se abre el menú.
+            frame = !menuEnabled,
             onFocusChange = { avatarFocused = it },
             onClick = if (menuEnabled) enterMenu else onProfile,
         )
@@ -231,6 +234,7 @@ private fun ProfileButton(
     avatar: Int,
     image: String?,
     highlighted: Boolean,
+    frame: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
@@ -249,7 +253,7 @@ private fun ProfileButton(
             }
             .border(
                 width = 2.dp,
-                color = if (active) FocusStyle.Frame else Color.Transparent,
+                color = if (active && frame) FocusStyle.Frame else Color.Transparent,
                 shape = RoundedCornerShape(8.dp),
             )
             .padding(3.dp)
@@ -432,6 +436,9 @@ private val MenuWidth = 250.dp
 private val MenuIconSize = 30.dp
 private val MenuShape = RoundedCornerShape(10.dp)
 private val EntryShape = RoundedCornerShape(8.dp)
+
+/** Pestañas en el orden del menú: la lupa, la última. */
+private val TopBarTabs = listOf(TopTab.HOME, TopTab.TV, TopTab.MOVIES, TopTab.MY_LIST, TopTab.SEARCH)
 
 /** Letra de las pestañas (antes 18 sp, la de titleMedium): el menú queda más ligero. */
 private val TabFontSize = 16.sp

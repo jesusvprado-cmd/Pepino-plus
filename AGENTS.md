@@ -23,8 +23,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.
-- Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre;
-  a small grey clock, downloads and the app logo (`BrandMark`) on the right. Focusing the avatar opens a Netflix-like
+- Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre with Search last;
+  a small grey clock, downloads and the app logo (`BrandMark`) on the right. Focusing the avatar (no green frame) opens a Netflix-like
   dropdown without OK (current profile → "¿Quién está viendo?", other profiles with PIN, Settings, Exit); Settings
   lives there, not as a gear in the bar. Home category roulette: the fixed centre box is filled with
   `AppColors.Accent` and the text inside it uses `AppColors.OnAccent`.

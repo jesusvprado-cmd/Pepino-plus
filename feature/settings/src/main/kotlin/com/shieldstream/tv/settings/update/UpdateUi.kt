@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.shieldstream.tv.settings.FocusCard
+import com.shieldstream.tv.settings.cardTitleColor
+import com.shieldstream.tv.settings.summaryMaxLines
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,7 +185,6 @@ private fun ProgressBar(progress: Float) {
 fun UpdateCard(viewModel: UpdateViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var focused by remember { mutableStateOf(false) }
     val (title, subtitle) = when (val s = state) {
         UpdateState.Unsupported -> localizedStringResource(StringsR.string.settings_updates) to
             localizedStringResource(StringsR.string.settings_the_testing_app_doesn_t_self_update)
@@ -199,35 +202,43 @@ fun UpdateCard(viewModel: UpdateViewModel = hiltViewModel()) {
             localizedStringResource(StringsR.string.settings_press_install_in_android_s_window)
         is UpdateState.Failed -> localizedStringResource(StringsR.string.settings_couldn_t_update) to s.message
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (focused) AppColors.SurfaceFocused else Panel, RoundedCornerShape(14.dp))
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(14.dp),
-            )
-            .onFocusChanged { focused = it.isFocused }
-            .tvClickable {
-                when (val s = state) {
-                    is UpdateState.Available -> viewModel.update()
-                    is UpdateState.NeedsPermission -> if (!viewModel.openInstallPermission(context)) viewModel.update()
-                    is UpdateState.Failed -> if (s.update != null) viewModel.update() else viewModel.checkNow()
-                    UpdateState.Idle, is UpdateState.UpToDate -> viewModel.checkNow()
-                    else -> Unit
+    // La misma fila que el resto de Ajustes (antes tenía letra más grande y un marco verde alrededor).
+    FocusCard(
+        onClick = {
+            when (val s = state) {
+                is UpdateState.Available -> viewModel.update()
+                is UpdateState.NeedsPermission -> if (!viewModel.openInstallPermission(context)) viewModel.update()
+                is UpdateState.Failed -> if (s.update != null) viewModel.update() else viewModel.checkNow()
+                UpdateState.Idle, is UpdateState.UpToDate -> viewModel.checkNow()
+                else -> Unit
+            }
+        },
+    ) { focused ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = cardTitleColor(),
+                )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                        maxLines = summaryMaxLines(),
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Muted, fontSize = 15.sp)
-        }
-        if (state !is UpdateState.Unsupported) {
-            Spacer(Modifier.width(16.dp))
-            Text("OK ›", color = Muted, fontSize = 16.sp)
+            if (state !is UpdateState.Unsupported) {
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    "OK ›",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (focused) FocusStyle.Content else Color.Transparent,
+                )
+            }
         }
     }
 }
