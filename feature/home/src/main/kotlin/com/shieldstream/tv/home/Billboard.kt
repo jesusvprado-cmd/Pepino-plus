@@ -183,7 +183,9 @@ internal fun FeaturedCarousel(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                // Pegados al borde de abajo de la portada (antes, 12 dp más arriba): así no quedan apelmazados con la
+                // línea de la edad y la nota, y siguen lejos de las categorías de debajo.
+                modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 // Con el cursor en la portada: flechas verdes a los lados (se cambia de película con ◀ ▶). Sin cursor
                 // ocupan su sitio pero no se ven, para que los puntos no se muevan.
