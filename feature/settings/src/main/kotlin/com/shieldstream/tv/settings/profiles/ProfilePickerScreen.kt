@@ -121,11 +121,11 @@ fun ProfilePickerScreen(
             Text(
                 if (manage) localizedStringResource(StringsR.string.settings_manage_profiles) else localizedStringResource(StringsR.string.settings_who_s_watching),
                 color = Color.White,
-                fontSize = 40.sp,
+                fontSize = 32.sp, // antes 40: se veía demasiado grande
                 fontWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(44.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.Top) {
+            Spacer(Modifier.height(36.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Top) {
                 ready.profiles.forEach { profile ->
                     ProfileTile(
                         profile = profile,
@@ -215,7 +215,8 @@ fun ProfilePickerScreen(
 
 private enum class ManagementAction { MANAGE, ADD }
 
-private val TileSize = 128.dp
+// Recuadro de cada perfil (antes 128 dp: se veía demasiado grande).
+private val TileSize = 104.dp
 
 @Composable
 private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -245,15 +246,15 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
                         .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(TileSize * 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+                    Icon(AppIcons.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             profile.name,
             color = if (focused) FocusStyle.Content else ProfileMuted,
-            fontSize = 20.sp,
+            fontSize = 17.sp,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -302,14 +303,14 @@ private fun AddTile(onClick: () -> Unit) {
                     .background(Color.White.copy(alpha = if (focused) 0.18f else 0.08f), RoundedCornerShape(TileSize * 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(64.dp))
+                Icon(AppIcons.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(52.dp))
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             localizedStringResource(StringsR.string.settings_add_profile),
             color = if (focused) FocusStyle.Content else ProfileMuted,
-            fontSize = 20.sp,
+            fontSize = 17.sp,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
         )
     }
