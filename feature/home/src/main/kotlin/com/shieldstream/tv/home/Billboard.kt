@@ -155,8 +155,8 @@ internal fun FeaturedCarousel(
     }
     val current = items[index]
     Box(
-        // Sin marco: la imagen se funde con el fondo de la pantalla (como en Pepino IPTV). El foco se marca con la
-        // raya verde junto al título.
+        // Sin marco: la imagen se funde con el fondo de la pantalla (como en Pepino IPTV). El foco se marca en los
+        // puntos de abajo: el de la película, entero en verde, con flechas verdes a los lados.
         modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
@@ -178,13 +178,17 @@ internal fun FeaturedCarousel(
     ) {
         // Cambio inmediato, sin fundido: con el fundido se veían a la vez los datos de dos diapositivas.
         key(current.item.key) {
-            FeaturedSlide(current, focused)
+            FeaturedSlide(current)
         }
         if (items.size > 1) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
             ) {
+                // Con el cursor en la portada: flechas verdes a los lados (se cambia de película con ◀ ▶). Sin cursor
+                // ocupan su sitio pero no se ven, para que los puntos no se muevan.
+                CarouselArrow("◀", visible = focused, modifier = Modifier.padding(end = 8.dp))
                 items.indices.forEach { i ->
                     val active = i == index
                     Box(
@@ -196,7 +200,10 @@ internal fun FeaturedCarousel(
                             .then(
                                 if (active) {
                                     Modifier.drawBehind {
-                                        val w = size.width * progress.value.coerceAtLeast(if (lightweightUi) 1f else 0f)
+                                        // Con el cursor el carrusel se para: el punto de la película va entero en verde
+                                        // (a medio llenar parecía que algo iba mal). Sin cursor, se llena con el tiempo.
+                                        val fill = if (focused || lightweightUi) 1f else progress.value
+                                        val w = size.width * fill
                                         drawRoundRect(
                                             AppColors.Accent,
                                             size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height),
@@ -209,13 +216,27 @@ internal fun FeaturedCarousel(
                             ),
                     )
                 }
+                CarouselArrow("▶", visible = focused, modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
 }
 
+/** Flecha pequeña en verde junto a los puntos del carrusel, solo con el cursor en la portada. */
 @Composable
-private fun FeaturedSlide(featured: FeaturedItem, focused: Boolean) {
+private fun CarouselArrow(symbol: String, visible: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        symbol,
+        color = if (visible) FocusStyle.Content else Color.Transparent,
+        fontSize = 12.sp,
+        lineHeight = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun FeaturedSlide(featured: FeaturedItem) {
     val item = featured.item
     val page = AppColors.Background
     Box(Modifier.fillMaxSize().background(page)) {
@@ -243,15 +264,6 @@ private fun FeaturedSlide(featured: FeaturedItem, focused: Boolean) {
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.6f), 0.18f to Color.Transparent, 0.5f to Color.Transparent, 1f to page)))
 
-        // Raya verde junto al título cuando la portada tiene el foco (la selección, como en Ajustes).
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 36.dp, bottom = 32.dp)
-                .width(4.dp)
-                .height(if (focused) 110.dp else 0.dp)
-                .background(AppColors.Accent, RoundedCornerShape(2.dp)),
-        )
         Column(
             Modifier
                 .align(Alignment.BottomStart)
