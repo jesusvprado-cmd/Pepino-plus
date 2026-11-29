@@ -852,7 +852,9 @@ private fun HeroInfo(item: CatalogItem) {
     Column {
         Text(
             text = item.title,
-            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+            // Antes 44 sp (el de las portadas): al bajar por las filas o dentro de una categoría se veía demasiado
+            // grande. 32 sp, como el título de la ficha.
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
