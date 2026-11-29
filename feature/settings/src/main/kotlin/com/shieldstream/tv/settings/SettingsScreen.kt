@@ -267,30 +267,49 @@ private fun SettingsList(
     var qualityExclusionsExpanded by rememberSaveable { mutableStateOf(false) }
     var videoExclusionsExpanded by rememberSaveable { mutableStateOf(false) }
     var audioExclusionsExpanded by rememberSaveable { mutableStateOf(false) }
+    // Pepino+: menú lateral por apartados; a la derecha, solo las opciones del apartado elegido.
+    var section by rememberSaveable { mutableStateOf(SettingsSection.SERVICES) }
+    val menuRequesters = remember { SettingsSection.entries.associateWith { FocusRequester() } }
+    val contentRequester = remember { FocusRequester() }
+    var contentFocused by remember { mutableStateOf(false) }
+    // Al entrar en Ajustes, el cursor va al menú de la izquierda, al apartado abierto (Servicios al entrar). Al cerrar
+    // el editor de una clave, vuelve a ese servicio.
     LaunchedEffect(state.editor == null) {
         if (state.editor == null) {
             withFrameNanos { }
-            runCatching { (lastEdited?.let { requesters.getValue(it) } ?: debridRequester).requestFocus() }
+            runCatching {
+                val edited = lastEdited
+                if (edited != null) requesters.getValue(edited).requestFocus() else menuRequesters.getValue(section).requestFocus()
+            }
         }
     }
     val debridUi = state.services.first { it.service == state.debrid.apiService }
     val otherServices = state.services.filter { !it.service.isDebrid }
     val providerSections = SourceProvider.entries
         .map { it to localizedStringResource(it.sectionResource) }
-    // Pepino+: menú lateral por apartados; a la derecha, solo las opciones del apartado elegido.
-    var section by rememberSaveable { mutableStateOf(SettingsSection.SERVICES) }
     Row(Modifier.fillMaxSize()) {
     SettingsSideMenu(
         title = localizedStringResource(StringsR.string.settings_settings),
         current = section,
         onSelect = { section = it },
+        requesters = menuRequesters,
+        // El grupo de opciones, al recibir el foco, lo da a su primera opción.
+        onEnterContent = { runCatching { contentRequester.requestFocus() } },
     )
     key(section) {
     ProvideMinimalScroll(margin = 56.dp) {
         LazyColumn(
             contentPadding = PaddingValues(start = 48.dp, end = 64.dp, top = 44.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                // Atrás, con el cursor en las opciones, vuelve al título del apartado en el menú (algunas opciones se
+                // eligen con ◀ ▶ y desde ellas ◀ no llega al menú). Desde el menú, Atrás sale de Ajustes.
+                .onFocusChanged { contentFocused = it.hasFocus }
+                .onBackKey(enabled = contentFocused) { runCatching { menuRequesters.getValue(section).requestFocus() } }
+                .focusRequester(contentRequester)
+                .focusGroup(),
         ) {
             item {
                 Column(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
@@ -554,8 +573,13 @@ private fun SettingsSection.subtitle(): String {
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun SettingsSideMenu(title: String, current: SettingsSection, onSelect: (SettingsSection) -> Unit) {
-    val requesters = remember { SettingsSection.entries.associateWith { FocusRequester() } }
+private fun SettingsSideMenu(
+    title: String,
+    current: SettingsSection,
+    onSelect: (SettingsSection) -> Unit,
+    requesters: Map<SettingsSection, FocusRequester>,
+    onEnterContent: () -> Unit,
+) {
     Column(
         Modifier
             // Al volver al menú desde las opciones (◀), el foco cae en el apartado abierto, no en el que quede al lado.
@@ -591,6 +615,12 @@ private fun SettingsSideMenu(title: String, current: SettingsSection, onSelect: 
                     .onFocusChanged {
                         focused = it.isFocused
                         if (it.isFocused) onSelect(item)
+                    }
+                    // ▶ entra siempre en la primera opción del apartado (no en la que quede a la altura del cursor).
+                    .onPreviewKeyEvent { event ->
+                        if (event.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown) onEnterContent()
+                        true
                     }
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (focused) Color.White.copy(alpha = 0.06f) else Color.Transparent)
@@ -1087,14 +1117,6 @@ private fun LightweightModeCard(viewModel: SettingsViewModel = hiltViewModel()) 
     val enabled by viewModel.lightweightUi.collectAsStateWithLifecycle()
     FocusCard(
         onClick = { viewModel.setLightweightUi(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { viewModel.setLightweightUi(true); true }
-                Key.DirectionRight -> { viewModel.setLightweightUi(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1158,14 +1180,6 @@ private fun HighResBackdropsCard(viewModel: SettingsViewModel = hiltViewModel())
 private fun OnOffCard(title: String, summary: String, enabled: Boolean, onChange: (Boolean) -> Unit) {
     FocusCard(
         onClick = { onChange(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { onChange(true); true }
-                Key.DirectionRight -> { onChange(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1193,14 +1207,6 @@ private fun AutoNextCard(viewModel: SettingsViewModel = hiltViewModel()) {
     val enabled by viewModel.autoNextEpisode.collectAsStateWithLifecycle()
     FocusCard(
         onClick = { viewModel.setAutoNextEpisode(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { viewModel.setAutoNextEpisode(true); true }
-                Key.DirectionRight -> { viewModel.setAutoNextEpisode(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1228,14 +1234,6 @@ private fun SwitchPickedSourceCard(viewModel: SettingsViewModel = hiltViewModel(
     val enabled by viewModel.switchFromPickedSource.collectAsStateWithLifecycle()
     FocusCard(
         onClick = { viewModel.setSwitchFromPickedSource(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { viewModel.setSwitchFromPickedSource(true); true }
-                Key.DirectionRight -> { viewModel.setSwitchFromPickedSource(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1263,14 +1261,6 @@ private fun ShowCastCard(viewModel: SettingsViewModel = hiltViewModel()) {
     val enabled by viewModel.showCast.collectAsStateWithLifecycle()
     FocusCard(
         onClick = { viewModel.setShowCast(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { viewModel.setShowCast(true); true }
-                Key.DirectionRight -> { viewModel.setShowCast(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1340,14 +1330,6 @@ private fun AutoSkipIntroCard(viewModel: SettingsViewModel = hiltViewModel()) {
     val enabled by viewModel.autoSkipIntro.collectAsStateWithLifecycle()
     FocusCard(
         onClick = { viewModel.setAutoSkipIntro(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { viewModel.setAutoSkipIntro(true); true }
-                Key.DirectionRight -> { viewModel.setAutoSkipIntro(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1386,14 +1368,6 @@ private fun EpisodeNotificationsCard(viewModel: SettingsViewModel = hiltViewMode
     }
     FocusCard(
         onClick = { if (enabled) viewModel.setEpisodeNotifications(false) else enable() },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { enable(); true }
-                Key.DirectionRight -> { viewModel.setEpisodeNotifications(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1411,10 +1385,7 @@ private fun EpisodeNotificationsCard(viewModel: SettingsViewModel = hiltViewMode
                 )
             }
             Spacer(Modifier.width(24.dp))
-            Row(Modifier.background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)).padding(4.dp)) {
-                SegmentOption(localizedStringResource(StringsR.string.settings_on), selected = enabled)
-                SegmentOption(localizedStringResource(StringsR.string.settings_off_9847b4), selected = !enabled)
-            }
+            SettingSwitch(enabled)
         }
     }
 }
@@ -1423,14 +1394,6 @@ private fun EpisodeNotificationsCard(viewModel: SettingsViewModel = hiltViewMode
 private fun MatchContentFrameRateCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
     FocusCard(
         onClick = { onChange(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { onChange(true); true }
-                Key.DirectionRight -> { onChange(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1457,14 +1420,6 @@ private fun MatchContentFrameRateCard(enabled: Boolean, onChange: (Boolean) -> U
 private fun ExperimentalSyncCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
     FocusCard(
         onClick = { onChange(!enabled) },
-        modifier = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionLeft -> { onChange(true); true }
-                Key.DirectionRight -> { onChange(false); true }
-                else -> false
-            }
-        },
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
