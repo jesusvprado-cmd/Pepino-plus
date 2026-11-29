@@ -18,6 +18,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -485,12 +488,14 @@ private fun InfoBlock(
                 contentDescription = item.title,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
-                modifier = Modifier.heightIn(max = 110.dp).widthIn(max = 420.dp),
+                // Antes, hasta 110 × 420 dp: se veía demasiado grande.
+                modifier = Modifier.heightIn(max = 80.dp).widthIn(max = 320.dp),
             )
         } else {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                // Antes 44 sp (el de las portadas): en la ficha se veía demasiado grande.
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -533,12 +538,10 @@ private fun InfoBlock(
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text(
+        Synopsis(
             text = item.overview.ifBlank { details.tagline.orEmpty() },
-            color = Color.White.copy(alpha = 0.9f),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
+            enabled = interactive,
+            buttonsRequester = playRequester,
         )
         Spacer(Modifier.height(20.dp))
 
@@ -612,6 +615,69 @@ private fun InfoBlock(
     }
 }
 
+/**
+ * Sinopsis de la ficha: hasta [SYNOPSIS_LINES] líneas. Si no cabe, debajo sale «▲ Leer entera» y la sinopsis coge el
+ * cursor (▲ desde los botones): con él encima se ve entera, con el velo y la raya verde de las filas de Ajustes.
+ * ▼ o Atrás vuelven a «Reproducir». Si cabe, no coge el cursor y ▲ funciona como siempre.
+ */
+@Composable
+private fun Synopsis(text: String, enabled: Boolean, buttonsRequester: FocusRequester) {
+    var focused by remember { mutableStateOf(false) }
+    var overflows by remember(text) { mutableStateOf(false) }
+    val accent = AppColors.Accent
+    val veil = FocusStyle.Fill
+    Column {
+        Text(
+            text = text,
+            color = Color.White.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = if (focused) Int.MAX_VALUE else SYNOPSIS_LINES,
+            overflow = TextOverflow.Ellipsis,
+            // Si se corta se mira con la sinopsis recogida (desplegada nunca se corta).
+            onTextLayout = { if (!focused) overflows = it.hasVisualOverflow },
+            modifier = Modifier
+                .drawBehind {
+                    if (focused) {
+                        // Velo y raya por fuera del texto, para que el texto no se mueva al desplegarse.
+                        val left = 16.dp.toPx()
+                        val vertical = 8.dp.toPx()
+                        drawRoundRect(
+                            veil,
+                            topLeft = androidx.compose.ui.geometry.Offset(-left, -vertical),
+                            size = androidx.compose.ui.geometry.Size(size.width + left + 12.dp.toPx(), size.height + 2 * vertical),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                        )
+                        val bar = 4.dp.toPx()
+                        drawRoundRect(
+                            accent,
+                            topLeft = androidx.compose.ui.geometry.Offset(-left, size.height * 0.2f),
+                            size = androidx.compose.ui.geometry.Size(bar, size.height * 0.6f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2),
+                        )
+                    }
+                }
+                .onBackKey(enabled = focused) { runCatching { buttonsRequester.requestFocus() } }
+                .focusProperties {
+                    canFocus = overflows && enabled
+                    down = buttonsRequester
+                }
+                .onFocusChanged { focused = it.isFocused }
+                .focusable(),
+        )
+        if (overflows && !focused) {
+            Text(
+                localizedStringResource(StringsR.string.details_read_full_synopsis),
+                color = Grey,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Líneas de la sinopsis recogida (antes 4: con el título más pequeño caben más). */
+private const val SYNOPSIS_LINES = 6
+
 @Composable
 private fun DetailsActions(
     state: DetailsUiState.Content,
@@ -629,8 +695,6 @@ private fun DetailsActions(
 ) {
     var downloadMenu by remember { mutableStateOf(false) }
     MoreSidePanel(
-        title = state.details.item.title,
-        subtitle = state.selectedEpisode?.takeIf { state.isSeries }?.let { "${it.localizedCode()} · ${it.title}" },
         onBack = { if (downloadMenu) downloadMenu = false else onDismiss() },
     ) {
         if (downloadMenu) {
@@ -862,11 +926,12 @@ private fun DownloadOptions(
 
 private const val NEXT_EPISODES = 5
 
-/** Panel lateral de la derecha (como el de fuentes), con el resto de la ficha atenuada detrás. */
+/**
+ * Panel lateral de la derecha, con el resto de la ficha atenuada detrás. Sin título (ya se ve a la izquierda), de un
+ * tercio de pantalla (antes, media) y con las opciones centradas en vertical; si no caben, se desplaza.
+ */
 @Composable
 private fun MoreSidePanel(
-    title: String,
-    subtitle: String?,
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -876,31 +941,27 @@ private fun MoreSidePanel(
             .background(Color.Black.copy(alpha = 0.55f))
             .onBackKey(enabled = true, onBack = onBack),
     ) {
-        Column(
+        Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(480.dp)
-                .background(AppColors.BackgroundRaised.copy(alpha = 0.97f))
-                .verticalScroll(rememberScrollState())
-                .padding(top = 36.dp, start = 24.dp, end = 24.dp, bottom = 36.dp),
+                .width(MorePanelWidth)
+                .background(AppColors.BackgroundRaised.copy(alpha = 0.97f)),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Text(
-                title,
-                color = Color.White,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-            subtitle?.let {
-                Text(it, color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 36.dp, horizontal = 20.dp),
+            ) {
+                content()
             }
-            Spacer(Modifier.height(8.dp))
-            content()
         }
     }
 }
+
+private val MorePanelWidth = 320.dp
 
 @Composable
 private fun MoreSectionHeader(text: String) {
