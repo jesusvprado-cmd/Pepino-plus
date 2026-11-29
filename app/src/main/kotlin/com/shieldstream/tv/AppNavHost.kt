@@ -41,6 +41,12 @@ import com.shieldstream.tv.settings.profiles.ProfileEditScreen
 import com.shieldstream.tv.settings.profiles.ProfileEditViewModel
 import com.shieldstream.tv.settings.profiles.ProfilePickerScreen
 import com.shieldstream.tv.settings.profiles.ProfilesViewModel
+import com.shieldstream.tv.settings.profiles.ProfilesUiState
+import com.shieldstream.tv.settings.profiles.PinDialog
+import com.shieldstream.tv.model.Profile
+import com.shieldstream.tv.model.ProfilePin
+import com.shieldstream.tv.strings.localizedStringResource
+import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.settings.profiles.TraktConnectScreen
 import com.shieldstream.tv.settings.requests.RequestsScreen
 import com.shieldstream.tv.settings.phoneconfig.PhoneConfigMode
@@ -198,6 +204,15 @@ fun AppNavHost(
         composable("main") { entry ->
             val profiles: ProfilesViewModel = hiltViewModel()
             val active by profiles.active.collectAsState()
+            val profileState by profiles.uiState.collectAsState()
+            // Cambio directo de perfil desde el desplegable del menú de arriba: igual que en «¿Quién está viendo?»,
+            // con el PIN si el perfil lo tiene.
+            var pinFor by remember { mutableStateOf<Profile?>(null) }
+            var pinError by remember { mutableStateOf<String?>(null) }
+            val switchTo: (Profile) -> Unit = { profile ->
+                profiles.select(profile.id)
+                if (intro.isReady()) toMainFresh() else navController.navigate("profile_loading")
+            }
             MainScreen(
                 onExit = onExit,
                 onOpenDownloads = { if (entry.isVisible()) navController.navigate("downloads") },
@@ -205,6 +220,18 @@ fun AppNavHost(
                 profileAvatar = active.avatar,
                 profileImage = active.avatarImage,
                 onSwitchProfile = { if (entry.isVisible()) navController.navigate("profiles") },
+                profiles = (profileState as? ProfilesUiState.Ready)?.profiles.orEmpty(),
+                activeProfileId = active.id,
+                onPickProfile = { profile ->
+                    if (entry.isVisible()) {
+                        if (profile.locked) {
+                            pinError = null
+                            pinFor = profile
+                        } else {
+                            switchTo(profile)
+                        }
+                    }
+                },
                 onOpenItem = { item ->
                     if (entry.isVisible()) {
                         holder.selectItem(item)
@@ -243,6 +270,27 @@ fun AppNavHost(
                 },
                 onOpenSettings = { navController.navigate("settings") },
             )
+            val wrongPin = localizedStringResource(StringsR.string.settings_wrong_pin)
+            pinFor?.let { profile ->
+                PinDialog(
+                    title = localizedStringResource(StringsR.string.settings_profile_pin, profile.name),
+                    subtitle = localizedStringResource(StringsR.string.settings_enter_the_4_digit_pin),
+                    error = pinError,
+                    onPin = { pin ->
+                        if (ProfilePin.matches(profile, pin)) {
+                            pinFor = null
+                            pinError = null
+                            switchTo(profile)
+                        } else {
+                            pinError = wrongPin
+                        }
+                    },
+                    onDismiss = {
+                        pinFor = null
+                        pinError = null
+                    },
+                )
+            }
             UpdatePrompt()
         }
         composable("details") { entry ->

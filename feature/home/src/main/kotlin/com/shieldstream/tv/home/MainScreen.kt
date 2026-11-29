@@ -29,6 +29,7 @@ import com.shieldstream.tv.model.Category
 import com.shieldstream.tv.model.ContinueInfo
 import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.model.HomeFilter
+import com.shieldstream.tv.model.Profile
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.shieldstream.tv.ui.component.TopBar
 import com.shieldstream.tv.ui.component.TopTab
@@ -49,6 +50,10 @@ fun MainScreen(
     profileAvatar: Int = 0,
     profileImage: String? = null,
     onSwitchProfile: () -> Unit = {},
+    /** Perfiles para el desplegable del perfil del menú de arriba. */
+    profiles: List<Profile> = emptyList(),
+    activeProfileId: String? = null,
+    onPickProfile: (Profile) -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(TopTab.HOME) }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
@@ -104,6 +109,10 @@ fun MainScreen(
             profileAvatar = profileAvatar,
             profileImage = profileImage,
             onProfile = onSwitchProfile,
+            profiles = profiles,
+            activeProfileId = activeProfileId,
+            onPickProfile = onPickProfile,
+            onExitApp = onExit,
             downloads = downloadIndicatorState(downloadList),
             onDownloads = onOpenDownloads,
         )

@@ -69,6 +69,14 @@ object AppColors {
     val Warning = Color(0xFFF5B83D)
     val Error = Color(0xFFFF6B6B)
 
+    /** Calificación por edades de la portada: verde TP, 7 y 12; amarillo 13 y 16; rojo 18. */
+    val RatingGreen = Color(0xFF2E9E4F)
+    val RatingYellow = Color(0xFFF2C94C)
+    val RatingRed = Color(0xFFE02424)
+
+    /** Texto sobre [RatingYellow]: en blanco no se leería. */
+    val OnRatingYellow = Color(0xFF1A1A1A)
+
     /**
      * Pepino+ solo tiene un color: el verde pepino. El tema guardado en cada perfil se ignora (la elección de tema
      * se quitó de Editar perfil), así que da igual lo que tuviera un perfil antiguo.
