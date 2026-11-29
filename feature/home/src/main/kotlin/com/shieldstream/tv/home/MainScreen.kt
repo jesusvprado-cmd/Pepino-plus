@@ -1,5 +1,8 @@
 package com.shieldstream.tv.home
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableIntStateOf
 import com.shieldstream.tv.ui.theme.AppColors
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -50,6 +53,21 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(TopTab.HOME) }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     var focusMenuAfterSwitch by remember { mutableStateOf(false) }
+    // Como en Pepino IPTV: con el cursor un momento sobre una pestaña, la pantalla cambia sola (sin OK) y el cursor
+    // sigue en el menú. La pausa evita cargar Series o Películas al pasar de largo por ellas.
+    var hoveredTab by remember { mutableStateOf<TopTab?>(null) }
+    // Buscar abierto así no lleva el cursor al teclado; OK sobre «Buscar» sí.
+    var searchOpenedByHover by remember { mutableStateOf(false) }
+    var searchFocusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(hoveredTab) {
+        val hovered = hoveredTab ?: return@LaunchedEffect
+        delay(TAB_HOVER_MS)
+        if (hovered != tab) {
+            searchOpenedByHover = hovered == TopTab.SEARCH
+            focusMenuAfterSwitch = true
+            tab = hovered
+        }
+    }
     var topBarFocused by remember { mutableStateOf(false) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     val topBarRequester = remember { FocusRequester() }
@@ -69,10 +87,15 @@ fun MainScreen(
             selected = tab,
             onSelect = { selected ->
                 if (selected != tab) {
+                    searchOpenedByHover = false
                     tab = selected
                     focusMenuAfterSwitch = selected != TopTab.SEARCH && selected != TopTab.MY_LIST && selected != TopTab.EPISODES
+                } else if (selected == TopTab.SEARCH) {
+                    // Buscar ya abierto (al pasar el cursor): OK lleva el cursor al teclado.
+                    searchFocusTick++
                 }
             },
+            onFocusTab = { hoveredTab = it },
             onSettings = onOpenSettings,
             selectedRequester = topBarRequester,
             newEpisodeCount = (episodeState as? EpisodeCenterUiState.Content)?.newEpisodeCount ?: 0,
@@ -103,9 +126,21 @@ fun MainScreen(
             tab == TopTab.SEARCH || tab == TopTab.MY_LIST || tab == TopTab.EPISODES -> {
                 Column(Modifier.fillMaxSize().onBackKey(enabled = !topBarFocused) { focusTopBar() }) {
                     topBar(Modifier)
+                    // Abierta al pasar el cursor: el cursor vuelve a la pestaña (la barra se dibuja de nuevo).
+                    LaunchedEffect(tab) {
+                        if (focusMenuAfterSwitch) {
+                            withFrameNanos { }
+                            focusTopBar()
+                            focusMenuAfterSwitch = false
+                        }
+                    }
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         when (tab) {
-                            TopTab.SEARCH -> SearchScreen(onItemClick = onOpenItem)
+                            TopTab.SEARCH -> SearchScreen(
+                                onItemClick = onOpenItem,
+                                focusOnOpen = !searchOpenedByHover,
+                                focusTick = searchFocusTick,
+                            )
                             TopTab.EPISODES -> EpisodeCenterScreen(onOpenEpisode = onOpenNewEpisode, viewModel = episodeCenter)
                             else -> saveable.SaveableStateProvider("tab_${tab.name}") { MyListScreen(onItemClick = onOpenItem) }
                         }
@@ -138,5 +173,8 @@ fun MainScreen(
         }
     }
 }
+
+/** Tiempo con el cursor sobre una pestaña del menú antes de que la pantalla cambie sola. */
+private const val TAB_HOVER_MS = 450L
 
 internal fun shouldRequestExit(categoryOpen: Boolean, topBarFocused: Boolean): Boolean = !categoryOpen && topBarFocused

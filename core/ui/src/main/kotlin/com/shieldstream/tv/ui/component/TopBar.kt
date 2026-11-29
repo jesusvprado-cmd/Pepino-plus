@@ -82,6 +82,8 @@ fun TopBar(
     /** Indicador de descargas arriba a la derecha (solo si hay alguna en marcha); al pulsarlo abre Descargas. */
     downloads: DownloadIndicatorState? = null,
     onDownloads: () -> Unit = {},
+    /** Pestaña que tiene el cursor (null si el cursor sale del menú): la pantalla cambia sola tras una pausa. */
+    onFocusTab: (TopTab?) -> Unit = {},
 ) {
     Box(
         modifier
@@ -99,7 +101,10 @@ fun TopBar(
         // la pestaña abierta.
         var menuFocused by remember { mutableStateOf(false) }
         Row(
-            modifier = Modifier.align(Alignment.Center).onFocusChanged { menuFocused = it.hasFocus },
+            modifier = Modifier.align(Alignment.Center).onFocusChanged {
+                menuFocused = it.hasFocus
+                if (!it.hasFocus) onFocusTab(null)
+            },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -112,7 +117,8 @@ fun TopBar(
                     menuFocused = menuFocused,
                     badgeCount = if (tab == TopTab.EPISODES) newEpisodeCount else 0,
                     onClick = { onSelect(tab) },
-                    modifier = if (tab == selected) Modifier.focusRequester(selectedRequester) else Modifier,
+                    modifier = (if (tab == selected) Modifier.focusRequester(selectedRequester) else Modifier)
+                        .onFocusChanged { if (it.isFocused) onFocusTab(tab) },
                 )
             }
         }

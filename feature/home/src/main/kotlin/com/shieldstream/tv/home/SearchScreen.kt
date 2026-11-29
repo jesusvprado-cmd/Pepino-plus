@@ -80,6 +80,10 @@ private val QWERTY_ROWS = listOf("1234567890", "qwertyuiop", "asdfghjklñ", "zxc
 @Composable
 fun SearchScreen(
     onItemClick: (CatalogItem) -> Unit,
+    /** false: abierta al pasar el cursor por la pestaña; el cursor se queda en el menú. */
+    focusOnOpen: Boolean = true,
+    /** Cada vez que cambia, el cursor va al teclado (OK sobre «Buscar» ya abierto). */
+    focusTick: Int = 0,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -112,7 +116,15 @@ fun SearchScreen(
     val layoutKey = remember { FocusRequester() }
     val cardRequester = remember { FocusRequester() }
     var lastCardKey by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(focusTick) {
+        if (focusTick > 0) {
+            withFrameNanos { }
+            runCatching { firstKey.requestFocus() }
+        }
+    }
     LaunchedEffect(Unit) {
+        // Abierta al pasar el cursor: el cursor se queda en el menú, salvo al volver de un resultado (vuelve a él).
+        if (!focusOnOpen && lastCardKey == null) return@LaunchedEffect
         withFrameNanos { }
         val backOnCard = lastCardKey != null && run {
             repeat(4) {
