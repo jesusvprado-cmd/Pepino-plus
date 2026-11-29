@@ -39,6 +39,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +105,12 @@ fun TopBar(
     /** Con él, el perfil abre un desplegable como el de Netflix (perfiles, Ajustes y Salir); sin él, OK abre el selector. */
     onExitApp: (() -> Unit)? = null,
 ) {
+    // El desplegable del perfil se abre con ◀ desde la primera pestaña (sin OK). El perfil en sí no coge el cursor:
+    // al cambiar de pestaña, mientras se rehace la pantalla, el cursor caía un instante en él (arriba a la izquierda)
+    // y el desplegable asomaba.
+    val profileMenuEnabled = profileInitial != null && onExitApp != null
+    var profileMenuOpen by remember { mutableStateOf(false) }
+    val firstMenuEntry = remember { FocusRequester() }
     Box(
         modifier
             // Por encima de lo de debajo: el desplegable del perfil cae sobre la portada.
@@ -107,7 +118,7 @@ fun TopBar(
             .fillMaxWidth()
             .height(64.dp),
     ) {
-        // Arriba a la izquierda, el perfil que se está usando. Al ponerte encima (sin OK) se abre el desplegable.
+        // Arriba a la izquierda, el perfil que se está usando.
         if (profileInitial != null) {
             ProfileSection(
                 initial = profileInitial,
@@ -119,6 +130,9 @@ fun TopBar(
                 onPickProfile = onPickProfile,
                 onSettings = onSettings,
                 onExitApp = onExitApp,
+                menuOpen = profileMenuOpen,
+                firstEntry = firstMenuEntry,
+                onMenuClosed = { profileMenuOpen = false },
                 closeRequester = selectedRequester,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 32.dp),
             )
@@ -145,6 +159,18 @@ fun TopBar(
                     badgeCount = if (tab == TopTab.EPISODES) newEpisodeCount else 0,
                     onClick = { onSelect(tab) },
                     modifier = (if (tab == selected) Modifier.focusRequester(selectedRequester) else Modifier)
+                        .then(
+                            if (profileMenuEnabled && tab == TopBarTabs.first()) {
+                                // ◀ desde la primera pestaña: abre el desplegable del perfil.
+                                Modifier.onPreviewKeyEvent { event ->
+                                    if (event.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+                                    if (event.type == KeyEventType.KeyDown) profileMenuOpen = true
+                                    true
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .onFocusChanged { if (it.isFocused) onFocusTab(tab) },
                 )
             }
@@ -165,8 +191,8 @@ fun TopBar(
 }
 
 /**
- * El perfil en uso y, al ponerte encima, su desplegable (como en Netflix): el cursor baja solo a la primera opción.
- * ▲ ▼ recorren la lista; ▶ o Atrás la cierran y devuelven el cursor a la pestaña abierta.
+ * El perfil en uso y su desplegable (como en Netflix), que abre ◀ desde la primera pestaña: el cursor baja solo a la
+ * primera opción. ▲ ▼ recorren la lista; ▶ o Atrás la cierran y devuelven el cursor a la pestaña abierta.
  */
 @Composable
 private fun ProfileSection(
@@ -179,32 +205,40 @@ private fun ProfileSection(
     onPickProfile: (Profile) -> Unit,
     onSettings: () -> Unit,
     onExitApp: (() -> Unit)?,
+    menuOpen: Boolean,
+    firstEntry: FocusRequester,
+    onMenuClosed: () -> Unit,
     closeRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    var open by remember { mutableStateOf(false) }
-    var avatarFocused by remember { mutableStateOf(false) }
-    val firstEntry = remember { FocusRequester() }
     val menuEnabled = onExitApp != null
-    val enterMenu: () -> Unit = { runCatching { firstEntry.requestFocus() } }
-    LaunchedEffect(avatarFocused, menuEnabled) {
-        if (avatarFocused && menuEnabled) {
+    var sectionFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(menuOpen) {
+        if (menuOpen) {
             withFrameNanos { }
             runCatching { firstEntry.requestFocus() }
+            // Si el cursor no ha podido entrar, el desplegable no se queda abierto.
+            withFrameNanos { }
+            if (!sectionFocused) onMenuClosed()
         }
     }
-    Box(modifier.onFocusChanged { open = it.hasFocus }) {
+    Box(
+        modifier.onFocusChanged {
+            val had = sectionFocused
+            sectionFocused = it.hasFocus
+            if (had && !it.hasFocus) onMenuClosed()
+        },
+    ) {
         ProfileButton(
             initial = initial,
             avatar = avatar,
             image = image,
-            highlighted = open,
-            // Con desplegable, sin marco verde: ya se ve que estás ahí porque se abre el menú.
-            frame = !menuEnabled,
-            onFocusChange = { avatarFocused = it },
-            onClick = if (menuEnabled) enterMenu else onProfile,
+            highlighted = menuOpen,
+            // Con desplegable, el perfil no coge el cursor ni lleva marco: se ve que estás ahí porque se abre el menú.
+            focusable = !menuEnabled,
+            onClick = onProfile,
         )
-        if (menuEnabled && open && onExitApp != null) {
+        if (menuEnabled && menuOpen && onExitApp != null) {
             val active = profiles.firstOrNull { it.id == activeProfileId }
             ProfileMenu(
                 active = active,
@@ -234,8 +268,7 @@ private fun ProfileButton(
     avatar: Int,
     image: String?,
     highlighted: Boolean,
-    frame: Boolean,
-    onFocusChange: (Boolean) -> Unit,
+    focusable: Boolean,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -253,14 +286,13 @@ private fun ProfileButton(
             }
             .border(
                 width = 2.dp,
-                color = if (active && frame) FocusStyle.Frame else Color.Transparent,
+                // Marco verde solo si el perfil coge el cursor (sin desplegable).
+                color = if (focused) FocusStyle.Frame else Color.Transparent,
                 shape = RoundedCornerShape(8.dp),
             )
             .padding(3.dp)
-            .onFocusChanged {
-                focused = it.isFocused
-                onFocusChange(it.isFocused)
-            }
+            .onFocusChanged { focused = it.isFocused }
+            .focusProperties { canFocus = focusable }
             .tvClickable(onClick = onClick),
     ) {
         ProfileAvatar(initial = initial, avatar = avatar, size = 36.dp, shape = RoundedCornerShape(7.dp), image = image)

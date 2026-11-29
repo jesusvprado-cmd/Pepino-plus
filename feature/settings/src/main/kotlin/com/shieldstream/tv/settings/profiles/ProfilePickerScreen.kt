@@ -220,6 +220,7 @@ private val TileSize = 104.dp
 
 @Composable
 private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // Con el cursor: más grande y el nombre en verde, sin marco alrededor.
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.1f else 1f, label = "tileScale")
     Column(
@@ -235,7 +236,6 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
                     scaleX = scale
                     scaleY = scale
                 }
-                .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
                 .padding(6.dp),
         ) {
             ProfileAvatar(initial = profile.initial, avatar = profile.avatar, size = TileSize, image = profile.avatarImage)
@@ -294,7 +294,6 @@ private fun AddTile(onClick: () -> Unit) {
                     scaleX = scale
                     scaleY = scale
                 }
-                .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, RoundedCornerShape(TileSize * 0.16f))
                 .padding(6.dp),
         ) {
             Box(

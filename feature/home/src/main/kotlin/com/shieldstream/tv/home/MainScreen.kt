@@ -21,6 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import com.shieldstream.tv.domain.EpisodeTarget
@@ -64,18 +67,38 @@ fun MainScreen(
     // Buscar abierto así no lleva el cursor al teclado; OK sobre «Buscar» sí.
     var searchOpenedByHover by remember { mutableStateOf(false) }
     var searchFocusTick by remember { mutableIntStateOf(0) }
+    val topBarRequester = remember { FocusRequester() }
+    // Al cambiar de pestaña con el cursor en el menú, la pantalla se rehace y la pestaña con el cursor desaparece un
+    // momento: sin esto, el cursor caía en lo primero de arriba a la izquierda (se veía un destello) hasta volver a la
+    // pestaña. Mientras tanto se queda «aparcado» en el fondo, que no se ve.
+    var parkFocus by remember { mutableStateOf(false) }
+    val parkRequester = remember { FocusRequester() }
+    fun switchTabKeepingMenu(next: TopTab) {
+        focusMenuAfterSwitch = true
+        tab = next
+        parkFocus = true
+        runCatching { parkRequester.requestFocus() }
+    }
+    LaunchedEffect(parkFocus) {
+        if (parkFocus) {
+            // Por si la pantalla nueva no devuelve el cursor al menú (p. ej., un error al cargar).
+            repeat(PARK_MAX_FRAMES) { withFrameNanos { } }
+            if (parkFocus) {
+                parkFocus = false
+                runCatching { topBarRequester.requestFocus() }
+            }
+        }
+    }
     LaunchedEffect(hoveredTab) {
         val hovered = hoveredTab ?: return@LaunchedEffect
         delay(TAB_HOVER_MS)
         if (hovered != tab) {
             searchOpenedByHover = hovered == TopTab.SEARCH
-            focusMenuAfterSwitch = true
-            tab = hovered
+            switchTabKeepingMenu(hovered)
         }
     }
     var topBarFocused by remember { mutableStateOf(false) }
     var showExitConfirmation by remember { mutableStateOf(false) }
-    val topBarRequester = remember { FocusRequester() }
     val filter = when (tab) {
         TopTab.TV -> HomeFilter.TV
         TopTab.MOVIES -> HomeFilter.MOVIES
@@ -93,8 +116,12 @@ fun MainScreen(
             onSelect = { selected ->
                 if (selected != tab) {
                     searchOpenedByHover = false
-                    tab = selected
-                    focusMenuAfterSwitch = selected != TopTab.SEARCH && selected != TopTab.MY_LIST && selected != TopTab.EPISODES
+                    if (selected != TopTab.SEARCH && selected != TopTab.MY_LIST && selected != TopTab.EPISODES) {
+                        switchTabKeepingMenu(selected)
+                    } else {
+                        focusMenuAfterSwitch = false
+                        tab = selected
+                    }
                 } else if (selected == TopTab.SEARCH) {
                     // Buscar ya abierto (al pasar el cursor): OK lleva el cursor al teclado.
                     searchFocusTick++
@@ -123,7 +150,15 @@ fun MainScreen(
     }
 
     val saveable = rememberSaveableStateHolder()
-    Box(Modifier.fillMaxSize().background(AppColors.Background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(AppColors.Background)
+            .focusRequester(parkRequester)
+            .onFocusChanged { if (it.hasFocus && !it.isFocused) parkFocus = false }
+            .focusProperties { canFocus = parkFocus }
+            .focusTarget(),
+    ) {
         val openCategory = category
         when {
             openCategory != null -> CategoryScreen(
@@ -185,5 +220,8 @@ fun MainScreen(
 
 /** Tiempo con el cursor sobre una pestaña del menú antes de que la pantalla cambie sola. */
 private const val TAB_HOVER_MS = 450L
+
+/** Fotogramas como mucho con el cursor aparcado al cambiar de pestaña antes de devolverlo al menú. */
+private const val PARK_MAX_FRAMES = 6
 
 internal fun shouldRequestExit(categoryOpen: Boolean, topBarFocused: Boolean): Boolean = !categoryOpen && topBarFocused
