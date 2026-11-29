@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,7 @@ import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.ui.theme.AppColors
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.LocalLightweightUi
+import kotlinx.coroutines.flow.collectLatest
 import com.shieldstream.tv.strings.R as StringsR
 
 enum class TopTab {
@@ -214,21 +216,22 @@ private fun ProfileSection(
     val menuEnabled = onExitApp != null
     var sectionFocused by remember { mutableStateOf(false) }
     LaunchedEffect(menuOpen) {
-        if (menuOpen) {
-            withFrameNanos { }
-            runCatching { firstEntry.requestFocus() }
-            // Si el cursor no ha podido entrar, el desplegable no se queda abierto.
-            withFrameNanos { }
-            if (!sectionFocused) onMenuClosed()
+        if (!menuOpen) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { firstEntry.requestFocus() }
+        // Se cierra cuando el cursor sale del desplegable (▶, Atrás...). Al pasar de una opción a otra, el cursor «sale»
+        // un instante (se suelta una antes de coger la siguiente): por eso se espera un par de fotogramas antes de
+        // cerrar; si vuelve a estar dentro, no se cierra. (En la versión 54 se cerraba en ese instante al bajar.)
+        // Si el cursor no ha podido entrar, tampoco se queda abierto.
+        snapshotFlow { sectionFocused }.collectLatest { focused ->
+            if (!focused) {
+                withFrameNanos { }
+                withFrameNanos { }
+                onMenuClosed()
+            }
         }
     }
-    Box(
-        modifier.onFocusChanged {
-            val had = sectionFocused
-            sectionFocused = it.hasFocus
-            if (had && !it.hasFocus) onMenuClosed()
-        },
-    ) {
+    Box(modifier.onFocusChanged { sectionFocused = it.hasFocus }) {
         ProfileButton(
             initial = initial,
             avatar = avatar,
