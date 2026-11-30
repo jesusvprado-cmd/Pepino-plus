@@ -148,7 +148,13 @@ fun MainScreen(
     }
 
     BackHandler(enabled = showExitConfirmation || shouldRequestExit(category != null, topBarFocused)) {
-        showExitConfirmation = !showExitConfirmation
+        // Desde Series, Películas, Mi lista o Buscar, Atrás vuelve primero a Inicio; solo allí pregunta si salir.
+        if (backReturnsHome(tab, showExitConfirmation)) {
+            searchOpenedByHover = false
+            switchTabKeepingMenu(TopTab.HOME)
+        } else {
+            showExitConfirmation = !showExitConfirmation
+        }
     }
 
     val saveable = rememberSaveableStateHolder()
@@ -227,3 +233,6 @@ private const val TAB_HOVER_MS = 450L
 private const val PARK_MAX_FRAMES = 6
 
 internal fun shouldRequestExit(categoryOpen: Boolean, topBarFocused: Boolean): Boolean = !categoryOpen && topBarFocused
+
+/** Atrás en el menú fuera de Inicio lleva a Inicio en vez de preguntar si salir. */
+internal fun backReturnsHome(tab: TopTab, exitDialogShown: Boolean): Boolean = !exitDialogShown && tab != TopTab.HOME

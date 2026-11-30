@@ -512,7 +512,8 @@ class HomeViewModel @Inject constructor(
         return if (entry.type == MediaType.TV) {
             texts.get(StringsR.string.home_continue_episode_remaining, entry.season.toString(), entry.episode.toString(), remaining)
         } else {
-            texts.get(StringsR.string.home_remaining, remaining)
+            // Solo el tiempo, como en los episodios: «Quedan 1 h 21 min» no cabía en una línea y tapaba el título.
+            remaining
         }
     }
 

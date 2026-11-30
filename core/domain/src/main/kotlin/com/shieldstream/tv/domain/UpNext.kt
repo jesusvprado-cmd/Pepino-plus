@@ -21,7 +21,7 @@ object UpNext {
         maxItems: Int = MAX_CANDIDATES,
     ): List<UpNextCandidate> {
         if (filter == HomeFilter.MOVIES) return emptyList()
-        return all.entries.mapNotNull { (key, progress) -> parse(key, progress) }
+        return all.entries.filter { it.value.isMeaningful }.mapNotNull { (key, progress) -> parse(key, progress) }
             .groupBy { it.showId }
             .values
             .mapNotNull { episodes -> episodes.maxByOrNull { it.updatedAt } }

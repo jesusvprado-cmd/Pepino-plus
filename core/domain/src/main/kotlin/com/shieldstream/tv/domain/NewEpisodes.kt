@@ -25,7 +25,7 @@ object NewEpisodes {
         if (filter == HomeFilter.MOVIES) return emptyList()
         // Solo series que se han visto de verdad: unos segundos (un vídeo de error del addon, una prueba) no cuentan.
         val watchedShows = progress.entries
-            .filter { (key, value) -> key.startsWith("tv:") && (value.isWatched || value.positionMs >= WatchProgress.MIN_RESUME_MS) }
+            .filter { (key, value) -> key.startsWith("tv:") && value.isMeaningful }
             .sortedByDescending { it.value.updatedAt }
             .mapNotNull { (key, _) -> key.split(':').getOrNull(1) }
         val listedShows = myList.filter { it.type == MediaType.TV }.map { it.id }
