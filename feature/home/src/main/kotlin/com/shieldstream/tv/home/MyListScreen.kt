@@ -231,7 +231,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .background(
                 when {
                     focused -> FocusStyle.Fill
-                    selected -> Color.White.copy(alpha = 0.22f)
+                    selected -> AppColors.SelectedFill
                     else -> Color.White.copy(alpha = 0.08f)
                 },
                 RoundedCornerShape(50),
@@ -242,7 +242,11 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (focused) FocusStyle.Content else Color.White,
+            color = when {
+                focused -> FocusStyle.Content
+                selected -> AppColors.Selected
+                else -> Color.White
+            },
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
         )
     }

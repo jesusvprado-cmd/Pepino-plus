@@ -6,7 +6,7 @@
     <string name="downloads_link_expired">El enlace ha caducado: vuelve a descargarlo desde la ficha.</string>
     <string name="downloads_storage_internal">Almacenamiento interno</string>
     <string name="downloads_storage_usb">USB</string>
-    <string name="downloads_local_source">Descargado en la Shield</string>
+    <string name="downloads_local_source">Descargado en la tele</string>
     <string name="downloads_already_done">Ya está descargado: se reproduce desde el disco.</string>
     <string name="downloads_already_running">Ya se está descargando.</string>
     <string name="downloads_preparing">Preparando la descarga…</string>

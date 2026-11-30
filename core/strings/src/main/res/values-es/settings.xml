@@ -34,9 +34,9 @@
     <string name="settings_trakt_not_available">Trakt no disponible</string>
     <string name="settings_this_build_of_bambi_has_no_traktclientid">Esta versión de Pepino+ no tiene traktClientId.</string>
     <string name="settings_disconnect_trakt">¿Desconectar Trakt?</string>
-    <string name="settings_continue_watching_and_your_history_sync_across">\"Seguir viendo\" y lo que has visto se sincronizan entre tus Shields.</string>
+    <string name="settings_continue_watching_and_your_history_sync_across">\"Seguir viendo\" y lo que has visto se sincronizan entre tus teles.</string>
     <string name="settings_connect_trakt">Conectar con Trakt</string>
-    <string name="settings_sync_continue_watching_and_your_history_across">Sincroniza \"Seguir viendo\" y lo que has visto entre tus Shields.</string>
+    <string name="settings_sync_continue_watching_and_your_history_across">Sincroniza \"Seguir viendo\" y lo que has visto entre tus teles.</string>
     <string name="settings_manage_profiles">Administrar perfiles</string>
     <string name="settings_who_s_watching">¿Quién está viendo?</string>
     <string name="settings_management_pin">PIN de administración</string>
@@ -95,7 +95,7 @@
     <string name="settings_settings">AJUSTES</string>
     <string name="settings_service_keys_playback_and_app_version">Claves de los servicios, reproducción y versión de la app</string>
     <string name="settings_debrid_service">Servicio debrid</string>
-    <string name="settings_real_debrid_connects_directly_from_the_shield">Real-Debrid se conecta directamente desde la Shield: la clave no sale de tu casa.</string>
+    <string name="settings_real_debrid_connects_directly_from_the_shield">Real-Debrid se conecta directamente desde la tele: la clave no sale de tu casa.</string>
     <string name="settings_other_services">Otros servicios</string>
     <string name="settings_torrentio_sources_opensubtitles_and_podnapisi_subtitles_don">Torrentio (fuentes), OpenSubtitles y Podnapisi (subtítulos) no necesitan clave.</string>
     <string name="settings_source_finders">Buscadores de fuentes</string>
@@ -152,7 +152,7 @@
     <string name="settings_followed_shows_only_checks_for_releases_every">Solo series seguidas. Comprueba estrenos cada 12 horas con conexión; no avisa de episodios vistos o descartados.</string>
     <string name="settings_device_optimization">Optimización del dispositivo</string>
     <string name="settings_bambi_adapts_memory_buffering_thumbnails_and_sources">Pepino+ ajusta memoria, búfer, miniaturas y fuentes a los decodificadores y al HDR detectados.</string>
-    <string name="settings_uses_your_manual_settings_and_shield_compatible">Usa tus ajustes manuales y la selección de fuentes compatible con la Shield.</string>
+    <string name="settings_uses_your_manual_settings_and_shield_compatible">Usa tus ajustes manuales y la selección de fuentes compatible con este aparato.</string>
     <string name="settings_none_detected">ninguno detectado</string>
     <string name="settings_no_hdr_detected">HDR no detectado</string>
     <string name="settings_constrained_memory">memoria ajustada</string>
@@ -180,7 +180,7 @@
     <string name="settings_seconds_of_video_buffered_ahead_use_to">Segundos de vídeo que se cargan por adelantado. ◀ ▶ para ajustar; más búfer aguanta mejor los cortes.</string>
     <string name="settings_automatic_8e7638">Automático</string>
     <string name="settings_bambi_testing">Pepino+ (pruebas)</string>
-    <string name="settings_catalog_by_tmdb_sources_from_torrentio_playback">Catálogo de TMDB · fuentes de Torrentio · reproducción con Real-Debrid</string>
+    <string name="settings_catalog_by_tmdb_sources_from_torrentio_playback">Catálogo de TMDB · fuentes de Torrentio · reproducción con tu servicio debrid</string>
     <string name="settings_press_ok_to_type_the_new_key">Pulsa OK para escribir la clave nueva</string>
     <string name="settings_new_key">Clave nueva</string>
     <string name="settings_check_and_save">Comprobar y guardar</string>
@@ -211,7 +211,7 @@
     <string name="settings_you_declined_access_on_trakt">Has rechazado el acceso en Trakt.</string>
     <string name="settings_type_the_key_first">Escribe la clave primero</string>
     <string name="settings_trakt_connected_as">Conectado como @%1$s</string>
-    <string name="settings_trakt_sync_explanation">Lo que ya habías visto en esta Shield se sube a Trakt, y a partir de ahora \"Seguir viendo\" va sincronizado entre tus Shields.</string>
+    <string name="settings_trakt_sync_explanation">Lo que ya habías visto en esta tele se sube a Trakt, y a partir de ahora \"Seguir viendo\" va sincronizado entre tus teles.</string>
     <string name="settings_management_pin_for">Escribe el PIN de %1$s para añadir o editar perfiles</string>
     <string name="settings_profile_pin">PIN de %1$s</string>
     <string name="settings_profile_categories">Categorías: %1$d/%2$d</string>
@@ -219,7 +219,7 @@
     <string name="settings_this_profile">este perfil</string>
     <string name="settings_trakt_disconnect_user">Pulsa OK otra vez para desconectar @%1$s</string>
     <string name="settings_trakt_connected_user">Trakt: conectado como @%1$s</string>
-    <string name="settings_torrentio_debrid_explanation">Con %1$s, Torrentio, Peerflix y Comet usan tu clave para consultar la caché y pedir los enlaces, como en Stremio. Los torrents de los buscadores propios (The Pirate Bay, Knaben, castellano) los resuelve la Shield a través de Torrentio con tu clave (solo capítulos sueltos, no packs de temporada).</string>
+    <string name="settings_torrentio_debrid_explanation">Con %1$s, Torrentio, Peerflix y Comet usan tu clave para consultar la caché y pedir los enlaces, como en Stremio. Los torrents de los buscadores propios (The Pirate Bay, Knaben, castellano) los resuelve la tele a través de Torrentio con tu clave (solo capítulos sueltos, no packs de temporada).</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_get_key_at">%1$s · consíguela en %2$s</string>
     <string name="settings_checking_with_service">Comprobando con %1$s…</string>
@@ -270,7 +270,7 @@
     <string name="settings_quality_720">720p</string>
     <string name="settings_switch_picked_source">Cambiar de fuente si la elegida falla</string>
     <string name="settings_switch_picked_source_detail">Si eliges una fuente a mano y no funciona, salta sola a la más parecida. Desactivado: te avisa y vuelve a la lista para que elijas otra. «Reproducir» siempre salta sola.</string>
-    <string name="settings_native_debrid_explanation">Con %1$s, Torrentio, Peerflix y Comet usan tu clave para consultar la caché y pedir los enlaces, como en Stremio. Los torrents de los buscadores propios (The Pirate Bay, Knaben, castellano) los resuelve la Shield directamente con la API de %1$s, que además dice cuáles tiene ya en caché.</string>
+    <string name="settings_native_debrid_explanation">Con %1$s, Torrentio, Peerflix y Comet usan tu clave para consultar la caché y pedir los enlaces, como en Stremio. Los torrents de los buscadores propios (The Pirate Bay, Knaben, castellano) los resuelve la tele directamente con la API de %1$s, que además dice cuáles tiene ya en caché.</string>
     <string name="settings_profile_icon">Icono del perfil</string>
     <string name="settings_choose_icon">Elige un icono</string>
     <string name="settings_icon_none">Sin icono</string>
@@ -278,8 +278,8 @@
     <string name="settings_icons_loading">Cargando iconos…</string>
     <string name="settings_upload_photo">Subir foto</string>
     <string name="settings_upload_photo_title">Sube una foto desde el móvil</string>
-    <string name="settings_upload_photo_steps">Escanea el código con la cámara del móvil (en la misma wifi que la Shield) y elige una foto: se recorta en cuadrado y se pone en este perfil al momento.</string>
-    <string name="settings_upload_photo_no_network">La Shield no tiene conexión de red ahora mismo.</string>
+    <string name="settings_upload_photo_steps">Escanea el código con la cámara del móvil (en la misma wifi que la tele) y elige una foto: se recorta en cuadrado y se pone en este perfil al momento.</string>
+    <string name="settings_upload_photo_no_network">La tele no tiene conexión de red ahora mismo.</string>
     <string name="settings_upload_photo_cancel">Cancelar</string>
     <string name="photo_page_title">Foto para tu perfil de Pepino+</string>
     <string name="photo_page_hint">Elige una foto: se recorta en cuadrado y aparece al momento en la tele.</string>

@@ -43,6 +43,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
@@ -1394,6 +1396,7 @@ private fun SourcesStatus(state: DetailsUiState.Content) {
     }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun SeasonsAndEpisodes(
     state: DetailsUiState.Content,
@@ -1470,12 +1473,30 @@ private fun SeasonsAndEpisodes(
             EpisodesState.Loading -> Text(localizedStringResource(StringsR.string.details_loading_episodes), color = Grey, modifier = Modifier.padding(start = 56.dp))
             is EpisodesState.Error -> Text(eps.message, color = Grey, modifier = Modifier.padding(start = 56.dp))
             is EpisodesState.Ready -> ProvidePivotScroll(leading = 56.dp) {
+                // Al bajar a los episodios, el cursor cae en el elegido (el que se va a reanudar), no en el primero, y
+                // la fila empieza ya en él.
+                val selectedIndex = eps.episodes.indexOf(state.selectedEpisode)
+                val listState = remember(eps.episodes.firstOrNull()?.season) {
+                    LazyListState(firstVisibleItemIndex = selectedIndex.coerceAtLeast(0))
+                }
+                val selectedRequester = remember { FocusRequester() }
                 LazyRow(
+                    state = listState,
                     contentPadding = PaddingValues(horizontal = 56.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .focusProperties {
+                            enter = {
+                                val shown = selectedIndex >= 0 &&
+                                    listState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
+                                if (shown) selectedRequester else FocusRequester.Default
+                            }
+                        }
+                        .focusGroup(),
                 ) {
                     items(eps.episodes, key = { "${it.season}_${it.number}" }) { ep ->
                         EpisodeCard(
+                            modifier = if (ep == state.selectedEpisode) Modifier.focusRequester(selectedRequester) else Modifier,
                             episode = ep,
                             progress = state.progressOf(ep),
                             selected = ep == state.selectedEpisode,
@@ -1495,17 +1516,17 @@ private fun SeasonsAndEpisodes(
 @Composable
 private fun SeasonChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    // Como los demás chips: tenue, más claro si está elegido; con el cursor, texto verde (estilo Pepino IPTV).
+    // Como los demás chips: tenue; la elegida en verde, como la pestaña activa; con el cursor, texto verde vivo.
     val bg = when {
         focused -> FocusStyle.Fill
-        selected -> Color.White.copy(alpha = 0.22f)
+        selected -> AppColors.SelectedFill
         else -> Color.White.copy(alpha = 0.08f)
     }
     Text(
         text = label,
         color = when {
             focused -> FocusStyle.Content
-            selected -> Color.White
+            selected -> AppColors.Selected
             else -> AppColors.TextSecondary
         },
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
@@ -1529,13 +1550,14 @@ private fun EpisodeCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onFocused: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focused) { if (focused) onFocused() }
     val scale by animateFloatAsState(if (focused) FocusStyle.Scale else 1f, label = "episodeScale")
     val shape = RoundedCornerShape(6.dp)
     Column(
-        Modifier
+        modifier
             .width(200.dp)
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer {
