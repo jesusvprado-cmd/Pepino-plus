@@ -120,6 +120,9 @@
     <string name="settings_match_content_frame_rate_explanation">Reduce los tirones. La pantalla puede quedarse brevemente en negro al iniciar la reproducción o cambiar de fuente.</string>
     <string name="settings_playback">Reproducción</string>
     <string name="settings_about">Acerca de</string>
+    <string name="settings_fluency_meter">Medidor de fluidez</string>
+    <string name="settings_fluency_meter_summary">Abajo a la derecha, qué parte de las imágenes llega tarde (los tirones) mientras usas la app. Al activarlo empieza de cero.</string>
+    <string name="fluency_badge">%1$s %% lentas · %2$d imágenes · peor %3$d ms</string>
     <string name="settings_in_use">En uso</string>
     <string name="settings_required">Necesaria</string>
     <string name="settings_optional">Opcional</string>

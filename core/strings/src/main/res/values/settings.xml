@@ -120,6 +120,9 @@
     <string name="settings_match_content_frame_rate_explanation">Reduces playback judder. The screen may briefly go black when playback starts or the source changes.</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_about">About</string>
+    <string name="settings_fluency_meter">Smoothness meter</string>
+    <string name="settings_fluency_meter_summary">Bottom right: how many frames arrive late (the stutters) while you use the app. Starts from zero when turned on.</string>
+    <string name="fluency_badge">%1$s %% slow · %2$d frames · worst %3$d ms</string>
     <string name="settings_in_use">In use</string>
     <string name="settings_required">Required</string>
     <string name="settings_optional">Optional</string>

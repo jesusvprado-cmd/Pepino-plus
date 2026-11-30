@@ -142,12 +142,20 @@ private fun UpdateBody(title: String, subtitle: String, update: AppUpdate?, acti
     actions()
 }
 
-private fun cleanNotes(raw: String): String = raw
+/**
+ * Notas de la versión tal como se enseñan en la tele: sin títulos de Markdown ni las líneas finales de autoría de los
+ * commits («Co-Authored-By:», «Claude-Session:», «Signed-off-by:»...), que no dicen nada a quien usa la app.
+ */
+internal fun cleanNotes(raw: String): String = raw
     .substringBefore("### Instalar")
     .lines()
     .map { it.trim() }
-    .filter { it.isNotEmpty() && !it.startsWith("#") }
+    .filter { it.isNotEmpty() && !it.startsWith("#") && !isTrailer(it) }
     .joinToString("\n") { it.replace("**", "").replace("`", "") }
+
+private val TRAILER = Regex("^(Co-Authored-By|Claude-Session|Signed-off-by|Reviewed-by|Change-Id):", RegexOption.IGNORE_CASE)
+
+private fun isTrailer(line: String): Boolean = TRAILER.containsMatchIn(line) || line.startsWith("https://claude.ai/")
 
 @Composable
 private fun Buttons(primary: String, onPrimary: () -> Unit, secondary: String? = null, onSecondary: () -> Unit = {}) {

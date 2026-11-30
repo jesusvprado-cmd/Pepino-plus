@@ -7,7 +7,7 @@ Bambi is an Android TV streaming client written in Kotlin with Jetpack Compose, 
 - Stable application ID: `com.shieldstream.tv`.
 - Debug application ID: `com.shieldstream.tv.debug`; it is a separate installation with separate data.
 - Minimum SDK: 26 (Android 8; every device at home has it). Target SDK: 35. TV landscape UI.
-- UI text uses `tr("Español", "English")`. Keep both languages in user-facing text.
+- UI text lives in string resources (`core/strings`, `values` + `values-es`) read with `localizedStringResource`. Keep both languages in user-facing text; do not add new inline `if (Lang.isEnglish)` texts.
 - The project is GPL-3.0. Third-party services and components retain their own terms and licenses.
 
 ## Visual style (shared with Pepino IPTV)
@@ -27,7 +27,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
   it) (current profile → "¿Quién está viendo?", other profiles with PIN, Settings, Exit); Settings
-  lives there, not as a gear in the bar. Home category roulette: the fixed centre box is filled with
+  lives there (and in the Back/exit dialog as a second path), not as a gear in the bar. Settings asks for the management
+  PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Home category roulette: the fixed centre box is filled with
   `AppColors.Accent` and the text inside it uses `AppColors.OnAccent`.
 - Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.
 
@@ -74,6 +75,9 @@ Recent releases use a 30-day window; upcoming releases use the next 30 days. Dis
 Notifications are opt-in, followed-shows-only, and run through periodic WorkManager checks (12 hours with network). The first run establishes a baseline to avoid notifying for old releases. Preserve watched/dismissed filtering and Trakt synchronization. `@HiltWorker` requires the AndroidX Hilt compiler, worker factory, and `Configuration.Provider` wiring in `App.kt`.
 
 ### Persistence and credentials
+
+The repository is public. The release signing key comes from the `SIGNING_KEY_B64` Actions secret (base64 of the
+`.p12`); never commit a keystore. Release APKs carry no secrets: CI only passes the Trakt client ID.
 
 Most persistence uses profile-specific `SharedPreferences`; there is no Room database for watch state. Tokens and user keys belong in `TokenStore` and the gitignored `local.properties`. Never print, commit, or copy credentials into notes, tests, screenshots, or documentation.
 

@@ -106,6 +106,8 @@ fun TopBar(
     onPickProfile: (Profile) -> Unit = {},
     /** Con él, el perfil abre un desplegable como el de Netflix (perfiles, Ajustes y Salir); sin él, OK abre el selector. */
     onExitApp: (() -> Unit)? = null,
+    /** «Ajustes» en el desplegable (no se ofrece en los perfiles infantiles). */
+    showSettings: Boolean = true,
 ) {
     // El desplegable del perfil se abre con ◀ desde la primera pestaña (sin OK). El perfil en sí no coge el cursor:
     // al cambiar de pestaña, mientras se rehace la pantalla, el cursor caía un instante en él (arriba a la izquierda)
@@ -131,6 +133,7 @@ fun TopBar(
                 activeProfileId = activeProfileId,
                 onPickProfile = onPickProfile,
                 onSettings = onSettings,
+                showSettings = showSettings,
                 onExitApp = onExitApp,
                 menuOpen = profileMenuOpen,
                 firstEntry = firstMenuEntry,
@@ -206,6 +209,7 @@ private fun ProfileSection(
     activeProfileId: String?,
     onPickProfile: (Profile) -> Unit,
     onSettings: () -> Unit,
+    showSettings: Boolean,
     onExitApp: (() -> Unit)?,
     menuOpen: Boolean,
     firstEntry: FocusRequester,
@@ -254,6 +258,7 @@ private fun ProfileSection(
                 onSwitchProfile = onProfile,
                 onPickProfile = onPickProfile,
                 onSettings = onSettings,
+                showSettings = showSettings,
                 onExitApp = onExitApp,
                 // Debajo del perfil y sin ocupar sitio en la barra (si no, el perfil se movería al abrirse).
                 modifier = Modifier.layout { measurable, _ ->
@@ -314,6 +319,7 @@ private fun ProfileMenu(
     onSwitchProfile: () -> Unit,
     onPickProfile: (Profile) -> Unit,
     onSettings: () -> Unit,
+    showSettings: Boolean,
     onExitApp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -371,13 +377,15 @@ private fun ProfileMenu(
                 .height(1.dp)
                 .background(Color.White.copy(alpha = 0.10f)),
         )
-        MenuEntry(
-            title = localizedStringResource(StringsR.string.common_settings),
-            first = false,
-            last = false,
-            closeRequester = closeRequester,
-            onClick = onSettings,
-        ) { tint -> MenuIcon(LineIcons.Settings, tint) }
+        if (showSettings) {
+            MenuEntry(
+                title = localizedStringResource(StringsR.string.common_settings),
+                first = false,
+                last = false,
+                closeRequester = closeRequester,
+                onClick = onSettings,
+            ) { tint -> MenuIcon(LineIcons.Settings, tint) }
+        }
         MenuEntry(
             title = localizedStringResource(StringsR.string.topbar_exit_app),
             first = false,

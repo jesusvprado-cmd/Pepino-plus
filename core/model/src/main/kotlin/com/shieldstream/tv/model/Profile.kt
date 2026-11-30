@@ -58,6 +58,18 @@ object ProfilePin {
 object ProfileManagement {
     fun pinProfile(profiles: List<Profile>): Profile? =
         profiles.firstOrNull { !it.kids && it.locked } ?: profiles.firstOrNull { it.locked }
+
+    /**
+     * Ajustes pide el PIN de administración si algún perfil tiene PIN (desde Ajustes se cambian claves y fuentes, y se
+     * puede restaurar una copia que reescribe los perfiles y sus PIN). No lo pide en un perfil de adulto con PIN: para
+     * entrar en él ya se pidió.
+     */
+    fun settingsNeedPin(active: Profile, profiles: List<Profile>): Boolean =
+        pinProfile(profiles) != null && !(active.locked && !active.kids)
+
+    /** En los perfiles infantiles no se ofrece Ajustes, salvo que todos lo sean (si no, no habría forma de entrar). */
+    fun settingsVisible(active: Profile, profiles: List<Profile>): Boolean =
+        !active.kids || profiles.none { !it.kids }
 }
 
 object ProfileAvatars {

@@ -57,6 +57,8 @@ fun MainScreen(
     profiles: List<Profile> = emptyList(),
     activeProfileId: String? = null,
     onPickProfile: (Profile) -> Unit = {},
+    /** Ajustes en el desplegable y en el diálogo de salir (no en los perfiles infantiles). */
+    showSettings: Boolean = true,
 ) {
     var tab by rememberSaveable { mutableStateOf(TopTab.HOME) }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
@@ -142,6 +144,7 @@ fun MainScreen(
             activeProfileId = activeProfileId,
             onPickProfile = onPickProfile,
             onExitApp = onExit,
+            showSettings = showSettings,
             downloads = downloadIndicatorState(downloadList),
             onDownloads = onOpenDownloads,
         )
@@ -215,6 +218,7 @@ fun MainScreen(
             ExitConfirmationDialog(
                 onDismiss = { showExitConfirmation = false },
                 onExit = onExit,
+                onOpenSettings = if (showSettings) onOpenSettings else null,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.shieldstream.tv.settings
 
+import com.shieldstream.tv.ui.perf.FluencyMeter
 import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.layout.heightIn
@@ -514,6 +515,7 @@ private fun SettingsList(
             }
             item { PhoneConfigCard(onClick = onOpenPhoneConfig) }
             item { ErrorLogCard(onClick = onOpenErrorLog) }
+            item { FluencyMeterCard() }
             item { SetupGuideCard(onClick = onOpenSetup) }
             }
         }
@@ -965,6 +967,18 @@ private fun ErrorLogCard(onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** Medidor de fluidez: con él activado, abajo a la derecha se ve qué parte de las imágenes llega tarde. */
+@Composable
+private fun FluencyMeterCard() {
+    val on by FluencyMeter.enabled.collectAsStateWithLifecycle()
+    OnOffCard(
+        title = localizedStringResource(StringsR.string.settings_fluency_meter),
+        summary = localizedStringResource(StringsR.string.settings_fluency_meter_summary),
+        enabled = on,
+        onChange = FluencyMeter::setEnabled,
+    )
 }
 
 @Composable
