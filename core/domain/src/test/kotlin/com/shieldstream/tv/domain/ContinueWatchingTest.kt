@@ -80,6 +80,28 @@ class ContinueWatchingTest {
         )
     }
 
+    @Test
+    fun `a few seconds of another episode do not hide the show`() {
+        val progress = mapOf(
+            WatchProgress.episodeKey("show", 5, 3) to progress(positionMs = 600_000, updatedAt = 100),
+            WatchProgress.episodeKey("show", 5, 10) to progress(positionMs = 2_000, updatedAt = 200),
+        )
+
+        val entries = ContinueWatching.entries(progress, HomeFilter.ALL)
+
+        assertEquals(listOf("tv:show:5:3"), entries.map { it.key })
+    }
+
+    @Test
+    fun `a finished latest episode still hides older unfinished ones`() {
+        val progress = mapOf(
+            WatchProgress.episodeKey("show", 1, 1) to progress(updatedAt = 100),
+            WatchProgress.episodeKey("show", 1, 2) to progress(positionMs = 3_500_000, updatedAt = 200),
+        )
+
+        assertTrue(ContinueWatching.entries(progress, HomeFilter.ALL).isEmpty())
+    }
+
     private val ContinueEntry.key: String
         get() = when (type) {
             MediaType.TV -> WatchProgress.episodeKey(id, season!!, episode!!)

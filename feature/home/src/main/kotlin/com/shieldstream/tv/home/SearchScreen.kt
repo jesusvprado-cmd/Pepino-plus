@@ -11,6 +11,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,6 +76,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 
 private const val KEYS = "abcdefghijklmnopqrstuvwxyz1234567890"
 private const val KEY_COLUMNS = 6
+
+/** 8 filas (ABC) de 44 dp caben bajo el menú en 540 dp de alto; con 48 dp la última quedaba fuera. */
+private val KEY_HEIGHT = 44.dp
 
 private val QWERTY_ROWS = listOf("1234567890", "qwertyuiop", "asdfghjklñ", "zxcvbnm")
 
@@ -161,7 +166,10 @@ fun SearchScreen(
             Modifier
                 .width(if (qwerty) 540.dp else 400.dp)
                 .fillMaxHeight()
-                .padding(start = 40.dp, top = 40.dp, end = 16.dp),
+                // En la Mi Box (540 dp de alto) el teclado ABC no cabía y la última fila quedaba fuera; si alguna tele
+                // tiene aún menos alto, la columna se desplaza con el cursor en vez de esconder teclas.
+                .verticalScroll(rememberScrollState())
+                .padding(start = 40.dp, top = 24.dp, end = 16.dp, bottom = 12.dp),
         ) {
             Row(
                 Modifier
@@ -169,7 +177,7 @@ fun SearchScreen(
                     .height(48.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(AppColors.Surface)
-                    .then(if (systemKeyboard) Modifier.border(2.dp, Color.White, RoundedCornerShape(4.dp)) else Modifier)
+                    .then(if (systemKeyboard) Modifier.border(FocusStyle.Border, FocusStyle.Frame, RoundedCornerShape(4.dp)) else Modifier)
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -210,7 +218,7 @@ fun SearchScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             OnScreenKeyboard(
                 qwerty = qwerty,
                 firstKeyRequester = firstKey,
@@ -223,7 +231,7 @@ fun SearchScreen(
             )
         }
 
-        Column(Modifier.weight(1f).fillMaxHeight().padding(top = 40.dp, end = 24.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(top = 24.dp, end = 24.dp)) {
             val header = when (val s = state) {
                 SearchUiState.Loading -> localizedStringResource(StringsR.string.home_searching)
                 is SearchUiState.Suggestions -> localizedStringResource(StringsR.string.home_most_watched_today)
@@ -384,7 +392,7 @@ private fun KeyButton(
     Box(
         modifier = modifier
             .width(width)
-            .height(48.dp)
+            .height(KEY_HEIGHT)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) FocusStyle.Fill else AppColors.Surface)

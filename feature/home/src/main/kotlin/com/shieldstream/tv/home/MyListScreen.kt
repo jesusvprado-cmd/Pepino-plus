@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -148,24 +151,35 @@ fun MyListScreen(
                 color = AppColors.TextSecondary,
                 style = MaterialTheme.typography.titleMedium,
             )
-            is MyListUiState.Content -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(140.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = 4.dp, end = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            is MyListUiState.Content -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                // Mismas cuentas que GridCells.Adaptive: así se sabe qué carátula cierra cada fila.
+                val columns = gridColumns(maxWidth - GridSidePadding * 2, PosterWidth, GridSpacing)
+                LazyVerticalGrid(
+                columns = GridCells.Adaptive(PosterWidth),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = GridSidePadding, end = GridSidePadding),
+                horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(s.items, key = { it.key }) { item ->
+                itemsIndexed(s.items, key = { _, it -> it.key }) { index, item ->
+                    val edge = gridEdge(index, s.items.size, columns)
                     PosterCard(
                         item = item,
                         onClick = { onItemClick(item) },
                         onFocused = { lastCardKey = item.key },
                         onLongClick = { menuItem = item },
                         newEpisodeCount = s.newEpisodeCounts[item.key] ?: 0,
-                        width = 140.dp,
-                        modifier = if (item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier,
+                        width = PosterWidth,
+                        modifier = Modifier
+                            // ◀ ▶ en los bordes de una fila no deben saltar a los filtros de arriba.
+                            .focusProperties {
+                                if (edge.first) left = FocusRequester.Cancel
+                                if (edge.last) right = FocusRequester.Cancel
+                            }
+                            .then(if (item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier),
                     )
                 }
+            }
             }
         }
         }
@@ -217,7 +231,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .background(
                 when {
                     focused -> FocusStyle.Fill
-                    selected -> Color.White.copy(alpha = 0.22f)
+                    selected -> AppColors.SelectedFill
                     else -> Color.White.copy(alpha = 0.08f)
                 },
                 RoundedCornerShape(50),
@@ -228,8 +242,28 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (focused) FocusStyle.Content else Color.White,
+            color = when {
+                focused -> FocusStyle.Content
+                selected -> AppColors.Selected
+                else -> Color.White
+            },
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
         )
     }
+}
+
+private val PosterWidth = 140.dp
+private val GridSpacing = 18.dp
+private val GridSidePadding = 4.dp
+
+internal data class GridEdge(val first: Boolean, val last: Boolean)
+
+/** Columnas que reparte `GridCells.Adaptive(minSize)` en [available] con [spacing] entre ellas. */
+internal fun gridColumns(available: Dp, minSize: Dp, spacing: Dp): Int =
+    ((available + spacing) / (minSize + spacing)).toInt().coerceAtLeast(1)
+
+/** Si la carátula [index] abre o cierra su fila (la última de la lista siempre cierra la suya). */
+internal fun gridEdge(index: Int, count: Int, columns: Int): GridEdge {
+    val column = index % columns
+    return GridEdge(first = column == 0, last = column == columns - 1 || index == count - 1)
 }

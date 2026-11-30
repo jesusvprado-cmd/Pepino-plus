@@ -15,6 +15,13 @@ data class WatchProgress(
     val isResumable: Boolean
         get() = !isWatched && positionMs >= MIN_RESUME_MS
 
+    /**
+     * Se ha visto de verdad (terminado o al menos [MIN_RESUME_MS]). Unos segundos sueltos (abrir un episodio por error,
+     * una fuente que falla) no cuentan para decidir por dónde va una serie.
+     */
+    val isMeaningful: Boolean
+        get() = isWatched || positionMs >= MIN_RESUME_MS
+
     val remainingMs: Long
         get() = (durationMs - positionMs).coerceAtLeast(0L)
 

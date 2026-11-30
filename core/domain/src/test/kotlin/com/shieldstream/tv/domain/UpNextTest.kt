@@ -35,6 +35,16 @@ class UpNextTest {
     }
 
     @Test
+    fun `a few seconds of a later episode do not replace the watched one`() {
+        val progress = mapOf(
+            WatchProgress.episodeKey(SHOW, 1, 2) to watched(updatedAt = 100),
+            WatchProgress.episodeKey(SHOW, 1, 7) to WatchProgress(2_000, 3_600_000, 200),
+        )
+
+        assertEquals(listOf(2), UpNext.candidates(progress, HomeFilter.TV).map { it.episode })
+    }
+
+    @Test
     fun `special activity participates in latest selection without allowing a resumable special`() {
         val regular = WatchProgress.episodeKey(SHOW, 1, 1)
         val special = WatchProgress.episodeKey(SHOW, 0, 1)

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -81,6 +82,7 @@ private val TopTab.labelResource: Int
         TopTab.MY_LIST -> StringsR.string.common_my_list
     }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun TopBar(
     selected: TopTab,
@@ -146,10 +148,16 @@ fun TopBar(
         // la pestaña abierta.
         var menuFocused by remember { mutableStateOf(false) }
         Row(
-            modifier = Modifier.align(Alignment.Center).onFocusChanged {
-                menuFocused = it.hasFocus
-                if (!it.hasFocus) onFocusTab(null)
-            },
+            modifier = Modifier
+                .align(Alignment.Center)
+                // Al subir desde la pantalla, el cursor cae en la pestaña abierta y no en la más cercana: desde los
+                // filtros de Mi lista caía en «Inicio» y, al rato, la pantalla cambiaba sola.
+                .focusProperties { enter = { if (selected in TopBarTabs) selectedRequester else FocusRequester.Default } }
+                .focusGroup()
+                .onFocusChanged {
+                    menuFocused = it.hasFocus
+                    if (!it.hasFocus) onFocusTab(null)
+                },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

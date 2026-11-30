@@ -1,13 +1,29 @@
-# Bambi / ShieldStream agent guide
+# Pepino+ agent guide
+
+## Reglas principales (prioridad máxima)
+
+- Responde siempre en castellano.
+- NUNCA hagas `git push` ni subas nada a GitHub sin que el dueño lo pida expresamente: cada push a `main` publica una
+  versión y actualiza la app en todas sus teles.
+- La app se maneja con mando (D-pad): el foco tiene que verse siempre y la navegación debe ser cómoda desde el sofá.
+  Color principal: verde pepino.
+- Dispositivo de prueba: Mi Box en `192.168.1.131:5555` por adb wifi (`adb connect 192.168.1.131:5555`). Tras reiniciar
+  la Mi Box o el portátil hay que volver a conectar; si no conecta, puede haber cambiado la IP. Es poco potente: cuida
+  el rendimiento.
 
 ## Project overview
 
-Bambi is an Android TV streaming client written in Kotlin with Jetpack Compose, Hilt, Retrofit, AndroidX Media3, and Coil. It uses TMDB for catalog metadata, Trakt for synchronization, and user-configured debrid/source providers for playback. The app supports multiple local profiles, per-profile watch state and preferences, external subtitles, and episode release tracking.
+Pepino+ (a fork of Bambi 1.0.8; code namespace and Gradle root project still named `com.shieldstream.tv`/`ShieldStream`) is an Android TV streaming client written in Kotlin with Jetpack Compose, Hilt, Retrofit, AndroidX Media3, and Coil. It uses TMDB for catalog metadata, Trakt for synchronization, and user-configured debrid/source providers for playback. The app supports multiple local profiles, per-profile watch state and preferences, external subtitles, and episode release tracking.
 
-- Stable application ID: `com.shieldstream.tv`.
-- Debug application ID: `com.shieldstream.tv.debug`; it is a separate installation with separate data.
+- Stable application ID: `com.suso.pepinoplus`. The code namespace and Kotlin packages are `com.shieldstream.tv`;
+  do not confuse the two (adb, `pm`, and `dumpsys` use the application ID).
+- Debug application ID: `com.suso.pepinoplus.debug`; it is a separate installation with separate data. The
+  `benchmark` build type shares this debug package and its data.
 - Minimum SDK: 26 (Android 8; every device at home has it). Target SDK: 35. TV landscape UI.
-- UI text lives in string resources (`core/strings`, `values` + `values-es`) read with `localizedStringResource`. Keep both languages in user-facing text; do not add new inline `if (Lang.isEnglish)` texts.
+- UI text lives in Android resources in `core:strings`: `res/values` (English) and `res/values-es` (Spanish). Add every
+  new string to both. In Compose use `localizedStringResource(StringsR.string.…)` (`core/strings/.../Texts.kt`), not
+  plain `stringResource`, so the app-wide language preference applies. Do not add new inline `if (Lang.isEnglish)`
+  texts.
 - The project is GPL-3.0. Third-party services and components retain their own terms and licenses.
 
 ## Visual style (shared with Pepino IPTV)
@@ -37,6 +53,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - `app`: `MainActivity`, Hilt application/configuration, navigation, app-level DI, update handling, and episode-notification WorkManager code.
 - `core:model`: JVM models and pure model logic. No Android UI dependencies.
 - `core:domain`: JVM repository contracts, playback/source rules, episode rules, navigation holder, and coroutine helpers.
+- `core:strings`: string resources (English/Spanish), `localizedStringResource`, and the mappings from model/domain enums to string resources (`ModelStrings.kt`, `DomainStrings.kt`, `ResolveStrings.kt`), so `core:model` and `core:domain` stay free of Android resources.
 - `core:network`: Retrofit APIs and TMDB/Torrentio/Real-Debrid DTOs.
 - `core:data`: Android repositories, profile-aware persistence, Trakt, subtitles, updates, and Hilt bindings.
 - `core:media`: Media3 playback infrastructure and device capability detection.
@@ -131,12 +148,40 @@ Memory was not the observed bottleneck. Prioritize UI-thread work, draw submissi
 
 ## Build and tests
 
-`gradlew` may not be executable in this checkout; invoke it through `bash`.
+`gradlew` may not be executable in this checkout; invoke it through `bash`. The Android SDK comes from `sdk.dir` in
+`local.properties` or from `ANDROID_HOME` (on macOS, `ANDROID_HOME="$HOME/Library/Android/sdk"`).
 
 ```bash
-ANDROID_HOME="$HOME/Library/Android/sdk" bash ./gradlew test :app:assembleRelease
+bash ./gradlew assembleDebug                               # "Pepino+ (pruebas)", com.suso.pepinoplus.debug
+bash ./gradlew :app:assembleRelease -PsigningPassword=...  # signs with app/pepino.p12 (not in git: CI writes it from SIGNING_KEY_B64)
+bash ./gradlew :app:assembleBenchmark                      # release-like, non-debuggable, debug package; for perf A/B tests
+
+# Same test set CI runs, serially:
+bash ./gradlew testDebugUnitTest :core:model:test :core:domain:test --continue --no-parallel
+
+# One module / one class / one test:
+bash ./gradlew :core:data:testDebugUnitTest
+bash ./gradlew :core:domain:test --tests "com.shieldstream.tv.domain.NewEpisodesTest"
+bash ./gradlew :core:domain:test --tests "*NewEpisodesTest.some test name"
 ```
+
+`core:model` and `core:domain` are plain JVM modules (`test`); the rest are Android modules (`testDebugUnitTest`,
+Robolectric). Run Robolectric tests with `--no-parallel`: parallel runs that download the Android jar collide.
 
 Unit tests exist mainly in `core:model`, `core:domain`, `core:data`, and `core:media`. Add focused tests there for pure rules, persistence mappings, date filtering, and source/playback policy. There is no comprehensive Compose/UI or end-to-end suite. Compilation and unit tests do not validate D-pad focus, direct playback, notification delivery, or setup layout; verify those on a device.
 
 Before changing code, inspect `git status` and relevant diffs. Multiple agents may edit this tree; do not revert unrelated work. Keep one measurable change per test build when evaluating performance.
+
+## CI and releases
+
+- `.github/workflows/build.yml` runs on every push: tests, then `:app:assembleRelease`. On `main` it also publishes a
+  GitHub Release `vN` with `PepinoPlus.apk`, where N is the Actions run number; the in-app updater installs it.
+  Pushing to `main` therefore ships an update to every TV in the house.
+- Versioning is automatic: `versionCode = buildNumber` and `versionName = "2.$buildNumber"` from `-PbuildNumber`.
+  Do not bump versions by hand. `docs/RELEASING.md` describes the old Bambi process and is outdated.
+- Commit messages are short, in Spanish, and describe the user-visible change: they become the release notes shown on
+  the TV (CI and the app drop trailer lines such as `Co-Authored-By:` and `Claude-Session:`).
+- Signing: CI decodes the `SIGNING_KEY_B64` secret into `app/pepino.p12` and uses `SIGNING_PASSWORD`. The key is never
+  committed (`*.p12` is ignored); it is the same key as always, so updates install over the existing app.
+- CI writes only the Trakt client ID into `local.properties`; the Trakt secret is never passed because the APK is
+  public. Locally `local.properties` holds keys and is never committed.

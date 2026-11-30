@@ -17,7 +17,7 @@ object ContinueWatching {
         val parsed = all.mapNotNull { (key, progress) -> parse(key, progress) }
         val movies = parsed.filter { it.type == MediaType.MOVIE }
         val shows = parsed
-            .filter { it.type == MediaType.TV }
+            .filter { it.type == MediaType.TV && it.progress.isMeaningful }
             .groupBy { it.id }
             .values
             .map { episodes -> episodes.maxBy { it.progress.updatedAt } }

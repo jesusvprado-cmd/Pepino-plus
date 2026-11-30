@@ -53,6 +53,13 @@ object AppColors {
     var Highlight by mutableStateOf(Color(0xFFA6EE90))
         private set
 
+    /**
+     * Opción elegida (filtro, temporada) sin el cursor: texto en el verde del acento sobre un velo verde suave, como la
+     * pestaña activa del menú. Con el cursor manda [FocusStyle].
+     */
+    val Selected: Color get() = Accent
+    val SelectedFill: Color get() = Accent.copy(alpha = 0.16f)
+
     /** Avisos que llaman la atención (punto de novedades). Rojo anaranjado: con la marca verde, el rojo Netflix chocaba. */
     val Alert = Color(0xFFFF5A36)
 

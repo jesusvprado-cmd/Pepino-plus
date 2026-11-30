@@ -479,7 +479,7 @@ class DetailsViewModel @Inject constructor(
     private fun continueTarget(details: CatalogDetails): Pair<Int, Int>? {
         val prefix = WatchProgress.showPrefix(details.item.id)
         val last = watchProgress.progress.value
-            .filterKeys { it.startsWith(prefix) }
+            .filter { (key, value) -> key.startsWith(prefix) && value.isMeaningful }
             .maxByOrNull { it.value.updatedAt } ?: return null
         val parts = last.key.removePrefix(prefix).split(':')
         val season = parts.getOrNull(0)?.toIntOrNull() ?: return null

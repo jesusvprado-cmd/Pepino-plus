@@ -97,7 +97,7 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
             .zIndex(if (focused) 1f else 0f)
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer {
-                val s = if (focused) 1.06f else 1f
+                val s = if (focused) FocusStyle.Scale else 1f
                 scaleX = s
                 scaleY = s
             }
@@ -108,7 +108,8 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
                 .width(PersonCardWidth)
                 .height(PersonPhotoHeight)
                 // El borde va como fondo de un recuadro algo mayor (en la Shield el recorte de capas escaladas falla).
-                .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.10f), PersonCardShape)
+                // Con el cursor, verde como el marco de las carátulas; antes era un velo gris que apenas se veía.
+                .background(if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.10f), PersonCardShape)
                 .padding(if (focused) 3.dp else 1.dp)
                 .clip(PersonCardShape)
                 .background(PersonPlaceholder),
