@@ -27,7 +27,8 @@ val traktClientId: String = localProps.getProperty("traktClientId")?.trim()?.tak
     ?: "FyeM7E52FdBhe3SjxCpxJGlQb-Cx5_u9X2gxQaa25UU"
 val traktClientSecret: String = privateProp("traktClientSecret")
 val buildNumber: Int = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-// Llave de firma de Pepino+ (app/pepino.p12, cifrada). Su contraseña la pone GitHub desde el secreto SIGNING_PASSWORD
+// Llave de firma de Pepino+ (app/pepino.p12, cifrada): no está en el repositorio (es público); GitHub la escribe al
+// compilar desde el secreto SIGNING_KEY_B64. Su contraseña la pone GitHub desde el secreto SIGNING_PASSWORD
 // (o, en un ordenador, -PsigningPassword=...). Sin ella el APK de release sale sin firmar.
 val signingPass: String? = System.getenv("SIGNING_PASSWORD")?.takeIf { it.isNotBlank() }
     ?: (project.findProperty("signingPassword") as String?)?.takeIf { it.isNotBlank() }
