@@ -120,6 +120,7 @@ import com.shieldstream.tv.ui.component.loopingItems
 import com.shieldstream.tv.ui.component.rememberLoopingRowState
 import com.shieldstream.tv.ui.component.tvClickable
 import com.shieldstream.tv.ui.theme.AppColors
+import com.shieldstream.tv.ui.theme.AppShapes
 import com.shieldstream.tv.ui.theme.DisplayFont
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -435,8 +436,8 @@ private data class HomeChip(
 )
 
 /**
- * Fila de categorías del Inicio, estilo ruleta: un recuadro verde fijo en el centro y las categorías como palabras
- * que se deslizan por debajo. La fila es un único elemento enfocable: ◀ ▶ cambian la categoría (la tira se anima hasta
+ * Fila de categorías del Inicio, estilo ruleta: un globo fijo en el centro y las categorías como palabras que se
+ * deslizan por debajo. Como en Ajustes: la del centro va en verde; con el cursor en la fila, además, sobre el velo. La fila es un único elemento enfocable: ◀ ▶ cambian la categoría (la tira se anima hasta
  * dejarla bajo el recuadro), OK la abre. La tira se repite tres veces para dar la vuelta sin saltos.
  */
 @Composable
@@ -513,22 +514,22 @@ private fun CategoryChipsRow(
             }
             .focusable(),
     ) {
-        // Recuadro fijo en el centro, relleno del verde pepino claro de la app (antes, blanco).
+        // Globo fijo en el centro con el velo de las opciones de Ajustes (antes, relleno verde con el texto oscuro).
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(width = boxWidth, height = 48.dp)
                 .graphicsLayer { alpha = boxAlpha }
-                .background(AppColors.Accent, RoundedCornerShape(10.dp)),
+                .background(FocusStyle.Fill, AppShapes.Pill),
         )
         // Tira en blanco.
         ChipStrip(chips, Color.White, offset, itemX, itemW) { measured = true }
-        // La misma tira en verde muy oscuro (se lee sobre el verde claro), recortada a la zona del recuadro.
+        // La misma tira en verde, recortada a la zona del globo: la categoría del centro se ve en verde (con el cursor
+        // y sin él, como el apartado abierto de Ajustes).
         Box(
             Modifier
                 .matchParentSize()
                 .drawWithContent {
-                    if (boxAlpha < 0.5f) return@drawWithContent
                     val bw = boxWidth.toPx()
                     val left = (size.width - bw) / 2f
                     val top = (size.height - 48.dp.toPx()) / 2f
@@ -536,7 +537,7 @@ private fun CategoryChipsRow(
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            ChipStrip(chips, AppColors.OnAccent, offset, null, null) {}
+            ChipStrip(chips, FocusStyle.Content, offset, null, null) {}
         }
     }
 }

@@ -54,6 +54,7 @@ import androidx.compose.ui.zIndex
 import com.shieldstream.tv.model.Profile
 import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.ui.theme.AppColors
+import com.shieldstream.tv.ui.theme.AppShapes
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.LocalLightweightUi
 import kotlinx.coroutines.flow.collectLatest
@@ -483,25 +484,15 @@ private fun TopBarItem(
     menuFocused: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale = if (LocalLightweightUi.current) {
-        if (focused) FocusStyle.Scale else 1f
-    } else {
-        animateFloatAsState(if (focused) FocusStyle.Scale else 1f, label = "topBarScale").value
-    }
-    // Como en Pepino IPTV: sin pastilla ni recuadro. La pestaña con el cursor, en verde y en negrita; la abierta, en
-    // verde solo si el cursor no está en el menú (si no, habría dos en verde).
+    // Como en Netflix, con los colores de Ajustes: la pestaña resaltada lleva un globo (el velo de las opciones de
+    // Ajustes) y el texto en verde. Con el cursor en el menú, la resaltada es la del cursor; si estás abajo, la
+    // abierta (si no, habría dos globos). Sin aumento de tamaño, como los menús de Ajustes.
     val activeSelected = selected && !menuFocused
-    val foreground = when {
-        focused -> AppColors.Accent
-        activeSelected -> AppColors.Accent
-        else -> FocusStyle.Idle
-    }
+    val highlighted = focused || activeSelected
+    val foreground = if (highlighted) FocusStyle.Content else FocusStyle.Idle
     Box(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .background(if (highlighted) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = if (label != null) 16.dp else 10.dp, vertical = 7.dp),
@@ -524,11 +515,7 @@ private fun TopBarItem(
                         color = foreground,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = TabFontSize,
-                            fontWeight = when {
-                                focused -> FontWeight.ExtraBold
-                                activeSelected -> FontWeight.SemiBold
-                                else -> FontWeight.Medium
-                            },
+                            fontWeight = if (highlighted) FontWeight.ExtraBold else FontWeight.Medium,
                         ),
                     )
                 }
