@@ -49,9 +49,12 @@ class HomeExtrasSource @Inject constructor(
     suspend fun featured(filter: HomeFilter): List<FeaturedItem> {
         val week = weekKey()
         val prefKey = "week_${filter.name}"
-        val picks = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter).also { picks ->
+        val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter).also { picks ->
             if (picks.isNotEmpty()) prefs.edit().putString(prefKey, writePicks(week, picks)).apply()
         }
+        // Series y Películas no empiezan con lo mismo que el Inicio (la novedad de la semana solía ser la misma).
+        val homeFirst = if (filter == HomeFilter.ALL) null else readPicks(prefs.getString("week_${HomeFilter.ALL.name}", null), week)?.firstOrNull()
+        val picks = avoidSameFirst(chosen, homeFirst) { a, b -> a.type == b.type && a.id == b.id }
         return coroutineScope {
             picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
         }
@@ -492,4 +495,11 @@ class HomeExtrasSource @Inject constructor(
             "vote_count.gte" to "500",
         )
     }
+}
+
+/** Si la primera de [items] es [other], pasa al final (las demás conservan su orden). */
+internal fun <T> avoidSameFirst(items: List<T>, other: T?, same: (T, T) -> Boolean): List<T> {
+    val first = items.firstOrNull() ?: return items
+    if (other == null || items.size < 2 || !same(first, other)) return items
+    return items.drop(1) + first
 }

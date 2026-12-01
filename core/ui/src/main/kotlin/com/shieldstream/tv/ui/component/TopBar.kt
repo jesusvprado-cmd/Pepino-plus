@@ -35,9 +35,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -403,7 +400,7 @@ private fun MenuIcon(icon: ImageVector, tint: Color) {
     }
 }
 
-/** Una opción del desplegable. Con el cursor: velo suave, raya verde a la izquierda y texto e icono en verde. */
+/** Una opción del desplegable. Con el cursor: velo suave y texto e icono en verde (sin la raya verde de antes). */
 @Composable
 private fun MenuEntry(
     title: String,
@@ -423,17 +420,6 @@ private fun MenuEntry(
             .padding(horizontal = 6.dp)
             .fillMaxWidth()
             .background(if (focused) FocusStyle.Fill else Color.Transparent, EntryShape)
-            .drawBehind {
-                if (focused) {
-                    val bar = 3.dp.toPx()
-                    drawRoundRect(
-                        color = accent,
-                        topLeft = Offset(0f, size.height * 0.2f),
-                        size = Size(bar, size.height * 0.6f),
-                        cornerRadius = CornerRadius(bar / 2),
-                    )
-                }
-            }
             .focusProperties {
                 left = FocusRequester.Cancel
                 right = closeRequester

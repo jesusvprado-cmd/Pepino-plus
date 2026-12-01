@@ -131,11 +131,17 @@ class HomePreloader @Inject constructor(
             // Resto, sin prisa y solo a disco (para no echar de la memoria lo que se va a ver primero), y cuando la
             // intro haya terminado.
             uiBusy.first { !it }
-            fetchAll(rows.flatMap { row -> row.items.mapNotNull { it.posterUrl } }.map { sizes.poster(it) }, memory = false)
+            // Primero lo que se ve al entrar en Series y Películas (antes iba después de todos los pósters del Inicio,
+            // cientos con 100 por fila, y la primera visita a esas pestañas salía vacía un rato); luego el resto.
             for (other in listOf(HomeFilter.TV, HomeFilter.MOVIES)) {
                 val (f, r) = load(other, limit)
                 fetchAll(firstScreen(f, r, sizes), memory = false)
             }
+            fetchAll(
+                rows.flatMap { row -> row.items.mapNotNull { it.posterUrl } }.map { sizes.poster(it) },
+                memory = false,
+                parallel = BACKGROUND_PARALLEL_DOWNLOADS,
+            )
             Log.d(TAG, "Precarga completa en ${System.currentTimeMillis() - startedAt} ms")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -167,7 +173,10 @@ class HomePreloader @Inject constructor(
         requests.distinctBy { it.data }.map { base ->
             async {
                 gate.withPermit {
-                    val request = if (memory) base else base.newBuilder().memoryCachePolicy(CachePolicy.DISABLED).build()
+                    // Solo a disco: la caché de disco de Coil guarda la imagen original por su dirección, así que basta
+                    // con decodificarla en miniatura (antes se decodificaba entera y les quitaba CPU a las imágenes que
+                    // había en pantalla: el póster de Fargo en Mi lista tardaba segundos en salir).
+                    val request = if (memory) base else base.newBuilder().memoryCachePolicy(CachePolicy.DISABLED).size(1, 1).build()
                     runCatching { imageLoader.execute(request) }
                 }
             }
@@ -202,5 +211,8 @@ class HomePreloader @Inject constructor(
         const val FIRST_POSTERS = 9
         const val PARALLEL_DOWNLOADS = 6
         const val INTRO_PARALLEL_DOWNLOADS = 3
+
+        /** Todos los pósters del Inicio, sin prisa: pocos a la vez para no competir con lo que se está viendo. */
+        const val BACKGROUND_PARALLEL_DOWNLOADS = 2
     }
 }

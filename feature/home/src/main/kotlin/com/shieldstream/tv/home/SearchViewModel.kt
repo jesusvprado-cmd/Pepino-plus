@@ -41,6 +41,8 @@ class SearchViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val texts: Texts,
     private val requests: com.shieldstream.tv.domain.RequestRepository,
+    private val myList: com.shieldstream.tv.domain.MyListRepository,
+    private val watchProgress: com.shieldstream.tv.domain.WatchProgressRepository,
 ) : ViewModel() {
 
     private val _notice = MutableStateFlow<String?>(null)
@@ -128,7 +130,7 @@ class SearchViewModel @Inject constructor(
                 .onSuccess { (allowed, outside) ->
                     // Lo que un adulto ya aprobó deja de estar bloqueado.
                     val (approved, locked) = outside.partition { requests.isApproved(it) }
-                    val items = (allowed + approved).distinctBy { it.key }
+                    val items = com.shieldstream.tv.domain.SearchRanking.rank(q, (allowed + approved).distinctBy { it.key }, knownKeys())
                     _uiState.value = if (items.isEmpty() && locked.isEmpty()) {
                         SearchUiState.Empty(q)
                     } else {
@@ -136,6 +138,18 @@ class SearchViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e -> _uiState.value = SearchUiState.Error(e.message ?: texts.get(StringsR.string.home_search_error)) }
+        }
+    }
+
+    /** Lo que el perfil ya conoce (Mi lista y lo empezado), con la misma clave que [CatalogItem.key]. */
+    private fun knownKeys(): Set<String> = buildSet {
+        myList.entries.value.forEach { add(it.key) }
+        watchProgress.progress.value.keys.forEach { key ->
+            val parts = key.split(':')
+            when (parts.firstOrNull()) {
+                "movie" -> parts.getOrNull(1)?.let { add("MOVIE_$it") }
+                "tv" -> parts.getOrNull(1)?.let { add("TV_$it") }
+            }
         }
     }
 

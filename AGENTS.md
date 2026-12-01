@@ -21,7 +21,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 
 - Background `#050906`; accent (progress, selection, active tab) light cucumber green `#A6EE90` (`AppColors.Accent`).
 - Focus is green, never white: buttons, tabs, menus and rows have no white fill; their text/icon turns
-  `FocusStyle.Content` (`#4FD65A`) and bold. Rows may use the faint `FocusStyle.Fill` veil.
+  `FocusStyle.Content` (`#4FD65A`) and bold. Rows may use the faint `FocusStyle.Fill` veil. No green vertical bar
+  beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
+  Details synopsis): veil plus green text is the whole focus cue.
 - Posters and cards: scale `FocusStyle.Scale` plus `Modifier.focusFrame(focused, shape)` (thin green frame with a
   dark inner line). Poster corners are 8 dp.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
@@ -127,6 +129,9 @@ Memory was not the observed bottleneck. Prioritize UI-thread work, draw submissi
 - Use `verticalScroll` for preference forms that can exceed the available height. Use equal-weight choices when every option must have the same width.
 - Checkmark text changes intrinsic button width; use fixed/equal-weight containers for aligned options.
 - Some Shield rendering paths lose clipping on scaled layers. Existing code often draws a shaped background directly instead of relying on clip; preserve that pattern where noted in comments.
+- Full-width artwork cropped into a shorter box (carousel slide, rows backdrop) uses `Modifier.clipToBoundsOnCanvas()`
+  (`core/ui/.../component/CanvasClip.kt`): if a layer clip is lost, a cropped 16:9 image would otherwise cover the top
+  bar and the category row.
 - `onBackKey` handles Compose TV focus-group behavior; do not replace it casually with a generic back listener.
 - Row keys and virtual indexes preserve focus in looping rows and after item removal. Do not replace them with unstable positional keys.
 

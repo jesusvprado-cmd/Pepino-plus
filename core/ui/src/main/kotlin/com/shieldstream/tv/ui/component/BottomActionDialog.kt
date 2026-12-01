@@ -117,8 +117,8 @@ fun ActionMenuDialog(
     LaunchedEffect(Unit) {
         firstActionRequester.requestFocusWithRetry()
     }
-    // Pepino+ (como Pepino IPTV): panel en el centro con las opciones en lista; la que tiene el cursor, en verde
-    // con la raya verde a la izquierda. Sin pastillas ni rellenos.
+    // Pepino+: panel en el centro con las opciones en lista; la que tiene el cursor, en verde sobre un velo suave
+    // (sin la raya verde de antes: con el velo y el texto en verde ya se ve de sobra).
     Box(
         Modifier
             .fillMaxSize()
@@ -160,7 +160,7 @@ fun ActionMenuDialog(
     }
 }
 
-/** Opción de un menú: icono y texto en gris; con el cursor, en verde y negrita, con la raya verde a la izquierda. */
+/** Opción de un menú: icono y texto en gris; con el cursor, en verde y negrita sobre el velo de [FocusStyle.Fill]. */
 @Composable
 fun MenuOption(
     text: String,
@@ -175,16 +175,11 @@ fun MenuOption(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(10.dp))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick),
     ) {
-        Box(
-            Modifier
-                .width(if (focused) 4.dp else 0.dp)
-                .height(28.dp)
-                .background(AppColors.Accent, RoundedCornerShape(2.dp)),
-        )
-        Spacer(Modifier.width(if (focused) 10.dp else 14.dp))
+        Spacer(Modifier.width(14.dp))
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(14.dp))

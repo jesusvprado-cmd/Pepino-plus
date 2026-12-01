@@ -79,6 +79,7 @@ import com.shieldstream.tv.strings.localizedCode
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.model.RowStyle
+import com.shieldstream.tv.ui.component.clipToBoundsOnCanvas
 import com.shieldstream.tv.ui.component.ActionMenuDialog
 import com.shieldstream.tv.ui.component.ActionMenuItem
 import com.shieldstream.tv.ui.component.AppIcons
@@ -813,7 +814,7 @@ private fun HeroBackdrop(item: CatalogItem) {
     Box(Modifier.fillMaxSize()) {
         val area = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.74f).fillMaxHeight(0.70f)
         val url = BackdropUrls.fullScreen(item.backdropUrl, lightweight = false, highRes = LocalHighResBackdrops.current)
-        Crossfade(targetState = url, animationSpec = tween(450), label = "heroBackdrop", modifier = area) { u ->
+        Crossfade(targetState = url, animationSpec = tween(450), label = "heroBackdrop", modifier = area.clipToBoundsOnCanvas()) { u ->
             if (u != null) {
                 if (LocalSoftBackdrops.current) {
                     SoftBackdropImage(url = u, modifier = Modifier.fillMaxSize())
@@ -893,10 +894,12 @@ private val SkeletonColor = AppColors.Placeholder
 private fun delayedSkeletonAlpha(): Float {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(250)
+        // Antes esperaba 250 ms y aparecía en 300 ms: al entrar por primera vez en Series o Películas se veía medio
+        // segundo largo solo el menú, como si no hubiera nada.
+        delay(80)
         visible = true
     }
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(300), label = "skeleton")
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(150), label = "skeleton")
     return alpha
 }
 

@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 import androidx.compose.runtime.rememberCoroutineScope
 
+import com.shieldstream.tv.ui.component.clipToBoundsOnCanvas
 import com.shieldstream.tv.ui.component.ProvideManualScroll
 
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -240,7 +241,8 @@ private fun CarouselArrow(symbol: String, visible: Boolean, modifier: Modifier =
 private fun FeaturedSlide(featured: FeaturedItem) {
     val item = featured.item
     val page = AppColors.Background
-    Box(Modifier.fillMaxSize().background(page)) {
+    // Recorte en el lienzo: si se perdiera el de capa, la imagen recortada taparía el menú y las categorías.
+    Box(Modifier.fillMaxSize().clipToBoundsOnCanvas().background(page)) {
         AsyncImage(
             model = BackdropUrls.fullScreen(
                 url = item.backdropUrl,

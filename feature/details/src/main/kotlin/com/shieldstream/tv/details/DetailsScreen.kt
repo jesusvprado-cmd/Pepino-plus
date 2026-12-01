@@ -619,14 +619,13 @@ private fun InfoBlock(
 
 /**
  * Sinopsis de la ficha: hasta [SYNOPSIS_LINES] líneas. Si no cabe, debajo sale «▲ Leer entera» y la sinopsis coge el
- * cursor (▲ desde los botones): con él encima se ve entera, con el velo y la raya verde de las filas de Ajustes.
+ * cursor (▲ desde los botones): con él encima se ve entera, sobre el velo suave de las filas con el cursor.
  * ▼ o Atrás vuelven a «Reproducir». Si cabe, no coge el cursor y ▲ funciona como siempre.
  */
 @Composable
 private fun Synopsis(text: String, enabled: Boolean, buttonsRequester: FocusRequester) {
     var focused by remember { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
-    val accent = AppColors.Accent
     val veil = FocusStyle.Fill
     Column {
         Text(
@@ -640,7 +639,7 @@ private fun Synopsis(text: String, enabled: Boolean, buttonsRequester: FocusRequ
             modifier = Modifier
                 .drawBehind {
                     if (focused) {
-                        // Velo y raya por fuera del texto, para que el texto no se mueva al desplegarse.
+                        // Velo por fuera del texto, para que el texto no se mueva al desplegarse.
                         val left = 16.dp.toPx()
                         val vertical = 8.dp.toPx()
                         drawRoundRect(
@@ -648,13 +647,6 @@ private fun Synopsis(text: String, enabled: Boolean, buttonsRequester: FocusRequ
                             topLeft = androidx.compose.ui.geometry.Offset(-left, -vertical),
                             size = androidx.compose.ui.geometry.Size(size.width + left + 12.dp.toPx(), size.height + 2 * vertical),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-                        )
-                        val bar = 4.dp.toPx()
-                        drawRoundRect(
-                            accent,
-                            topLeft = androidx.compose.ui.geometry.Offset(-left, size.height * 0.2f),
-                            size = androidx.compose.ui.geometry.Size(bar, size.height * 0.6f),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2),
                         )
                     }
                 }

@@ -623,18 +623,13 @@ private fun SettingsSideMenu(
                         true
                     }
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (focused) Color.White.copy(alpha = 0.06f) else Color.Transparent)
+                    .background(if (focused) FocusStyle.Fill else Color.Transparent)
                     .tvClickable(onClick = { onSelect(item) })
                     .padding(horizontal = 8.dp, vertical = 14.dp),
             ) {
-                // Como Pepino IPTV: el apartado abierto lleva la raya verde y el icono y el título en verde.
-                Box(
-                    Modifier
-                        .width(4.dp)
-                        .height(30.dp)
-                        .background(if (selected || focused) AppColors.Accent else Color.Transparent, RoundedCornerShape(2.dp)),
-                )
-                Spacer(Modifier.width(14.dp))
+                // El apartado abierto lleva el icono y el título en verde; con el cursor, además, el velo suave.
+                // (Sin la raya verde de antes: repetía lo que ya dicen el color y el velo.)
+                Spacer(Modifier.width(18.dp))
                 Icon(
                     item.icon(),
                     contentDescription = null,
@@ -738,24 +733,13 @@ internal fun FocusCard(
     content: @Composable (focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    // Pepino+ (como Pepino IPTV): sin marco ni relleno blanco. Con el cursor, raya verde a la izquierda y el
-    // título en verde; el fondo de la fila apenas se aclara.
+    // Pepino+: sin marco ni relleno blanco. Con el cursor, el título en verde y el fondo de la fila un poco más
+    // claro (sin la raya verde de antes, que repetía lo mismo).
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .background(if (focused) CardFocused else CardColor, CardShape)
-            .drawBehind {
-                if (focused) {
-                    val w = 4.dp.toPx()
-                    drawRoundRect(
-                        AppColors.Accent,
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * 0.2f),
-                        size = androidx.compose.ui.geometry.Size(w, size.height * 0.6f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2),
-                    )
-                }
-            }
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick ?: {})
             .padding(horizontal = 24.dp, vertical = 12.dp),
@@ -2123,7 +2107,8 @@ private fun CyclingSettingCard(title: String, hint: String, value: String, onShi
                 Text(hint, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = summaryMaxLines(), overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(24.dp))
-            ValueSelector(value)
+            // Ancho fijo: con el más largo («Castellano, luego calidad») la explicación no salta al cambiar de valor.
+            ValueSelector(value, valueWidth = 290.dp)
         }
     }
 }
