@@ -57,7 +57,7 @@ fun MainScreen(
     profiles: List<Profile> = emptyList(),
     activeProfileId: String? = null,
     onPickProfile: (Profile) -> Unit = {},
-    /** Ajustes en el desplegable y en el diálogo de salir (no en los perfiles infantiles). */
+    /** Ajustes en el desplegable del perfil (no en los perfiles infantiles). */
     showSettings: Boolean = true,
 ) {
     var tab by rememberSaveable { mutableStateOf(TopTab.HOME) }
@@ -224,7 +224,6 @@ fun MainScreen(
             ExitConfirmationDialog(
                 onDismiss = { showExitConfirmation = false },
                 onExit = onExit,
-                onOpenSettings = if (showSettings) onOpenSettings else null,
             )
         }
     }
