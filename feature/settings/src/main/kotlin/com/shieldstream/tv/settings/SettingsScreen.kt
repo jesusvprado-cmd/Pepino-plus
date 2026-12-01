@@ -2107,8 +2107,7 @@ private fun CyclingSettingCard(title: String, hint: String, value: String, onShi
                 Text(hint, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = summaryMaxLines(), overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(24.dp))
-            // Ancho fijo: con el más largo («Castellano, luego calidad») la explicación no salta al cambiar de valor.
-            ValueSelector(value, valueWidth = 290.dp)
+            ValueSelector(value)
         }
     }
 }
