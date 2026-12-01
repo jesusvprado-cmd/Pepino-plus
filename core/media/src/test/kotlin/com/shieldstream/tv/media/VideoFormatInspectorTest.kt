@@ -99,4 +99,15 @@ class VideoFormatInspectorTest {
         assertEquals(HdrType.HLG, info.hdrType)
         assertEquals(null, info.hardwareDecode)
     }
+
+    @Test
+    fun `widescreen films are labelled by width too`() {
+        assertEquals("1080p", VideoFormatInspector.resolutionLabel(1920, 800))
+        assertEquals("1080p", VideoFormatInspector.resolutionLabel(1920, 1080))
+        assertEquals("1080p", VideoFormatInspector.resolutionLabel(1440, 1080))
+        assertEquals("720p", VideoFormatInspector.resolutionLabel(1280, 536))
+        assertEquals("4K", VideoFormatInspector.resolutionLabel(3840, 1600))
+        assertEquals("480p", VideoFormatInspector.resolutionLabel(720, 480))
+        assertEquals(null, VideoFormatInspector.resolutionLabel(0, 0))
+    }
 }

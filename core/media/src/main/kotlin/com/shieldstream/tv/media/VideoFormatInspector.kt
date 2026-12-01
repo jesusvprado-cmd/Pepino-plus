@@ -40,13 +40,20 @@ object VideoFormatInspector {
         )
     }
 
-    private fun resolutionLabel(width: Int, height: Int): String? = when {
-        width >= 3800 || height >= 2000 -> "4K"
-        height >= 1440 -> "1440p"
-        height >= 1080 -> "1080p"
-        height >= 720 -> "720p"
-        height > 0 -> "${height}p"
-        else -> null
+    /**
+     * Se mira también el ancho: las películas panorámicas no guardan las franjas negras, así que un 1080p de cine mide
+     * 1920 × 800 y, solo por la altura, salía como «720p». Se usa la altura que tendría a 16:9 si es mayor.
+     */
+    internal fun resolutionLabel(width: Int, height: Int): String? {
+        val lines = maxOf(height, if (width > 0) width * 9 / 16 else 0)
+        return when {
+            lines >= 2000 || width >= 3800 -> "4K"
+            lines >= 1440 -> "1440p"
+            lines >= 1060 -> "1080p"
+            lines >= 710 -> "720p"
+            height > 0 -> "${height}p"
+            else -> null
+        }
     }
 
     private fun isSoftwareDecoder(name: String): Boolean {
