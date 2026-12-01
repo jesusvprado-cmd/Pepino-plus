@@ -25,7 +25,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
   Details synopsis): veil plus green text is the whole focus cue.
 - Posters and cards: scale `FocusStyle.Scale` plus `Modifier.focusFrame(focused, shape)` (thin green frame with a
-  dark inner line). Poster corners are 8 dp.
+  dark inner line). Poster corners are 8 dp. Exception, at the owner's request: in category screens (roulette → a
+  category) the focused poster is centred horizontally in its row, grows to 1.22× and has no green frame
+  (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`). Home rows keep the default.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.

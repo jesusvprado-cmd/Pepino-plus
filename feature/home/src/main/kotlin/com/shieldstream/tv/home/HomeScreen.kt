@@ -89,6 +89,11 @@ import com.shieldstream.tv.ui.component.NewEpisodeCard
 import com.shieldstream.tv.ui.component.CatalogPosterCard
 import com.shieldstream.tv.ui.component.PosterWidth
 import com.shieldstream.tv.ui.component.ProvidePivotScroll
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
+import com.shieldstream.tv.ui.component.PosterFocus
+import com.shieldstream.tv.ui.component.LocalPosterFocus
+import com.shieldstream.tv.ui.component.ProvideCenterScroll
 import com.shieldstream.tv.ui.component.Top10Card
 import com.shieldstream.tv.ui.component.TvButton
 import com.shieldstream.tv.ui.component.LabeledPosterCard
@@ -465,6 +470,8 @@ internal fun RowsBrowser(
     onRemoveUpNext: ((CatalogItem, Episode) -> Unit)? = null,
     onBack: () -> Unit,
     header: String? = null,
+    /** Categorías: la carátula con el cursor va al centro de la fila, crece mucho más y sin marco verde. */
+    centeredFocus: Boolean = false,
 ) {
     val savedFocus = rememberSaveable { mutableStateOf(firstKey(rows.first())) }
     fun validKey(key: String) = if (findByKey(rows, key) != null) key else firstKey(rows.first())
@@ -536,6 +543,7 @@ internal fun RowsBrowser(
                     itemsIndexed(rows, key = { _, row -> row.id }, contentType = { _, row -> row.style }) { rowIndex, row ->
                         CatalogRowView(
                             row = row,
+                            centeredFocus = centeredFocus,
                             focusKey = restoreKey,
                             restoreRequester = restoreRequester,
                             onFocused = { virtual -> savedFocus.value = keyOf(row, virtual) },
@@ -659,6 +667,7 @@ private fun UpNextActions(
 @Composable
 private fun CatalogRowView(
     row: CatalogRow,
+    centeredFocus: Boolean,
     focusKey: String?,
     restoreRequester: FocusRequester,
     onFocused: (Int) -> Unit,
@@ -690,12 +699,22 @@ private fun CatalogRowView(
             }
         }
         key(shouldLoop(row.items.size)) {
-            // + 6 dp: lo que crece por cada lado el póster enfocado; así su borde sigue alineado con el título.
-            ProvidePivotScroll(leading = ContentStart + 6.dp) {
+            // Inicio: + 6 dp, lo que crece por cada lado el póster enfocado; así su borde sigue alineado con el título.
+            // Categorías: el enfocado va al centro y crece más; más aire alrededor para que no tape a sus vecinos.
+            RowScrollStyle(centeredFocus, leading = ContentStart + 6.dp) {
                 LazyRow(
                     state = rememberLoopingRowState(row.items.size),
-                    contentPadding = PaddingValues(horizontal = ContentStart, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (row.style == RowStyle.TOP10) 6.dp else 12.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = ContentStart,
+                        vertical = if (centeredFocus) CenteredRowVerticalPadding else 14.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        when {
+                            centeredFocus -> CenteredRowSpacing
+                            row.style == RowStyle.TOP10 -> 6.dp
+                            else -> 12.dp
+                        },
+                    ),
                 ) {
                     loopingItems(row.items) { virtual, index, item ->
                         val itemModifier = if (keyOf(row, virtual) == focusKey) Modifier.focusRequester(restoreRequester) else Modifier
@@ -1033,3 +1052,21 @@ private fun neighbourKey(rows: List<CatalogRow>, row: CatalogRow, virtual: Int):
     return keyOf(row, firstVirtualIndex(newSize) + index)
 }
 
+/** Categorías: cuánto crece la carátula con el cursor (en el resto de filas, [FocusStyle.Scale]). */
+private const val CenteredPosterScale = 1.22f
+
+/** Aire entre carátulas y por encima y debajo de la fila, para que la enfocada (1,22×) no tape nada. */
+private val CenteredRowSpacing = 28.dp
+private val CenteredRowVerticalPadding = 26.dp
+
+/** Filas del Inicio: la enfocada se queda a la izquierda. Categorías: al centro, más grande y sin marco verde. */
+@Composable
+private fun RowScrollStyle(centered: Boolean, leading: Dp, content: @Composable () -> Unit) {
+    if (centered) {
+        ProvideCenterScroll {
+            CompositionLocalProvider(LocalPosterFocus provides PosterFocus(scale = CenteredPosterScale, frame = false), content = content)
+        }
+    } else {
+        ProvidePivotScroll(leading = leading, content = content)
+    }
+}

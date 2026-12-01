@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,14 @@ val PosterWidth: Dp = 124.dp
 // Esquinas de 8 dp, como las carátulas de Pepino IPTV.
 private val CardShape = RoundedCornerShape(8.dp)
 
+/**
+ * Cómo se marca la carátula con el cursor: cuánto crece y si lleva el marco verde. Por defecto, el de todas las filas
+ * (crece un poco, con marco). Las categorías lo cambian: crece mucho más y sin marco, centrada en la fila.
+ */
+data class PosterFocus(val scale: Float = FocusStyle.Scale, val frame: Boolean = true)
+
+val LocalPosterFocus = staticCompositionLocalOf { PosterFocus() }
+
 /** Escala al enfocar como en Bambi (animada, salvo con la interfaz ligera). */
 @Composable
 private fun focusScale(focused: Boolean, target: Float): Float =
@@ -83,7 +92,8 @@ fun PosterCard(
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale = focusScale(focused, FocusStyle.Scale)
+    val style = LocalPosterFocus.current
+    val scale = focusScale(focused, style.scale)
 
     Box(
         modifier = modifier
@@ -103,7 +113,7 @@ fun PosterCard(
             }
             .clip(CardShape)
             .background(AppColors.Placeholder)
-            .focusFrame(focused, CardShape),
+            .focusFrame(focused && style.frame, CardShape),
     ) {
         if (item.posterUrl != null) {
             AsyncImage(

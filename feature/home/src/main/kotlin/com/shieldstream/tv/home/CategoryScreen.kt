@@ -54,6 +54,7 @@ fun CategoryScreen(
                 onExitTop = null,
                 onBack = onBack,
                 header = category.localizedTitle(),
+                centeredFocus = true,
             )
         }
     }
