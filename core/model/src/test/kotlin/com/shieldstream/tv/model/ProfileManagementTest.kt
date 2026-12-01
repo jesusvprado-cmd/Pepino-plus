@@ -35,6 +35,42 @@ class ProfileManagementTest {
         assertNotEquals(ProfilePin.hash(first.id, "1234"), ProfilePin.hash(second.id, "1234"))
     }
 
+    @Test
+    fun settingsAreOpenWhenNoProfileHasPin() {
+        val adult = profile("adult")
+        val kids = profile("kids", kids = true)
+        assertFalse(ProfileManagement.settingsNeedPin(adult, listOf(adult, kids)))
+        assertFalse(ProfileManagement.settingsNeedPin(kids, listOf(adult, kids)))
+    }
+
+    @Test
+    fun settingsNeedPinFromKidsOrUnlockedProfilesWhenAnyPinExists() {
+        val adult = profile("adult", locked = true)
+        val guest = profile("guest")
+        val kids = profile("kids", kids = true)
+        val all = listOf(adult, guest, kids)
+        assertTrue(ProfileManagement.settingsNeedPin(kids, all))
+        assertTrue(ProfileManagement.settingsNeedPin(guest, all))
+        // En el perfil de adulto con PIN ya se pidió al entrar.
+        assertFalse(ProfileManagement.settingsNeedPin(adult, all))
+    }
+
+    @Test
+    fun kidsWithPinStillNeedTheManagementPinForSettings() {
+        val adult = profile("adult", locked = true)
+        val kids = profile("kids", kids = true, locked = true)
+        assertTrue(ProfileManagement.settingsNeedPin(kids, listOf(adult, kids)))
+    }
+
+    @Test
+    fun settingsAreHiddenInKidsProfilesUnlessAllProfilesAreKids() {
+        val adult = profile("adult")
+        val kids = profile("kids", kids = true)
+        assertTrue(ProfileManagement.settingsVisible(adult, listOf(adult, kids)))
+        assertFalse(ProfileManagement.settingsVisible(kids, listOf(adult, kids)))
+        assertTrue(ProfileManagement.settingsVisible(kids, listOf(kids)))
+    }
+
     private fun profile(id: String, kids: Boolean = false, locked: Boolean = false) = Profile(
         id = id,
         name = id,

@@ -1,5 +1,15 @@
 package com.shieldstream.tv
 
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.FrameMetrics
+import android.view.Window
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.shieldstream.tv.ui.perf.FluencyBadge
+import com.shieldstream.tv.ui.perf.FluencyMeter
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxSize
 
 import android.annotation.SuppressLint
@@ -73,6 +83,9 @@ class MainActivity : ComponentActivity() {
         }
         AppColors.applyTheme(profiles.active.value.theme)
         StartupTrace.mark("Activity tema")
+        lifecycleScope.launch {
+            FluencyMeter.enabled.collect { on -> if (on) startFrameMetrics() else stopFrameMetrics() }
+        }
         setContent {
             StartupTrace.mark("primera composición")
             val activeProfile by profiles.active.collectAsState()
@@ -108,6 +121,12 @@ class MainActivity : ComponentActivity() {
                     )
                     // Pantalla de arranque con la rodaja (una vez por sesión), encima de todo.
                     com.shieldstream.tv.intro.SplashOverlay()
+                    // Medidor de fluidez (Ajustes › Sistema): solo se ve si está activado.
+                    FluencyBadge(
+                        androidx.compose.ui.Modifier
+                            .align(androidx.compose.ui.Alignment.BottomEnd)
+                            .padding(end = 24.dp, bottom = 16.dp),
+                    )
                     }
                 }
             }
@@ -126,6 +145,29 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         stoppedAt = SystemClock.elapsedRealtime()
+    }
+
+    // Medidor de fluidez: Android avisa de cada imagen que dibuja la ventana y lo que tardó (en un hilo aparte, para no
+    // cargar el principal). Se cuenta como lenta si tarda más que una imagen de la pantalla a su frecuencia actual
+    // (la del vídeo cambia la de la tele, p. ej. a 24 Hz).
+    private var frameListener: Window.OnFrameMetricsAvailableListener? = null
+    private val frameMetricsThread by lazy { HandlerThread("medidor-fluidez").apply { start() } }
+
+    private fun startFrameMetrics() {
+        if (frameListener != null) return
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
+            val hz = window.decorView.display?.refreshRate?.takeIf { it >= 1f } ?: 60f
+            FluencyMeter.record(metrics.getMetric(FrameMetrics.TOTAL_DURATION), (1_000_000_000.0 / hz).toLong())
+        }
+        runCatching { window.addOnFrameMetricsAvailableListener(listener, Handler(frameMetricsThread.looper)) }
+            .onSuccess { frameListener = listener }
+    }
+
+    private fun stopFrameMetrics() {
+        val listener = frameListener ?: return
+        runCatching { window.removeOnFrameMetricsAvailableListener(listener) }
+        frameListener = null
     }
 
     private companion object {

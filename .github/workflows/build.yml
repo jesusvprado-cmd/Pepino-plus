@@ -38,14 +38,14 @@ jobs:
 
       # Aplicación de Trakt: secreto TRAKT_CLIENT_ID (obligatorio para Trakt) y TRAKT_CLIENT_SECRET (opcional; las apps
       # nuevas de Trakt usan PKCE y no tienen secreto). Sin TRAKT_CLIENT_ID, Trakt queda desactivado.
+      # Solo el Client ID de Trakt (va a la vista en la app; la vinculación usa el código de dispositivo, sin secreto).
+      # El secreto NO se pasa: el APK se publica en un repositorio público y cualquiera podría sacarlo de él.
       - name: Claves de Trakt
         env:
           TRAKT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-          TRAKT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
         run: |
           {
             printf 'traktClientId=%s\n' "$TRAKT_ID"
-            printf 'traktClientSecret=%s\n' "$TRAKT_SECRET"
             printf 'traktRedirectUri=urn:ietf:wg:oauth:2.0:oob\n'
           } > local.properties
           chmod 600 local.properties
@@ -91,9 +91,21 @@ jobs:
       - name: Compilar
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY_B64 }}
         run: |
           if [ -z "$SIGNING_PASSWORD" ]; then
             echo "::error::Falta el secreto SIGNING_PASSWORD (contraseña de la llave de firma) en Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          # La llave de firma, desde el secreto SIGNING_KEY_B64 (la llave en base64): así no tiene que estar en el
+          # repositorio, que es público. Mientras no exista el secreto se usa app/pepino.p12.
+          if [ -n "$SIGNING_KEY_B64" ]; then
+            printf '%s' "$SIGNING_KEY_B64" | base64 -d > app/pepino.p12
+            echo "Llave de firma: desde el secreto SIGNING_KEY_B64"
+          elif [ -s app/pepino.p12 ]; then
+            echo "::warning::Llave de firma tomada del repositorio (público). Guárdala en el secreto SIGNING_KEY_B64 y bórrala de app/."
+          else
+            echo "::error::Falta la llave de firma: crea el secreto SIGNING_KEY_B64 (app/pepino.p12 en base64)"
             exit 1
           fi
           chmod +x gradlew
@@ -127,6 +139,14 @@ jobs:
           name: PepinoPlus-apk
           path: PepinoPlus.apk
 
+      # Notas de la versión: el mensaje del cambio sin las líneas de autoría (Co-Authored-By, Claude-Session...).
+      - name: Notas de la versión
+        if: github.ref == 'refs/heads/main'
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          printf '%s\n' "$MESSAGE" | grep -viE '^(Co-Authored-By|Claude-Session|Signed-off-by):|^https://claude\.ai/' > notes.md || true
+
       - name: Publicar versión descargable
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -134,5 +154,5 @@ jobs:
           tag_name: v${{ github.run_number }}
           name: Pepino+ ${{ github.run_number }}
           make_latest: true
-          body: ${{ github.event.head_commit.message }}
+          body_path: notes.md
           files: PepinoPlus.apk

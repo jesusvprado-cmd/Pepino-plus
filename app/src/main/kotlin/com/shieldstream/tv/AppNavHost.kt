@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import com.shieldstream.tv.settings.profiles.ProfilesUiState
 import com.shieldstream.tv.settings.profiles.PinDialog
 import com.shieldstream.tv.model.Profile
 import com.shieldstream.tv.model.ProfilePin
+import com.shieldstream.tv.model.ProfileManagement
 import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.settings.profiles.TraktConnectScreen
@@ -131,6 +133,8 @@ fun AppNavHost(
             onWatchNextHandled(pending)
         }
     }
+    // Perfil para el que ya se metió el PIN de Ajustes en esta sesión (se vuelve a pedir al cambiar de perfil).
+    var settingsUnlockedFor by rememberSaveable { mutableStateOf<String?>(null) }
     val toMainFresh = {
         navController.navigate("main") { popUpTo(navController.graph.id) { inclusive = true } }
     }
@@ -213,6 +217,22 @@ fun AppNavHost(
                 profiles.select(profile.id)
                 if (intro.isReady()) toMainFresh() else navController.navigate("profile_loading")
             }
+            // Ajustes: con algún PIN en la app, se pide el de administración (una vez por perfil y sesión). En los
+            // perfiles infantiles no se ofrece.
+            val allProfiles = (profileState as? ProfilesUiState.Ready)?.profiles.orEmpty()
+            LaunchedEffect(active.id) { if (settingsUnlockedFor != active.id) settingsUnlockedFor = null }
+            var settingsPin by remember { mutableStateOf(false) }
+            var settingsPinError by remember { mutableStateOf<String?>(null) }
+            val openSettings: () -> Unit = {
+                if (entry.isVisible()) {
+                    if (settingsUnlockedFor != active.id && ProfileManagement.settingsNeedPin(active, allProfiles)) {
+                        settingsPinError = null
+                        settingsPin = true
+                    } else {
+                        navController.navigate("settings")
+                    }
+                }
+            }
             MainScreen(
                 onExit = onExit,
                 onOpenDownloads = { if (entry.isVisible()) navController.navigate("downloads") },
@@ -220,8 +240,9 @@ fun AppNavHost(
                 profileAvatar = active.avatar,
                 profileImage = active.avatarImage,
                 onSwitchProfile = { if (entry.isVisible()) navController.navigate("profiles") },
-                profiles = (profileState as? ProfilesUiState.Ready)?.profiles.orEmpty(),
+                profiles = allProfiles,
                 activeProfileId = active.id,
+                showSettings = ProfileManagement.settingsVisible(active, allProfiles),
                 onPickProfile = { profile ->
                     if (entry.isVisible()) {
                         if (profile.locked) {
@@ -268,9 +289,39 @@ fun AppNavHost(
                         navController.navigate("details")
                     }
                 },
-                onOpenSettings = { navController.navigate("settings") },
+                onOpenSettings = openSettings,
             )
             val wrongPin = localizedStringResource(StringsR.string.settings_wrong_pin)
+            if (settingsPin) {
+                val manager = ProfileManagement.pinProfile(allProfiles)
+                if (manager == null) {
+                    // Ya no hay PIN (se quitó mientras tanto): se entra sin más.
+                    LaunchedEffect(Unit) {
+                        settingsPin = false
+                        navController.navigate("settings")
+                    }
+                } else {
+                    PinDialog(
+                        title = localizedStringResource(StringsR.string.settings_management_pin),
+                        subtitle = localizedStringResource(StringsR.string.settings_management_pin_for, manager.name),
+                        error = settingsPinError,
+                        onPin = { pin ->
+                            if (ProfilePin.matches(manager, pin)) {
+                                settingsPin = false
+                                settingsPinError = null
+                                settingsUnlockedFor = active.id
+                                navController.navigate("settings")
+                            } else {
+                                settingsPinError = wrongPin
+                            }
+                        },
+                        onDismiss = {
+                            settingsPin = false
+                            settingsPinError = null
+                        },
+                    )
+                }
+            }
             pinFor?.let { profile ->
                 PinDialog(
                     title = localizedStringResource(StringsR.string.settings_profile_pin, profile.name),

@@ -1,5 +1,16 @@
 # Pepino+ agent guide
 
+## Reglas principales (prioridad máxima)
+
+- Responde siempre en castellano.
+- NUNCA hagas `git push` ni subas nada a GitHub sin que el dueño lo pida expresamente: cada push a `main` publica una
+  versión y actualiza la app en todas sus teles.
+- La app se maneja con mando (D-pad): el foco tiene que verse siempre y la navegación debe ser cómoda desde el sofá.
+  Color principal: verde pepino.
+- Dispositivo de prueba: Mi Box en `192.168.1.131:5555` por adb wifi (`adb connect 192.168.1.131:5555`). Tras reiniciar
+  la Mi Box o el portátil hay que volver a conectar; si no conecta, puede haber cambiado la IP. Es poco potente: cuida
+  el rendimiento.
+
 ## Project overview
 
 Pepino+ (a fork of Bambi 1.0.8; code namespace and Gradle root project still named `com.shieldstream.tv`/`ShieldStream`) is an Android TV streaming client written in Kotlin with Jetpack Compose, Hilt, Retrofit, AndroidX Media3, and Coil. It uses TMDB for catalog metadata, Trakt for synchronization, and user-configured debrid/source providers for playback. The app supports multiple local profiles, per-profile watch state and preferences, external subtitles, and episode release tracking.
@@ -11,7 +22,8 @@ Pepino+ (a fork of Bambi 1.0.8; code namespace and Gradle root project still nam
 - Minimum SDK: 26 (Android 8; every device at home has it). Target SDK: 35. TV landscape UI.
 - UI text lives in Android resources in `core:strings`: `res/values` (English) and `res/values-es` (Spanish). Add every
   new string to both. In Compose use `localizedStringResource(StringsR.string.…)` (`core/strings/.../Texts.kt`), not
-  plain `stringResource`, so the app-wide language preference applies.
+  plain `stringResource`, so the app-wide language preference applies. Do not add new inline `if (Lang.isEnglish)`
+  texts.
 - The project is GPL-3.0. Third-party services and components retain their own terms and licenses.
 
 ## Visual style (shared with Pepino IPTV)
@@ -35,10 +47,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
   it) (current profile → "¿Quién está viendo?", other profiles with PIN, Settings, Exit); Settings
-  lives there, not as a gear in the bar. Tabs work like the Settings menu, Netflix-style: the highlighted tab (the
-  focused one while the menu has focus, otherwise the open one) sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`)
-  with `FocusStyle.Content` bold text; no scaling. Home category roulette: the centre category is green
-  (`FocusStyle.Content`); with focus on the row it also sits on the same `FocusStyle.Fill` pill (no solid green box).
+  lives there (and in the Back/exit dialog as a second path), not as a gear in the bar. Settings asks for the management
+  PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs work like
+  the Settings menu, Netflix-style: the highlighted tab (the focused one while the menu has focus, otherwise the open
+  one) sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` bold text; no scaling. Home
+  category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
+  `FocusStyle.Fill` pill (no solid green box).
 - Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.
 
 ## Modules
@@ -85,6 +99,9 @@ Recent releases use a 30-day window; upcoming releases use the next 30 days. Dis
 Notifications are opt-in, followed-shows-only, and run through periodic WorkManager checks (12 hours with network). The first run establishes a baseline to avoid notifying for old releases. Preserve watched/dismissed filtering and Trakt synchronization. `@HiltWorker` requires the AndroidX Hilt compiler, worker factory, and `Configuration.Provider` wiring in `App.kt`.
 
 ### Persistence and credentials
+
+The repository is public. The release signing key comes from the `SIGNING_KEY_B64` Actions secret (base64 of the
+`.p12`); never commit a keystore. Release APKs carry no secrets: CI only passes the Trakt client ID.
 
 Most persistence uses profile-specific `SharedPreferences`; there is no Room database for watch state. Tokens and user keys belong in `TokenStore` and the gitignored `local.properties`. Never print, commit, or copy credentials into notes, tests, screenshots, or documentation.
 
@@ -146,7 +163,7 @@ Memory was not the observed bottleneck. Prioritize UI-thread work, draw submissi
 
 ```bash
 bash ./gradlew assembleDebug                               # "Pepino+ (pruebas)", com.suso.pepinoplus.debug
-bash ./gradlew :app:assembleRelease -PsigningPassword=...  # signed with app/pepino.p12; unsigned without the password
+bash ./gradlew :app:assembleRelease -PsigningPassword=...  # signs with app/pepino.p12 (not in git: CI writes it from SIGNING_KEY_B64)
 bash ./gradlew :app:assembleBenchmark                      # release-like, non-debuggable, debug package; for perf A/B tests
 
 # Same test set CI runs, serially:
@@ -172,5 +189,9 @@ Before changing code, inspect `git status` and relevant diffs. Multiple agents m
   Pushing to `main` therefore ships an update to every TV in the house.
 - Versioning is automatic: `versionCode = buildNumber` and `versionName = "2.$buildNumber"` from `-PbuildNumber`.
   Do not bump versions by hand. `docs/RELEASING.md` describes the old Bambi process and is outdated.
-- Commit messages are short, in Spanish, and describe the user-visible change: they become the release notes.
-- CI writes the Trakt keys into `local.properties` from secrets; locally that file holds keys and is never committed.
+- Commit messages are short, in Spanish, and describe the user-visible change: they become the release notes shown on
+  the TV (CI and the app drop trailer lines such as `Co-Authored-By:` and `Claude-Session:`).
+- Signing: CI decodes the `SIGNING_KEY_B64` secret into `app/pepino.p12` and uses `SIGNING_PASSWORD`. The key is never
+  committed (`*.p12` is ignored); it is the same key as always, so updates install over the existing app.
+- CI writes only the Trakt client ID into `local.properties`; the Trakt secret is never passed because the APK is
+  public. Locally `local.properties` holds keys and is never committed.

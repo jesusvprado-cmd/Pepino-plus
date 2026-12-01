@@ -12,6 +12,8 @@ local.properties
 keystore/
 *.jks
 *.keystore
+# La llave de firma de Pepino+: la escribe GitHub desde el secreto SIGNING_KEY_B64 al compilar.
+*.p12
 
 # --- Versiones generadas (los APK) ---
 releases/
