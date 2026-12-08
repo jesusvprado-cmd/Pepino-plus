@@ -83,6 +83,7 @@ private val KEY_HEIGHT = 44.dp
 
 private val QWERTY_ROWS = listOf("1234567890", "qwertyuiop", "asdfghjklñ", "zxcvbnm")
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SearchScreen(
     onItemClick: (CatalogItem) -> Unit,
