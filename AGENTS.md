@@ -40,10 +40,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   for states (switch on, something active). No green vertical bar
   beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
   Details synopsis): veil plus green text is the whole focus cue.
-- Posters and cards: scale `FocusStyle.Scale` plus `Modifier.focusFrame(focused, shape)` (thin green frame with a
-  dark inner line). Poster corners are 8 dp. Exception, at the owner's request: in category screens (roulette → a
-  category) the focused poster is centred horizontally in its row, grows to 1.22× and has no green frame
-  (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`). Home rows keep the default.
+- Posters and cards (posters, Up Next cards, episode stills, cast cards): no frame; with the cursor they grow to
+  `FocusStyle.PosterScale` (1.12×) and their title, if they have one, turns `FocusStyle.Content`. Poster corners are
+  8 dp. In category screens (roulette → a category) the focused poster is also centred horizontally in its row and
+  grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`).
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.
@@ -126,7 +126,7 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - Cache formatted episode/date labels with `remember` at the item level. Caching these labels reduced a measured path from 97 ms to 44 ms. Do not repeatedly construct `SimpleDateFormat` during row recomposition.
 - Avoid reading rapidly changing focus state during whole-screen composition. `RowsBrowser` deliberately uses snapshots/listeners for saved focus and delayed hero updates.
 - Playback position updates are frequent. Episode-release flows should react to meaningful watched-key/dismissal/candidate changes, not every position update.
-- Keep visible poster focus feedback. The current `1.04x` scale is intentional; removing scaling previously gave no speed improvement and made feedback worse.
+- Keep visible poster focus feedback (now `FocusStyle.PosterScale`, 1.12×, at the owner's request); removing scaling previously gave no speed improvement and made feedback worse.
 - Preserve the order of clickable/focus handling before scaling in `PosterCard`; changing it caused vertical list jumps.
 - Use explicit focus requesters/properties where geometric focus chooses the wrong TV destination. Test Back, held Up/Down, and returning from Details/player.
 

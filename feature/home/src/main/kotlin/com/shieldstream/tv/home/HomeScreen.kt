@@ -1052,19 +1052,19 @@ private fun neighbourKey(rows: List<CatalogRow>, row: CatalogRow, virtual: Int):
     return keyOf(row, firstVirtualIndex(newSize) + index)
 }
 
-/** Categorías: cuánto crece la carátula con el cursor (en el resto de filas, [FocusStyle.Scale]). */
+/** Categorías: cuánto crece la carátula con el cursor (en el resto de filas, [FocusStyle.PosterScale]). */
 private const val CenteredPosterScale = 1.22f
 
 /** Aire entre carátulas y por encima y debajo de la fila, para que la enfocada (1,22×) no tape nada. */
 private val CenteredRowSpacing = 28.dp
 private val CenteredRowVerticalPadding = 26.dp
 
-/** Filas del Inicio: la enfocada se queda a la izquierda. Categorías: al centro, más grande y sin marco verde. */
+/** Filas del Inicio: la enfocada se queda a la izquierda. Categorías: al centro y más grande. */
 @Composable
 private fun RowScrollStyle(centered: Boolean, leading: Dp, content: @Composable () -> Unit) {
     if (centered) {
         ProvideCenterScroll {
-            CompositionLocalProvider(LocalPosterFocus provides PosterFocus(scale = CenteredPosterScale, frame = false), content = content)
+            CompositionLocalProvider(LocalPosterFocus provides PosterFocus(scale = CenteredPosterScale), content = content)
         }
     } else {
         ProvidePivotScroll(leading = leading, content = content)

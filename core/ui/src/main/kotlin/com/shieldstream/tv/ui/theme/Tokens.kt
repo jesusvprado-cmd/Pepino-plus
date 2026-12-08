@@ -123,16 +123,18 @@ object AppSpacing {
  * El cursor, igual que en Pepino IPTV:
  * - Botones, pestañas, menús y filas: velo tenue redondeado detrás y texto e icono en verde pepino claro, sin negrita
  *   (el grosor de la letra no cambia al pasar el cursor). El verde vivo ([AppColors.Success]) es solo para estados.
- * - Carátulas y tarjetas: crecen un poco y llevan un marco verde pepino fino con una línea oscura por dentro
- *   (ver [focusFrame]).
+ * - Carátulas y tarjetas: sin marco; crecen bastante ([PosterScale]) y su título, si lo tienen, se pone en verde.
  */
 object FocusStyle {
     const val Scale = 1.05f
 
+    /** Cuánto crecen las carátulas y tarjetas con el cursor (sin marco, como en Pepino IPTV). */
+    const val PosterScale = 1.12f
+
     /** Grosor del marco verde de las carátulas y tarjetas con el cursor. */
     val Border = 2.dp
 
-    /** Marco de las carátulas con el cursor: el verde pepino claro de Pepino IPTV. */
+    /** Borde de los campos de texto con el cursor: el verde pepino claro de Pepino IPTV. */
     val Frame = Color(0xFFA6EE90)
 
     /** Texto e iconos con el cursor (botones, pestañas, menús, filas): el mismo verde pepino claro del acento. */
@@ -144,14 +146,3 @@ object FocusStyle {
     /** Texto de los botones y opciones sin el cursor. */
     val Idle = Color(0xFFB4B4B4)
 }
-
-/**
- * Marco del cursor en carátulas y tarjetas: verde pepino fino por fuera y una línea oscura por dentro que lo separa
- * de la imagen (como en Pepino IPTV). Sin el cursor no dibuja nada.
- */
-fun Modifier.focusFrame(focused: Boolean, shape: Shape): Modifier =
-    if (focused) {
-        this.border(FocusStyle.Border, FocusStyle.Frame, shape).border(3.dp, Color.Black.copy(alpha = 0.6f), shape)
-    } else {
-        this
-    }

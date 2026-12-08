@@ -1,6 +1,5 @@
 package com.shieldstream.tv.ui.component
 
-import com.shieldstream.tv.ui.theme.focusFrame
 import com.shieldstream.tv.ui.theme.FocusStyle
 
 import com.shieldstream.tv.ui.theme.AppColors
@@ -59,7 +58,7 @@ fun UpNextCard(
     highlightBadge: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale = if (focused) FocusStyle.Scale else 1f
+    val scale = if (focused) FocusStyle.PosterScale else 1f
 
     Box(
         modifier = modifier
@@ -76,8 +75,7 @@ fun UpNextCard(
                 scaleY = scale
             }
             .clip(UpNextCardShape)
-            .background(AppColors.Placeholder)
-            .focusFrame(focused, UpNextCardShape),
+            .background(AppColors.Placeholder),
     ) {
         val imageUrl = upNextImageUrl(item, episode)
         if (imageUrl != null) {
@@ -123,7 +121,8 @@ fun UpNextCard(
         ) {
             Text(
                 text = item.title,
-                color = Color.White,
+                // Con el cursor, el título en verde (la tarjeta no lleva marco).
+                color = if (focused) FocusStyle.Content else Color.White,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

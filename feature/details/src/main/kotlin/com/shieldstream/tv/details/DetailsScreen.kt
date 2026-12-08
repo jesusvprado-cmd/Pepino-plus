@@ -1,6 +1,5 @@
 package com.shieldstream.tv.details
 
-import com.shieldstream.tv.ui.theme.focusFrame
 import com.shieldstream.tv.ui.theme.FocusStyle
 
 import com.shieldstream.tv.ui.theme.AppColors
@@ -1546,7 +1545,7 @@ private fun EpisodeCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focused) { if (focused) onFocused() }
-    val scale by animateFloatAsState(if (focused) FocusStyle.Scale else 1f, label = "episodeScale")
+    val scale by animateFloatAsState(if (focused) FocusStyle.PosterScale else 1f, label = "episodeScale")
     val shape = RoundedCornerShape(6.dp)
     Column(
         modifier
@@ -1563,7 +1562,6 @@ private fun EpisodeCard(
                 .aspectRatio(16f / 9f)
                 .clip(shape)
                 .background(AppColors.Placeholder)
-                .focusFrame(focused, shape)
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (enabled) Modifier.tvClickable(onLongClick = onLongClick, onClick = onClick) else Modifier.tvClickable(enabled = false) {}),
         ) {

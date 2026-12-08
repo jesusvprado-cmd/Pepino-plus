@@ -1,6 +1,5 @@
 package com.shieldstream.tv.ui.component
 
-import com.shieldstream.tv.ui.theme.focusFrame
 import com.shieldstream.tv.ui.theme.FocusStyle
 
 import com.shieldstream.tv.ui.theme.AppColors
@@ -58,10 +57,10 @@ val PosterWidth: Dp = 124.dp
 private val CardShape = RoundedCornerShape(8.dp)
 
 /**
- * Cómo se marca la carátula con el cursor: cuánto crece y si lleva el marco verde. Por defecto, el de todas las filas
- * (crece un poco, con marco). Las categorías lo cambian: crece mucho más y sin marco, centrada en la fila.
+ * Cuánto crece la carátula con el cursor (nunca lleva marco). Por defecto, [FocusStyle.PosterScale]; las categorías
+ * la hacen crecer aún más, centrada en la fila.
  */
-data class PosterFocus(val scale: Float = FocusStyle.Scale, val frame: Boolean = true)
+data class PosterFocus(val scale: Float = FocusStyle.PosterScale)
 
 val LocalPosterFocus = staticCompositionLocalOf { PosterFocus() }
 
@@ -75,7 +74,7 @@ private fun focusScale(focused: Boolean, target: Float): Float =
     }
 
 /**
- * Póster 2:3 con el cursor de Pepino IPTV: crece un poco y lleva marco verde fino ([focusFrame]). Sin ripple.
+ * Póster 2:3 con el cursor de Pepino IPTV: crece bastante, sin marco. Sin ripple.
  * [onFocused] se usa para actualizar el fondo/hero de la pantalla. [newEpisodeCount] > 0 pinta la etiqueta de
  * capítulos nuevos. [caption] se mantiene por compatibilidad (Bambi no pone texto bajo los pósteres).
  */
@@ -112,8 +111,7 @@ fun PosterCard(
                 scaleY = scale
             }
             .clip(CardShape)
-            .background(AppColors.Placeholder)
-            .focusFrame(focused && style.frame, CardShape),
+            .background(AppColors.Placeholder),
     ) {
         if (item.posterUrl != null) {
             AsyncImage(
