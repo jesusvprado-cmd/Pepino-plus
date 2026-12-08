@@ -1,5 +1,7 @@
 package com.shieldstream.tv.details
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.shieldstream.tv.ui.theme.FocusStyle
 
 import com.shieldstream.tv.ui.theme.AppColors
@@ -1292,6 +1294,7 @@ private fun seasonWatchedLabel(state: DetailsUiState.Content): String? {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
     val item = details.item
@@ -1308,7 +1311,10 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
         duration?.let { add(it) }
         addAll(details.genres.take(2))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Si las etiquetas (4K, DV, Atmos…) no caben detrás de los datos, bajan juntas a la línea siguiente; antes la
+    // última se estrechaba y partía la palabra («Atm / os»).
+    FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
         item.rating?.takeIf { it > 0f }?.let {
             Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
@@ -1324,11 +1330,14 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
             if (index > 0) MetaDot()
             Text(fact, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
         }
+    }
         (state.sources as? SourcesState.Ready)?.sources?.firstOrNull {
             !state.sourceExclusions.excludes(it) && (!state.spanishOnly || it.advertisesSpanishAudio)
         }?.let { best ->
-            Spacer(Modifier.width(16.dp))
-            SourceMediaBadges(best)
+            Row(Modifier.align(Alignment.CenterVertically)) {
+                Spacer(Modifier.width(16.dp))
+                SourceMediaBadges(best)
+            }
         }
     }
 }

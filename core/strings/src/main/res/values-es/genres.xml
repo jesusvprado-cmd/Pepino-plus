@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Géneros de TMDB por número: las listas solo traen el número. -->
+<resources>
+    <string name="tmdb_genre_28">Acción</string>
+    <string name="tmdb_genre_12">Aventura</string>
+    <string name="tmdb_genre_16">Animación</string>
+    <string name="tmdb_genre_35">Comedia</string>
+    <string name="tmdb_genre_80">Crimen</string>
+    <string name="tmdb_genre_99">Documental</string>
+    <string name="tmdb_genre_18">Drama</string>
+    <string name="tmdb_genre_10751">Familia</string>
+    <string name="tmdb_genre_14">Fantasía</string>
+    <string name="tmdb_genre_36">Historia</string>
+    <string name="tmdb_genre_27">Terror</string>
+    <string name="tmdb_genre_10402">Música</string>
+    <string name="tmdb_genre_9648">Misterio</string>
+    <string name="tmdb_genre_10749">Romance</string>
+    <string name="tmdb_genre_878">Ciencia ficción</string>
+    <string name="tmdb_genre_10770">Película de TV</string>
+    <string name="tmdb_genre_53">Suspense</string>
+    <string name="tmdb_genre_10752">Bélica</string>
+    <string name="tmdb_genre_37">Western</string>
+    <string name="tmdb_genre_10759">Acción y aventura</string>
+    <string name="tmdb_genre_10762">Infantil</string>
+    <string name="tmdb_genre_10763">Noticias</string>
+    <string name="tmdb_genre_10764">Reality</string>
+    <string name="tmdb_genre_10765">Ciencia ficción y fantasía</string>
+    <string name="tmdb_genre_10766">Telenovela</string>
+    <string name="tmdb_genre_10767">Entrevistas</string>
+    <string name="tmdb_genre_10768">Bélica y política</string>
+</resources>

@@ -46,7 +46,14 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`).
 - Under every poster (Inicio and category rows, Top 10, Search, Mi lista, a Details collection) go the title (white,
   `FocusStyle.Content` with the cursor, one line) and «year · first genre» (`PosterCard(showCaption = true)`,
-  `PosterCaption`). The caption moves down by what the poster grows, so the focused poster never covers it.
+  `PosterCaption`). The caption moves down by what the poster grows, so the focused poster never covers it. TMDB
+  lists only carry genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`,
+  `genres.xml`) names them in the app language.
+- Rows header (`RowsBrowser`, Inicio and categories): 200 dp, title first («★»-line and up to 3 synopsis lines, 2 when
+  the title takes two), so the focused row fits whole and the next one peeks in below. In a category its name goes
+  with each row title («Españolas · Lo más popular»), not above the film title.
+- Media badges (4K, DV, Atmos…) never break into two lines; in the Details header they move together to the next
+  line when they do not fit.
 - Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,
   so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details, the Inicio carousel and the rows' hero. Never a
   percentage.

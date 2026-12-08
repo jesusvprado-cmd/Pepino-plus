@@ -119,6 +119,7 @@ class HomeDiskCache @Inject constructor(@ApplicationContext context: Context) {
         year?.let { put("year", it) }
         rating?.let { put("rating", it.toDouble()) }
         put("genres", JSONArray(genres))
+        put("genreIds", JSONArray(genreIds))
     }
 
     private fun JSONObject.toItem() = CatalogItem(
@@ -132,6 +133,7 @@ class HomeDiskCache @Inject constructor(@ApplicationContext context: Context) {
         year = if (has("year")) getInt("year") else null,
         rating = if (has("rating")) getDouble("rating").toFloat() else null,
         genres = optJSONArray("genres")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+        genreIds = optJSONArray("genreIds")?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty(),
     )
 
     /** optString devuelve "null" (texto) para valores nulos: aquí se devuelve null de verdad. */

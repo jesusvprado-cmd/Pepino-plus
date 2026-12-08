@@ -86,6 +86,9 @@ private fun MediaBadge(text: String, icon: ImageVector, accent: Color, onLight: 
             text = text,
             color = ink,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            // Nunca en dos líneas: una etiqueta partida («Atm / os») no se lee.
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

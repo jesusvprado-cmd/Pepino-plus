@@ -11,6 +11,8 @@ data class CatalogItem(
     val year: Int?,
     val rating: Float?,
     val genres: List<String> = emptyList(),
+    /** Números de género de TMDB (las listas no traen el nombre); la interfaz los traduce. */
+    val genreIds: List<Int> = emptyList(),
 ) {
     val key: String get() = "${type.name}_$id"
 }

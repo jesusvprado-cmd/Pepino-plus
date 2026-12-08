@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Géneros de TMDB por número: las listas solo traen el número. -->
+<resources>
+    <string name="tmdb_genre_28">Action</string>
+    <string name="tmdb_genre_12">Adventure</string>
+    <string name="tmdb_genre_16">Animation</string>
+    <string name="tmdb_genre_35">Comedy</string>
+    <string name="tmdb_genre_80">Crime</string>
+    <string name="tmdb_genre_99">Documentary</string>
+    <string name="tmdb_genre_18">Drama</string>
+    <string name="tmdb_genre_10751">Family</string>
+    <string name="tmdb_genre_14">Fantasy</string>
+    <string name="tmdb_genre_36">History</string>
+    <string name="tmdb_genre_27">Horror</string>
+    <string name="tmdb_genre_10402">Music</string>
+    <string name="tmdb_genre_9648">Mystery</string>
+    <string name="tmdb_genre_10749">Romance</string>
+    <string name="tmdb_genre_878">Science Fiction</string>
+    <string name="tmdb_genre_10770">TV Movie</string>
+    <string name="tmdb_genre_53">Thriller</string>
+    <string name="tmdb_genre_10752">War</string>
+    <string name="tmdb_genre_37">Western</string>
+    <string name="tmdb_genre_10759">Action &amp; Adventure</string>
+    <string name="tmdb_genre_10762">Kids</string>
+    <string name="tmdb_genre_10763">News</string>
+    <string name="tmdb_genre_10764">Reality</string>
+    <string name="tmdb_genre_10765">Sci-Fi &amp; Fantasy</string>
+    <string name="tmdb_genre_10766">Soap</string>
+    <string name="tmdb_genre_10767">Talk</string>
+    <string name="tmdb_genre_10768">War &amp; Politics</string>
+</resources>

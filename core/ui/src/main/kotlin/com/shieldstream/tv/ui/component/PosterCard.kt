@@ -51,6 +51,7 @@ import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.strings.R
 import com.shieldstream.tv.strings.localizedPluralResource
 import com.shieldstream.tv.strings.localizedStringResource
+import com.shieldstream.tv.strings.tmdbGenreResource
 
 val PosterWidth: Dp = 124.dp
 // Esquinas de 8 dp, como las carátulas de Pepino IPTV.
@@ -157,8 +158,13 @@ fun PosterCard(
  */
 @Composable
 internal fun PosterCaption(item: CatalogItem, focused: Boolean, scale: Float, width: Dp) {
-    val details = remember(item.year, item.genres) {
-        listOfNotNull(item.year?.toString(), item.genres.firstOrNull()).joinToString(" · ")
+    // Las listas de TMDB solo traen el número del género: se traduce aquí, al idioma de la app.
+    val genreRes = remember(item.genres, item.genreIds) {
+        if (item.genres.isEmpty()) item.genreIds.firstNotNullOfOrNull(::tmdbGenreResource) else null
+    }
+    val genre = item.genres.firstOrNull() ?: genreRes?.let { localizedStringResource(it) }
+    val details = remember(item.year, genre) {
+        listOfNotNull(item.year?.toString(), genre).joinToString(" · ")
     }
     Column(
         Modifier

@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -504,20 +505,12 @@ internal fun RowsBrowser(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    // Aire bajo la sinopsis: antes casi tocaba el título de la primera fila. 240 dp en total para que la
-                    // fila de debajo quepa entera con el título y el año bajo las carátulas.
-                    .height(240.dp)
-                    .padding(start = ContentStart, top = 16.dp, end = 320.dp, bottom = 16.dp),
+                    // 200 dp: la fila enfocada cabe entera (título, carátulas y su texto) y por abajo asoma la siguiente,
+                    // para que se note que hay más. El nombre de la categoría ya no va aquí, sino junto al de la fila.
+                    .height(200.dp)
+                    .padding(start = ContentStart, top = 8.dp, end = 320.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.Bottom,
             ) {
-                header?.let {
-                    Text(
-                        text = it,
-                        fontFamily = DisplayFont,
-                        fontSize = 24.sp, lineHeight = 28.sp,
-                        color = AppColors.Accent,
-                    )
-                }
                 HeroInfo(item = hero)
             }
             ProvidePivotScroll(leading = 51.dp) {
@@ -528,6 +521,7 @@ internal fun RowsBrowser(
                     itemsIndexed(rows, key = { _, row -> row.id }, contentType = { _, row -> row.style }) { rowIndex, row ->
                         CatalogRowView(
                             row = row,
+                            header = header,
                             centeredFocus = centeredFocus,
                             focusKey = restoreKey,
                             restoreRequester = restoreRequester,
@@ -652,6 +646,8 @@ private fun UpNextActions(
 @Composable
 private fun CatalogRowView(
     row: CatalogRow,
+    /** Categorías: su nombre va delante del de la fila («Españolas · Lo más popular»). */
+    header: String?,
     centeredFocus: Boolean,
     focusKey: String?,
     restoreRequester: FocusRequester,
@@ -671,7 +667,7 @@ private fun CatalogRowView(
             modifier = Modifier.padding(start = ContentStart, top = 4.dp),
         ) {
             Text(
-                text = row.title,
+                text = if (header != null) "$header · ${row.title}" else row.title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Color.White,
             )
@@ -859,6 +855,8 @@ private fun HeroBackdrop(item: CatalogItem) {
 
 @Composable
 private fun HeroInfo(item: CatalogItem) {
+    // Con el título en dos líneas, la sinopsis se queda en dos para que todo quepa en la cabecera.
+    var titleLines by remember(item.key) { mutableIntStateOf(1) }
     Column {
         Text(
             text = item.title,
@@ -868,6 +866,7 @@ private fun HeroInfo(item: CatalogItem) {
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            onTextLayout = { titleLines = it.lineCount },
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -881,7 +880,7 @@ private fun HeroInfo(item: CatalogItem) {
             text = item.overview,
             style = MaterialTheme.typography.bodyMedium,
             color = AppColors.TextSecondary,
-            maxLines = 3,
+            maxLines = if (titleLines > 1) 2 else 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 520.dp),
         )
