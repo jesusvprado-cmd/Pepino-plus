@@ -52,7 +52,6 @@
     <string name="home_category_empty">No hay títulos en «%1$s» ahora mismo</string>
     <string name="home_category_load_error">Error cargando «%1$s»</string>
     <string name="home_continue_episode_remaining">T%1$s:E%2$s · %3$s</string>
-    <string name="home_surprise_me">Sorpréndeme</string>
     <string name="home_play_something">Reproduce algo</string>
     <string name="home_ask_an_adult">Pídeselo a un adulto</string>
     <string name="home_ask_an_adult_hint">Estos títulos no son para perfiles infantiles. Si un adulto lo aprueba, aparecerá en tu Mi lista.</string>

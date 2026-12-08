@@ -293,7 +293,6 @@ private fun HomeContent(
                 onFocusChange = { topFocus = it },
                 onItemClick = onItemClick,
                 onOpenCategory = onOpenCategory,
-                onSurprise = { surprisePick(rows, featured)?.let(onItemClick) },
                 onPlaySomething = {
                     when (val pick = playSomethingPick(rows, featured)) {
                         is PlaySomethingPick.UpNext -> onPlaySomething(
@@ -326,20 +325,6 @@ private fun HomeContent(
         }
     }
 }
-
-/**
- * "Sorpréndeme": un título al azar de lo que hay en el Inicio, sin "Seguir viendo" ni "Mi lista" (eso ya lo
- * conoces) y con buena nota, para que la sorpresa merezca la pena.
- */
-internal fun surprisePick(rows: List<CatalogRow>, featured: List<FeaturedItem>, random: kotlin.random.Random = kotlin.random.Random): CatalogItem? {
-    val pool = (rows.filter { it.style == RowStyle.POSTER || it.style == RowStyle.TOP10 }.flatMap { it.items } + featured.map { it.item })
-        .filter { it.posterUrl != null }
-        .distinctBy { it.key }
-    val good = pool.filter { (it.rating ?: 0f) >= SURPRISE_MIN_RATING }
-    return good.ifEmpty { pool }.randomOrNull(random)
-}
-
-private const val SURPRISE_MIN_RATING = 6.8f
 
 /** Resultado de «Reproduce algo»: primero lo que toca seguir, después lo que has guardado. */
 internal sealed interface PlaySomethingPick {
@@ -394,7 +379,6 @@ private fun Billboard(
     onFocusChange: (TopFocus) -> Unit,
     onItemClick: (CatalogItem) -> Unit,
     onOpenCategory: (Category) -> Unit,
-    onSurprise: () -> Unit,
     onPlaySomething: () -> Unit,
     onEnterRows: () -> Unit,
     topBar: @Composable (Modifier) -> Unit,
@@ -445,7 +429,6 @@ private fun Billboard(
         CategoryChips(
             categories = categories,
             onOpen = onOpenCategory,
-            onSurprise = onSurprise,
             onPlaySomething = onPlaySomething,
             requester = chipsRequester,
             upRequester = if (featured.isNotEmpty()) heroRequester else topBarRequester,

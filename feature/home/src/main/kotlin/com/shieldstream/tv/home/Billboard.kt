@@ -406,17 +406,12 @@ internal fun CategoryChips(
     onFocused: () -> Unit,
     onDown: () -> Unit,
     modifier: Modifier = Modifier,
-    onSurprise: (() -> Unit)? = null,
     onPlaySomething: (() -> Unit)? = null,
 ) {
     val playLabel = if (onPlaySomething != null) localizedStringResource(StringsR.string.home_play_something) else ""
-    val surpriseLabel = if (onSurprise != null) localizedStringResource(StringsR.string.home_surprise_me) else ""
     val entries = buildList {
         if (onPlaySomething != null) {
             add(HomeChip("play_something", playLabel, AppIcons.Play, onPlaySomething))
-        }
-        if (onSurprise != null) {
-            add(HomeChip("surprise_me", surpriseLabel, AppIcons.Bolt, onSurprise))
         }
         categories.forEach { category ->
             add(HomeChip("category_${category.name}", category.localizedTitle(), null) { onOpen(category) })
@@ -595,14 +590,15 @@ private fun ChipLabel(
 ) {
     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         if (icon != null) {
-            androidx.compose.material3.Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
+            androidx.compose.material3.Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
         }
         Text(
             text = label,
             fontFamily = Manrope,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp, lineHeight = 22.sp,
+            // Como las pestañas de arriba: 16 sp y sin negrita (antes 18 sp en negrita).
+            fontWeight = FontWeight.Medium,
+            fontSize = 16.sp, lineHeight = 20.sp,
             color = color,
             maxLines = 1,
         )

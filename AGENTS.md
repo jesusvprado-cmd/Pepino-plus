@@ -47,6 +47,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,
   so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details, the Inicio carousel and the rows' hero. Never a
   percentage.
+- Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
+  best source's media badges.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.
@@ -60,7 +62,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   elsewhere the open tab is green text without the pill; while the cursor is in the tabs only the focused one is
   green. No bold, no scaling. Home
   category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
-  `FocusStyle.Fill` pill (no solid green box).
+  `FocusStyle.Fill` pill (no solid green box). Its labels are 16 sp, not bold, like the tabs. It starts with «Reproduce
+  algo» and then the categories; «Sorpréndeme» was removed at the owner's request (it overlapped «Reproduce algo»).
 - Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.
 
 ## Modules

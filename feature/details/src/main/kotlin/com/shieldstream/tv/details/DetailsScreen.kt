@@ -505,12 +505,8 @@ private fun InfoBlock(
         Spacer(Modifier.height(14.dp))
 
         MetaRow(details, state)
-        if (details.genres.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Text(details.genres.take(4).joinToString("  ·  "), color = Grey, style = MaterialTheme.typography.bodyMedium)
-        }
         if (details.directors.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = localizedStringResource(
                     if (item.type == com.shieldstream.tv.model.MediaType.TV) StringsR.string.details_created_by else StringsR.string.details_directed_by,
@@ -1299,8 +1295,9 @@ private fun seasonWatchedLabel(state: DetailsUiState.Content): String? {
 @Composable
 private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
     val item = details.item
-    // Pepino+: datos en texto con separadores (valoración, año, duración) y, detrás, las mismas etiquetas que en la
-    // lista de fuentes para la mejor fuente disponible (calidad, HDR, códec, audio).
+    // Pepino+: una sola línea «★ nota · año · duración · género» (como en Pepino IPTV; antes los géneros iban en otra
+    // línea) y, detrás, las mismas etiquetas que en la lista de fuentes para la mejor fuente (calidad, HDR, audio).
+    // Dos géneros como mucho, para que la línea quepa con las etiquetas.
     val facts = buildList {
         item.year?.let { add(it.toString()) }
         val duration = when {
@@ -1309,6 +1306,7 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
             else -> details.runtimeMinutes?.let { formatRuntime(it) }
         }
         duration?.let { add(it) }
+        addAll(details.genres.take(2))
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         item.rating?.takeIf { it > 0f }?.let {
