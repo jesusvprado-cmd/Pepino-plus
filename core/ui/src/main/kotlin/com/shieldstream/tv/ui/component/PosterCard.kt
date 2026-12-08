@@ -76,7 +76,7 @@ private fun focusScale(focused: Boolean, target: Float): Float =
 /**
  * Póster 2:3 con el cursor de Pepino IPTV: crece bastante, sin marco. Sin ripple.
  * [onFocused] se usa para actualizar el fondo/hero de la pantalla. [newEpisodeCount] > 0 pinta la etiqueta de
- * capítulos nuevos. [caption] se mantiene por compatibilidad (Bambi no pone texto bajo los pósteres).
+ * capítulos nuevos. Con [showCaption], debajo van el título (verde con el cursor) y «año · género».
  */
 @Composable
 fun PosterCard(
@@ -87,60 +87,106 @@ fun PosterCard(
     width: Dp = PosterWidth,
     onLongClick: (() -> Unit)? = null,
     newEpisodeCount: Int = 0,
-    @Suppress("UNUSED_PARAMETER") caption: (@Composable ColumnScope.() -> Unit)? = null,
+    showCaption: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
     val style = LocalPosterFocus.current
     val scale = focusScale(focused, style.scale)
 
-    Box(
-        modifier = modifier
-            .zIndex(if (focused) 1f else 0f)
-            .width(width)
-            .aspectRatio(2f / 3f)
-            // Bambi 1.0.6: el foco (clickable) va ANTES que la escala. Si la escala va delante, el rectángulo que
-            // la tarjeta pide "traer a la vista" crece con la animación y la lista de filas da un "saltito".
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
+    val poster = @Composable { outer: Modifier ->
+        Box(
+            modifier = outer
+                .zIndex(if (focused) 1f else 0f)
+                .width(width)
+                .aspectRatio(2f / 3f)
+                // Bambi 1.0.6: el foco (clickable) va ANTES que la escala. Si la escala va delante, el rectángulo que
+                // la tarjeta pide "traer a la vista" crece con la animación y la lista de filas da un "saltito".
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocused()
+                }
+                .tvClickable(onLongClick = onLongClick, onClick = onClick)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CardShape)
+                .background(AppColors.Placeholder),
+        ) {
+            if (item.posterUrl != null) {
+                AsyncImage(
+                    model = item.posterUrl,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(
+                    text = item.title,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).padding(8.dp),
+                )
             }
-            .tvClickable(onLongClick = onLongClick, onClick = onClick)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+            overlay()
+            if (newEpisodeCount > 0) {
+                StatusPill(
+                    text = localizedPluralResource(R.plurals.poster_new_episodes, newEpisodeCount, newEpisodeCount),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp),
+                )
             }
-            .clip(CardShape)
-            .background(AppColors.Placeholder),
-    ) {
-        if (item.posterUrl != null) {
-            AsyncImage(
-                model = item.posterUrl,
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(
-                text = item.title,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center).padding(8.dp),
-            )
         }
-        overlay()
-        if (newEpisodeCount > 0) {
-            StatusPill(
-                text = localizedPluralResource(R.plurals.poster_new_episodes, newEpisodeCount, newEpisodeCount),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp),
-            )
+    }
+
+    if (!showCaption) {
+        poster(modifier)
+    } else {
+        Column(Modifier.zIndex(if (focused) 1f else 0f).width(width)) {
+            poster(modifier)
+            PosterCaption(item, focused, scale, width)
         }
     }
 }
 
-/** Póster de catálogo (filas de Inicio, Mi lista…): en Bambi es el mismo póster sin texto debajo. */
+/**
+ * Título y «año · género» bajo la carátula, como en Pepino IPTV. Con el cursor, el título se pone en verde y el texto
+ * baja lo que crece la carátula, para que esta no lo tape.
+ */
+@Composable
+internal fun PosterCaption(item: CatalogItem, focused: Boolean, scale: Float, width: Dp) {
+    val details = remember(item.year, item.genres) {
+        listOfNotNull(item.year?.toString(), item.genres.firstOrNull()).joinToString(" · ")
+    }
+    Column(
+        Modifier
+            .width(width)
+            .graphicsLayer { translationY = (scale - 1f) * width.toPx() * 1.5f / 2f }
+            .padding(top = 8.dp),
+    ) {
+        Text(
+            text = item.title,
+            color = if (focused) FocusStyle.Content else Color.White,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = details,
+            color = AppColors.TextTertiary,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Póster de catálogo (filas de Inicio, Mi lista…), con el título y «año · género» debajo. */
 @Composable
 fun CatalogPosterCard(
     item: CatalogItem,
@@ -159,6 +205,7 @@ fun CatalogPosterCard(
         width = width,
         onLongClick = onLongClick,
         newEpisodeCount = newEpisodeCount,
+        showCaption = true,
     )
 }
 
@@ -234,6 +281,7 @@ fun ContinueCard(
         onFocused = onFocused,
         onLongClick = onLongClick,
         newEpisodeCount = newEpisodeCount,
+        showCaption = true,
     ) {
         BottomLabel(label, fraction)
     }
@@ -256,6 +304,7 @@ fun NewEpisodeCard(
         modifier = modifier,
         onFocused = onFocused,
         onLongClick = onLongClick,
+        showCaption = true,
     ) {
         StatusPill(
             text = if (count == 0) {
@@ -290,6 +339,7 @@ fun LabeledPosterCard(
         modifier = modifier,
         onFocused = onFocused,
         onLongClick = onLongClick,
+        showCaption = true,
     ) {
         if (badge.isNotEmpty()) {
             StatusPill(
@@ -318,6 +368,10 @@ fun Top10Card(
 ) {
     val numberWidth = if (rank >= 10) 104.dp else 70.dp
     val posterHeight = PosterWidth * 1.5f
+    var focused by remember { mutableStateOf(false) }
+    val scale = focusScale(focused, LocalPosterFocus.current.scale)
+    // El título y «año · género» van debajo de la carátula, no del número (como en el resto de filas).
+    Column(Modifier.zIndex(if (focused) 1f else 0f)) {
     Box(modifier = Modifier.width(numberWidth + PosterWidth).height(posterHeight)) {
         val numberStyle = TextStyle(
             fontSize = 150.sp,
@@ -340,7 +394,9 @@ fun Top10Card(
             onClick = onClick,
             onFocused = onFocused,
             newEpisodeCount = newEpisodeCount,
-            modifier = modifier.align(Alignment.BottomEnd),
+            modifier = modifier.align(Alignment.BottomEnd).onFocusChanged { focused = it.isFocused },
         )
+    }
+    Box(Modifier.padding(start = numberWidth)) { PosterCaption(item, focused, scale, PosterWidth) }
     }
 }

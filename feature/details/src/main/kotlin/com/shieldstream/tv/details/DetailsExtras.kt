@@ -190,7 +190,7 @@ internal fun PosterStrip(
         ) {
             items(items, key = { it.key }) { item ->
                 Column {
-                    PosterCard(item = item, onClick = { onItem(item) })
+                    PosterCard(item = item, onClick = { onItem(item) }, showCaption = true)
                     if (item.id == highlightId) {
                         Spacer(Modifier.height(6.dp))
                         Box(

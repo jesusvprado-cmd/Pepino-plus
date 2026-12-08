@@ -294,6 +294,7 @@ fun SearchScreen(
                         },
                         onFocused = { lastCardKey = item.key },
                         width = 118.dp,
+                        showCaption = true,
                         modifier = if (item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier,
                     )
                 }
@@ -319,6 +320,7 @@ fun SearchScreen(
                             onClick = { if (!asked) lockedPick = item },
                             onFocused = { lastCardKey = "locked_" + item.key },
                             width = 118.dp,
+                            showCaption = true,
                             modifier = if ("locked_" + item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier,
                             overlay = { LockedOverlay(asked) },
                         )

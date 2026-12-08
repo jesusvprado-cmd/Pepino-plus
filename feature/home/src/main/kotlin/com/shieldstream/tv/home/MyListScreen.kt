@@ -170,6 +170,7 @@ fun MyListScreen(
                         onLongClick = { menuItem = item },
                         newEpisodeCount = s.newEpisodeCounts[item.key] ?: 0,
                         width = PosterWidth,
+                        showCaption = true,
                         modifier = Modifier
                             // ◀ ▶ en los bordes de una fila no deben saltar a los filtros de arriba.
                             .focusProperties {
