@@ -337,11 +337,12 @@ private fun MetaLine(featured: FeaturedItem) {
         }
         item.rating?.takeIf { it > 0f }?.let { rating ->
             Spacer(Modifier.width(12.dp))
-            Icon(AppIcons.Star, contentDescription = null, tint = Color(0xFFFFC94A), modifier = Modifier.size(18.dp))
+            // La nota en verde, como en las filas y la ficha (antes, estrella amarilla y número en blanco).
+            Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
             Text(
                 text = String.format(UiLocale, "%.1f", rating),
-                color = Color.White,
+                color = AppColors.Accent,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 softWrap = false,

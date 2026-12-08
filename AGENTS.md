@@ -44,6 +44,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `FocusStyle.PosterScale` (1.12×) and their title, if they have one, turns `FocusStyle.Content`. Poster corners are
   8 dp. In category screens (roulette → a category) the focused poster is also centred horizontally in its row and
   grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`).
+- Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,
+  so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details, the Inicio carousel and the rows' hero. Never a
+  percentage.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.

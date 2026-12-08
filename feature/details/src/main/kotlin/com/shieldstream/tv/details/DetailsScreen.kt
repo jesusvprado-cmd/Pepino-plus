@@ -1315,7 +1315,8 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
             Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
             Text(
-                text = localizedStringResource(StringsR.string.details_rating, (it * 10).toInt()),
+                // Nota con un decimal y coma («8,3»), como en el Inicio; antes, «83 % valoración».
+                text = String.format(Lang.locale, "%.1f", it),
                 color = AppColors.Accent,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
             )

@@ -45,7 +45,6 @@
     <string name="details_episode_play">Play episode</string>
     <string name="details_hold_ok_for_episode_options">Hold OK on an episode for options</string>
     <string name="details_remaining">%1$s left</string>
-    <string name="details_rating">%1$d%% rating</string>
     <string name="details_rate_movie">Rate movie</string>
     <string name="details_rate_show">Rate show</string>
     <string name="details_rate_episode">Rate episode %1$s</string>
