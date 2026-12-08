@@ -43,6 +43,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -161,7 +162,15 @@ fun SearchScreen(
         runCatching { layoutKey.requestFocus() }
     }
 
-    Row(Modifier.fillMaxSize().background(AppColors.Background)) {
+    Row(
+        Modifier
+            .fillMaxSize()
+            .background(AppColors.Background)
+            // Al bajar desde el menú de arriba, el cursor va al teclado (a la «A»), no a la carátula que quede debajo
+            // de la lupa: antes caía en una de «Lo más visto hoy».
+            .focusProperties { enter = { firstKey } }
+            .focusGroup(),
+    ) {
         Column(
             Modifier
                 .width(if (qwerty) 540.dp else 400.dp)
