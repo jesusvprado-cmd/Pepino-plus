@@ -521,8 +521,9 @@ internal fun RowsBrowser(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .height(236.dp)
-                    .padding(start = ContentStart, top = 24.dp, end = 320.dp),
+                    // Aire bajo la sinopsis: antes casi tocaba el título de la primera fila.
+                    .height(250.dp)
+                    .padding(start = ContentStart, top = 24.dp, end = 320.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 header?.let {
@@ -698,6 +699,8 @@ private fun CatalogRowView(
                 )
             }
         }
+        // Aire entre el título de la fila y las carátulas: la enfocada crece y no debe tocar el título.
+        if (!centeredFocus) Spacer(Modifier.height(10.dp))
         key(shouldLoop(row.items.size)) {
             // Inicio: + 6 dp, lo que crece por cada lado el póster enfocado; así su borde sigue alineado con el título.
             // Categorías: el enfocado va al centro y crece más; más aire alrededor para que no tape a sus vecinos.
@@ -883,7 +886,8 @@ private fun HeroInfo(item: CatalogItem) {
         Text(
             text = metaLine(item),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = AppColors.Success,
+            // El verde suave del acento: el verde vivo es solo para estados.
+            color = AppColors.Accent,
         )
         Spacer(Modifier.height(8.dp))
         Text(
