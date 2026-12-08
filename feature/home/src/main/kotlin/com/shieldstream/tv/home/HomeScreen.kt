@@ -504,9 +504,10 @@ internal fun RowsBrowser(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    // Aire bajo la sinopsis: antes casi tocaba el título de la primera fila.
-                    .height(250.dp)
-                    .padding(start = ContentStart, top = 24.dp, end = 320.dp, bottom = 16.dp),
+                    // Aire bajo la sinopsis: antes casi tocaba el título de la primera fila. 240 dp en total para que la
+                    // fila de debajo quepa entera con el título y el año bajo las carátulas.
+                    .height(240.dp)
+                    .padding(start = ContentStart, top = 16.dp, end = 320.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 header?.let {
@@ -683,7 +684,7 @@ private fun CatalogRowView(
             }
         }
         // Aire entre el título de la fila y las carátulas: la enfocada crece y no debe tocar el título.
-        if (!centeredFocus) Spacer(Modifier.height(10.dp))
+        if (!centeredFocus) Spacer(Modifier.height(8.dp))
         key(shouldLoop(row.items.size)) {
             // Inicio: + 6 dp, lo que crece por cada lado el póster enfocado; así su borde sigue alineado con el título.
             // Categorías: el enfocado va al centro y crece más; más aire alrededor para que no tape a sus vecinos.
@@ -691,8 +692,11 @@ private fun CatalogRowView(
                 LazyRow(
                     state = rememberLoopingRowState(row.items.size),
                     contentPadding = PaddingValues(
-                        horizontal = ContentStart,
-                        vertical = if (centeredFocus) CenteredRowVerticalPadding else 14.dp,
+                        start = ContentStart,
+                        end = ContentStart,
+                        top = if (centeredFocus) CenteredRowVerticalPadding else 14.dp,
+                        // Abajo basta con menos: solo el texto de la carátula enfocada baja un poco.
+                        bottom = if (centeredFocus) CenteredRowVerticalPadding else 6.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(
                         when {

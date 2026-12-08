@@ -163,7 +163,12 @@ internal fun PosterCaption(item: CatalogItem, focused: Boolean, scale: Float, wi
     Column(
         Modifier
             .width(width)
-            .graphicsLayer { translationY = (scale - 1f) * width.toPx() * 1.5f / 2f }
+            // Con el cursor, el texto acompaña a la carátula que crece: baja lo que crece por abajo y se alinea con su
+            // nuevo borde izquierdo.
+            .graphicsLayer {
+                translationY = (scale - 1f) * width.toPx() * 1.5f / 2f
+                translationX = -(scale - 1f) * width.toPx() / 2f
+            }
             .padding(top = 8.dp),
     ) {
         Text(
