@@ -63,7 +63,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   green. No bold, no scaling. Home
   category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
   `FocusStyle.Fill` pill (no solid green box). Its labels are 16 sp, not bold, like the tabs. It starts with «Reproduce
-  algo» and then the categories; «Sorpréndeme» was removed at the owner's request (it overlapped «Reproduce algo»).
+  algo» and then the categories; «Sorpréndeme» was removed at the owner's request (it overlapped «Reproduce algo»). The first time you go down to it, the
+  cursor lands on «Estrenos 2026» (`Category.NEW_RELEASES`), or on the first entry where that category is missing;
+  after that it remembers your last choice.
 - Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.
 
 ## Modules

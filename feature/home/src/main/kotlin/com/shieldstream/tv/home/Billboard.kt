@@ -419,8 +419,11 @@ internal fun CategoryChips(
     }
     if (entries.isEmpty()) return
     // Si cambian las categorías (Ajustes → Categorías del Inicio), la fila empieza de cero con la lista nueva.
+    // Al bajar por primera vez, el cursor cae en «Estrenos 2026» (lo pidió el dueño); donde no está (Series, o si se ha
+    // quitado en Ajustes), en la primera. Después se recuerda la última que elegiste.
+    val start = entries.indexOfFirst { it.key == "category_${Category.NEW_RELEASES.name}" }.coerceAtLeast(0)
     key(entries.map { it.key }) {
-        CategoryChipsRow(entries, requester, upRequester, onFocused, onDown, modifier)
+        CategoryChipsRow(entries, start, requester, upRequester, onFocused, onDown, modifier)
     }
 }
 
@@ -439,6 +442,7 @@ private data class HomeChip(
 @Composable
 private fun CategoryChipsRow(
     chips: List<HomeChip>,
+    start: Int,
     requester: FocusRequester,
     upRequester: FocusRequester,
     onFocused: () -> Unit,
@@ -446,7 +450,7 @@ private fun CategoryChipsRow(
     modifier: Modifier,
 ) {
     val n = chips.size
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var selected by rememberSaveable { mutableIntStateOf(start) }
     // Posición en la tira triple (n..2n-1 = copia central).
     var virtual by remember { mutableIntStateOf(n + selected.coerceIn(0, n - 1)) }
     var rowFocused by remember { mutableStateOf(false) }
