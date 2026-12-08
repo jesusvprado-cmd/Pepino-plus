@@ -32,8 +32,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 `core/ui/.../theme/Tokens.kt`; do not add loose `Color(0x…)` values or white focus styles in screens.
 
 - Background `#050906`; accent (progress, selection, active tab) light cucumber green `#A6EE90` (`AppColors.Accent`).
-- Focus is green, never white: buttons, tabs, menus and rows have no white fill; their text/icon turns
-  `FocusStyle.Content` (`#4FD65A`) and bold. Rows may use the faint `FocusStyle.Fill` veil. No green vertical bar
+- Focus is green, never white, and never bold: the cursor sits on the faint rounded `FocusStyle.Fill` veil with its
+  text/icon in `FocusStyle.Content`, the same light cucumber green as the accent (`#A6EE90`). Font weight never
+  changes with focus. Green text without a veil = the section you are in; veil plus green text = where the cursor is.
+  Never two greens in the same menu while moving: the item you leave turns back to grey/white at once (so a
+  `TvButton` `Primary` is white, not green, without focus). The vivid green `#4FD65A` (`AppColors.Success`) is only
+  for states (switch on, something active). No green vertical bar
   beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
   Details synopsis): veil plus green text is the whole focus cue.
 - Posters and cards: scale `FocusStyle.Scale` plus `Modifier.focusFrame(focused, shape)` (thin green frame with a
@@ -48,9 +52,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
   it) (current profile → "¿Quién está viendo?", other profiles with PIN, Settings, Exit); Settings
   lives there (not in the exit dialog), not as a gear in the bar. Settings asks for the management
-  PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs work like
-  the Settings menu, Netflix-style: the highlighted tab (the focused one while the menu has focus, otherwise the open
-  one) sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` bold text; no scaling. Home
+  PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
+  focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor
+  elsewhere the open tab is green text without the pill; while the cursor is in the tabs only the focused one is
+  green. No bold, no scaling. Home
   category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
   `FocusStyle.Fill` pill (no solid green box).
 - Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.

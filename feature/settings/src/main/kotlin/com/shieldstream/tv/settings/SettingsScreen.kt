@@ -643,7 +643,7 @@ private fun SettingsSideMenu(
                     Text(
                         item.title(),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = if (selected || focused) FontWeight.ExtraBold else FontWeight.Medium,
+                            fontWeight = FontWeight.Medium,
                         ),
                         color = if (selected || focused) AppColors.Accent else Color.White,
                     )

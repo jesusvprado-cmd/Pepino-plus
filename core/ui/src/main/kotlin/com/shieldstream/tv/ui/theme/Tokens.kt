@@ -121,7 +121,8 @@ object AppSpacing {
 
 /**
  * El cursor, igual que en Pepino IPTV:
- * - Botones, pestañas, menús y filas: sin recuadro blanco; el texto y el icono se ponen en verde vivo y en negrita.
+ * - Botones, pestañas, menús y filas: velo tenue redondeado detrás y texto e icono en verde pepino claro, sin negrita
+ *   (el grosor de la letra no cambia al pasar el cursor). El verde vivo ([AppColors.Success]) es solo para estados.
  * - Carátulas y tarjetas: crecen un poco y llevan un marco verde pepino fino con una línea oscura por dentro
  *   (ver [focusFrame]).
  */
@@ -134,8 +135,8 @@ object FocusStyle {
     /** Marco de las carátulas con el cursor: el verde pepino claro de Pepino IPTV. */
     val Frame = Color(0xFFA6EE90)
 
-    /** Texto e iconos con el cursor (botones, pestañas, menús, filas): verde vivo. */
-    val Content = Color(0xFF4FD65A)
+    /** Texto e iconos con el cursor (botones, pestañas, menús, filas): el mismo verde pepino claro del acento. */
+    val Content = Color(0xFFA6EE90)
 
     /** Fondo de una fila o tecla con el cursor: apenas un velo, sin rellenar de blanco. */
     val Fill = Color.White.copy(alpha = 0.10f)

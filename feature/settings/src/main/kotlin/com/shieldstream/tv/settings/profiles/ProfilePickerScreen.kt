@@ -255,7 +255,7 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
             profile.name,
             color = if (focused) FocusStyle.Content else ProfileMuted,
             fontSize = 17.sp,
-            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -310,7 +310,7 @@ private fun AddTile(onClick: () -> Unit) {
             localizedStringResource(StringsR.string.settings_add_profile),
             color = if (focused) FocusStyle.Content else ProfileMuted,
             fontSize = 17.sp,
-            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

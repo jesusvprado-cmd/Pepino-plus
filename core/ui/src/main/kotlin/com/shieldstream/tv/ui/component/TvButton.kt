@@ -34,8 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.shieldstream.tv.ui.theme.LocalLightweightUi
 
 /**
- * Botón con el estilo de Pepino IPTV: sin recuadro. Con el cursor, el texto y el icono se ponen en verde vivo y en
- * negrita; sin él, en gris claro (la acción principal, en verde pepino; las de borrar, en rojo).
+ * Botón con el estilo de Pepino IPTV. Con el cursor: velo tenue redondeado detrás y texto e icono en verde pepino, sin
+ * negrita. Sin él, en gris claro (la acción principal, en blanco: así nunca hay dos botones en verde a la vez; las de
+ * borrar, en rojo).
  */
 @Composable
 fun TvButton(
@@ -53,7 +54,7 @@ fun TvButton(
             !enabled -> FocusStyle.Idle.copy(alpha = 0.5f)
             variant == TvButtonVariant.Danger -> if (focused) Color(0xFFFF7A7E) else AppColors.Error
             focused -> FocusStyle.Content
-            variant == TvButtonVariant.Primary -> AppColors.Accent
+            variant == TvButtonVariant.Primary -> AppColors.TextPrimary
             else -> FocusStyle.Idle
         },
         tween(duration),
@@ -63,6 +64,7 @@ fun TvButton(
 
     Row(
         modifier = modifier
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 10.dp),
@@ -72,16 +74,7 @@ fun TvButton(
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Box {
-            // Texto invisible en negrita: reserva el ancho para que los botones no se muevan al pasar el cursor.
-            Text(text = text, color = Color.Transparent, style = style.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
-            Text(
-                text = text,
-                color = content,
-                style = style.copy(fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold),
-                maxLines = 1,
-            )
-        }
+        Text(text = text, color = content, style = style.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
 }
 

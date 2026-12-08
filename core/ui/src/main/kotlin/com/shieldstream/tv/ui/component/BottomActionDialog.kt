@@ -187,7 +187,7 @@ fun MenuOption(
         Text(
             text = text,
             color = if (focused) AppColors.Accent else Color.White,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Medium),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

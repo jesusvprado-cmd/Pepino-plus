@@ -447,7 +447,7 @@ private fun MenuEntry(
                 text = title,
                 color = if (focused) accent else Color.White,
                 fontSize = 16.sp,
-                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -492,15 +492,14 @@ private fun TopBarItem(
     menuFocused: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    // Como en Netflix, con los colores de Ajustes: la pestaña resaltada lleva un globo (el velo de las opciones de
-    // Ajustes) y el texto en verde. Con el cursor en el menú, la resaltada es la del cursor; si estás abajo, la
-    // abierta (si no, habría dos globos). Sin aumento de tamaño, como los menús de Ajustes.
+    // Como en Pepino IPTV: el globo (velo tenue) solo va donde está el cursor, con el texto en verde. La pestaña abierta,
+    // si el cursor está en otro sitio, solo lleva el texto en verde. Con el cursor en el menú, solo la del cursor va en
+    // verde: la que dejas vuelve a gris al momento. Sin negrita ni aumento de tamaño.
     val activeSelected = selected && !menuFocused
-    val highlighted = focused || activeSelected
-    val foreground = if (highlighted) FocusStyle.Content else FocusStyle.Idle
+    val foreground = if (focused || activeSelected) FocusStyle.Content else FocusStyle.Idle
     Box(
         modifier = modifier
-            .background(if (highlighted) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = if (label != null) 16.dp else 10.dp, vertical = 7.dp),
@@ -510,23 +509,11 @@ private fun TopBarItem(
             Icon(icon, contentDescription = label, tint = foreground, modifier = Modifier.size(22.dp))
         } else if (label != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    // Texto invisible en negrita: reserva el ancho para que el menú no se mueva al cambiar el grosor.
-                    Text(
-                        text = label,
-                        color = Color.Transparent,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = TabFontSize, fontWeight = FontWeight.ExtraBold),
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                    Text(
-                        text = label,
-                        color = foreground,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = TabFontSize,
-                            fontWeight = if (highlighted) FontWeight.ExtraBold else FontWeight.Medium,
-                        ),
-                    )
-                }
+                Text(
+                    text = label,
+                    color = foreground,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = TabFontSize, fontWeight = FontWeight.Medium),
+                )
                 // Hay novedades: un punto rojo, sin número (como en Netflix).
                 if (badgeCount > 0) {
                     Spacer(Modifier.width(5.dp))
