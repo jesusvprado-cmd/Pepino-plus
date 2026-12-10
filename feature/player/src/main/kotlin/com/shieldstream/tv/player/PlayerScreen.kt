@@ -301,7 +301,7 @@ fun PlayerScreen(
                 p.pause()
                 p.currentPosition
             }
-            val snapped = Math.round((from + deltaMs).toDouble() / THUMB_SLOT_MS) * THUMB_SLOT_MS
+            val snapped = Math.round((from + deltaMs).toDouble() / SCRUB_STEP_MS) * SCRUB_STEP_MS
             scrubMs = snapped.coerceIn(0L, duration)
             showControls()
         }
@@ -537,6 +537,9 @@ fun PlayerScreen(
 
 private const val NEXT_FILL_SECONDS = 10
 private const val SKIP_VISIBLE_MS = 10_000L
+
+// Paso de la búsqueda con ◀ ▶: el punto elegido se ajusta a múltiplos de 10 s.
+private const val SCRUB_STEP_MS = 10_000L
 
 @Composable
 private fun PlayerPill(text: String, icon: ImageVector, fill: Float?, modifier: Modifier = Modifier) {
