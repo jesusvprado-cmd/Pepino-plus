@@ -7,7 +7,6 @@ import com.shieldstream.tv.ui.component.AppIcons
 
 import androidx.compose.material3.Icon
 
-import androidx.compose.foundation.border
 
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.localizedStringResource
@@ -509,25 +508,14 @@ private fun OptionRow(option: TrackOption, onClick: () -> Unit, modifier: Modifi
     var focused by remember { mutableStateOf(false) }
     val fg = if (focused) FocusStyle.Content else Color.White
     val shape = RoundedCornerShape(10.dp)
-    // Pepino+: cada pista es una tarjeta. La elegida lleva borde y fondo del color del tema y una marca; el foco,
-    // como en toda la app, rellena de blanco.
+    // Pepino+: cada pista es una tarjeta. La elegida solo lleva la marca ✓ verde; el velo y el texto verde son del
+    // cursor, como en toda la app. Antes la elegida tenía además marco y relleno verdes y se veían dos verdes a la vez.
     Row(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)
-            .background(
-                when {
-                    focused -> FocusStyle.Fill
-                    option.selected -> AppColors.Accent.copy(alpha = 0.16f)
-                    else -> Color.White.copy(alpha = 0.05f)
-                },
-            )
-            .border(
-                width = if (option.selected && !focused) 2.dp else 0.dp,
-                color = if (option.selected && !focused) AppColors.Accent else Color.Transparent,
-                shape = shape,
-            )
+            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.05f))
             .tvClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
