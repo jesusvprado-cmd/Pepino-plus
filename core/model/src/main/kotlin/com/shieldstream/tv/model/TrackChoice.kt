@@ -94,15 +94,16 @@ data class TrackCandidate(
 )
 
 /**
- * Cuánto se parece [candidate] a la pista elegida; null si es de otro idioma. Pesa más el idioma exacto («es-ES» frente
- * a «es-419») y el nombre («Castellano», «Latino», «Forzados»), luego forzados o no, el formato y los canales.
+ * Cuánto se parece [candidate] a la pista elegida; null si es de otro idioma. Pesa más el nombre («Castellano», «Latino»,
+ * «Forzados»), luego forzados o no, el idioma exacto («es-ES» frente a «es-419»), su número, el formato y los canales.
  */
 fun TrackChoice.Embedded.similarity(candidate: TrackCandidate): Int? {
     val wanted = TrackChoice.baseLanguage(language)
     if (wanted != null && TrackChoice.baseLanguage(candidate.language) != wanted) return null
     var score = 0
-    if (language != null && candidate.language.equals(language, ignoreCase = true)) score += 8
-    if (!label.isNullOrBlank() && candidate.label.equals(label, ignoreCase = true)) score += 6
+    // El nombre («Castellano», «Latino») manda sobre el código, que según el archivo es «es», «spa» o «es-ES».
+    if (!label.isNullOrBlank() && candidate.label.equals(label, ignoreCase = true)) score += 8
+    if (language != null && candidate.language.equals(language, ignoreCase = true)) score += 4
     if (candidate.forced == forced) score += 5
     if (mimeType != null && candidate.mimeType == mimeType) score += 2
     if (channels > 0 && candidate.channels == channels) score += 1
