@@ -59,6 +59,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Details season chips follow the tabs rule: the chosen season is green text only (no veil, no bold) while the cursor
   is elsewhere; with the cursor in the season row only the focused chip is green, on the veil. Going down into the row,
   the cursor lands on the chosen season, not the first.
+- Player seeking shows no frame thumbnails (removed at the owner's request: they loaded slowly and made the app feel
+  broken); ◀ ▶ pause and pick the point on the bar, OK jumps there. Do not bring thumbnails back.
 - Player track panel (audio, subtitles, playback): the chosen option only carries the green ✓; the veil and green
   text belong to the cursor (no green frame or fill on the selected option).
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use

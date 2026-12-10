@@ -154,7 +154,7 @@
     <string name="settings_new_episode_notifications">Avisos de nuevos episodios</string>
     <string name="settings_followed_shows_only_checks_for_releases_every">Solo series seguidas. Comprueba estrenos cada 12 horas con conexión; no avisa de episodios vistos o descartados.</string>
     <string name="settings_device_optimization">Optimización del dispositivo</string>
-    <string name="settings_bambi_adapts_memory_buffering_thumbnails_and_sources">Pepino+ ajusta memoria, búfer, miniaturas y fuentes a los decodificadores y al HDR detectados.</string>
+    <string name="settings_bambi_adapts_memory_buffering_thumbnails_and_sources">Pepino+ ajusta memoria, búfer, búsqueda y fuentes a los decodificadores y al HDR detectados.</string>
     <string name="settings_uses_your_manual_settings_and_shield_compatible">Usa tus ajustes manuales y la selección de fuentes compatible con este aparato.</string>
     <string name="settings_none_detected">ninguno detectado</string>
     <string name="settings_no_hdr_detected">HDR no detectado</string>
@@ -163,9 +163,9 @@
     <string name="settings_custom">Personalizada</string>
     <string name="settings_seeking_in_the_player">Búsqueda en el reproductor</string>
     <string name="settings_chosen_automatically_for_this_device">Elegido automáticamente para este dispositivo.</string>
-    <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pausan y muestran miniaturas del punto elegido; OK salta ahí y Atrás vuelve.</string>
+    <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pausan y eligen el punto en la barra; OK salta ahí y Atrás vuelve.</string>
     <string name="settings_skip_forward_or_back_10_s_instantly">◀ ▶ adelantan o retroceden 10 s al momento, sin pausar.</string>
-    <string name="settings_thumbnails">Miniaturas</string>
+    <string name="settings_thumbnails">Elegir punto</string>
     <string name="settings_10_s_skips">Saltos de 10 s</string>
     <string name="settings_app_language">Idioma de la app</string>
     <string name="settings_menus_titles_and_synopses_and_preferred_audio">Menús, títulos y sinopsis, y audio preferido. ◀ ▶ para elegir.</string>

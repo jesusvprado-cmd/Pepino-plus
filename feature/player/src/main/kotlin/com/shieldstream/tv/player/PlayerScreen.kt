@@ -174,17 +174,6 @@ fun PlayerScreen(
 
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var resumeAfterScrub by remember { mutableStateOf(false) }
-    val scrubbing = scrubMs != null
-    val mediaUri = remember(player, scrubbing) {
-        player?.currentMediaItem?.localConfiguration?.uri
-            ?.takeUnless { player?.videoFormat?.codecs?.let { c -> c.startsWith("dvhe.05") || c.startsWith("dvh1.05") } == true }
-    }
-    val pqHdr = remember(player, scrubbing) {
-        player?.videoFormat?.let {
-            it.colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084 || it.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION
-        } ?: false
-    }
-    val thumbs = rememberSeekThumbnails(mediaUri, pqHdr, active = scrubbing)
 
     // Bandas negras grabadas dentro de un vídeo 16:9 (remux): el reproductor no las ve, así que se miden en unos
     // fotogramas la primera vez que se pide Ampliar/Estirar con ese archivo y se amplía la superficie de vídeo.
@@ -453,7 +442,6 @@ fun PlayerScreen(
                     videoInfo = videoInfo,
                     playback = playback,
                     scrubMs = scrubMs,
-                    thumbs = thumbs,
                     thumbnailsEnabled = thumbnailsEnabled,
                 )
             }
@@ -617,7 +605,6 @@ private fun ControlsOverlay(
     videoInfo: PlaybackVideoInfo?,
     playback: PlaybackState,
     scrubMs: Long?,
-    thumbs: SeekThumbnails?,
     thumbnailsEnabled: Boolean,
 ) {
     val shownMs = scrubMs ?: playback.positionMs
@@ -651,10 +638,6 @@ private fun ControlsOverlay(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f))))
                 .padding(start = 48.dp, end = 48.dp, top = 60.dp, bottom = 32.dp),
         ) {
-            if (scrubMs != null) {
-                SeekThumbnailStrip(thumbs = thumbs, targetMs = scrubMs, durationMs = playback.durationMs)
-                Spacer(Modifier.height(18.dp))
-            }
             SeekBar(playback, shownMs)
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

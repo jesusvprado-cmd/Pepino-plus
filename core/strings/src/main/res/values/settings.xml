@@ -154,7 +154,7 @@
     <string name="settings_new_episode_notifications">New episode notifications</string>
     <string name="settings_followed_shows_only_checks_for_releases_every">Followed shows only. Checks for releases every 12 hours when online; watched and dismissed episodes are skipped.</string>
     <string name="settings_device_optimization">Device optimization</string>
-    <string name="settings_bambi_adapts_memory_buffering_thumbnails_and_sources">Pepino+ adapts memory, buffering, thumbnails and sources to the detected decoders and HDR support.</string>
+    <string name="settings_bambi_adapts_memory_buffering_thumbnails_and_sources">Pepino+ adapts memory, buffering, seeking and sources to the detected decoders and HDR support.</string>
     <string name="settings_uses_your_manual_settings_and_shield_compatible">Uses your manual settings and source selection suited to this device.</string>
     <string name="settings_none_detected">none detected</string>
     <string name="settings_no_hdr_detected">No HDR detected</string>
@@ -163,9 +163,9 @@
     <string name="settings_custom">Custom</string>
     <string name="settings_seeking_in_the_player">Seeking in the player</string>
     <string name="settings_chosen_automatically_for_this_device">Chosen automatically for this device.</string>
-    <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pause and show thumbnails of the chosen point; OK jumps there and Back returns.</string>
+    <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pause and pick the point on the bar; OK jumps there and Back returns.</string>
     <string name="settings_skip_forward_or_back_10_s_instantly">◀ ▶ skip forward or back 10 s instantly, without pausing.</string>
-    <string name="settings_thumbnails">Thumbnails</string>
+    <string name="settings_thumbnails">Pick a point</string>
     <string name="settings_10_s_skips">10 s skips</string>
     <string name="settings_app_language">App language</string>
     <string name="settings_menus_titles_and_synopses_and_preferred_audio">Menus, titles and synopses, and preferred audio. ◀ ▶ to choose.</string>
