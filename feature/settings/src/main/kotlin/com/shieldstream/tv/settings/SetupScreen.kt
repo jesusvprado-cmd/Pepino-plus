@@ -19,6 +19,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -274,7 +277,9 @@ private fun ColumnScope.WelcomeStep(onStart: () -> Unit, onLater: () -> Unit, on
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Misma altura para las cuatro tarjetas, la que pida la más alta: con una altura fija la segunda línea del
+        // subtítulo («sinopsis (TMDB)», «TorBox…») se cortaba por abajo en algunas teles.
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
             WelcomeTile("1", localizedStringResource(SR.setup_catalog), localizedStringResource(SR.setup_catalog_artwork))
             WelcomeTile("2", "Debrid", "Real-Debrid, TorBox…")
             WelcomeTile("3", localizedStringResource(SR.setup_extra_subtitles), localizedStringResource(SR.setup_optional_subdl))
@@ -301,7 +306,8 @@ private fun RowScope.WelcomeTile(number: String, title: String, subtitle: String
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .weight(1f)
-            .height(84.dp)
+            .fillMaxHeight()
+            .heightIn(min = 84.dp)
             .background(Panel, RoundedCornerShape(14.dp))
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
