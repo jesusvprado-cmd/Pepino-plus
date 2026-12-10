@@ -34,7 +34,6 @@ import com.shieldstream.tv.model.SubtitleColor
 import com.shieldstream.tv.model.SubtitlePreference
 import com.shieldstream.tv.strings.Texts
 import io.mockk.coVerify
-import io.mockk.MockKMatcherScope
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -124,7 +123,7 @@ class PlayerViewModelTest {
         fixture.viewModel.onStop()
 
         verify(exactly = 1) {
-            fixture.watchProgress.save("movie:1", 45_000L, 120_000L, savedSource())
+            fixture.watchProgress.save("movie:1", 45_000L, 120_000L, match { it.split(SOURCE_SEPARATOR).getOrNull(1) == "source" })
         }
     }
 
@@ -137,7 +136,7 @@ class PlayerViewModelTest {
 
         players.listener(0).onPlaybackStateChanged(Player.STATE_ENDED)
 
-        verify(exactly = 1) { fixture.watchProgress.save("movie:1", 1L, 1L, savedSource()) }
+        verify(exactly = 1) { fixture.watchProgress.save("movie:1", 1L, 1L, match { it.split(SOURCE_SEPARATOR).getOrNull(1) == "source" }) }
     }
 
     @Test
@@ -150,7 +149,7 @@ class PlayerViewModelTest {
 
         players.listener(0).onPlaybackStateChanged(Player.STATE_ENDED)
 
-        verify(exactly = 1) { fixture.watchProgress.save("movie:1", 120_000L, 120_000L, savedSource()) }
+        verify(exactly = 1) { fixture.watchProgress.save("movie:1", 120_000L, 120_000L, match { it.split(SOURCE_SEPARATOR).getOrNull(1) == "source" }) }
     }
 
     @Test
@@ -417,7 +416,8 @@ class MainDispatcherRule : TestWatcher() {
             }
         }
 
-    /** La fuente se guarda entera (SourcePick); su id es el segundo campo. */
-    private fun MockKMatcherScope.savedSource() = match<String> { it.split('').getOrNull(1) == "source" }
 }
 
+
+/** La fuente se guarda entera (SourcePick); su id es el segundo campo. */
+private const val SOURCE_SEPARATOR = '001F'
