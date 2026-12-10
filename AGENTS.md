@@ -198,6 +198,13 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - Preserve the order of clickable/focus handling before scaling in `PosterCard`; changing it caused vertical list jumps.
 - Use explicit focus requesters/properties where geometric focus chooses the wrong TV destination. Test Back, held Up/Down, and returning from Details/player.
 
+### Audio output
+
+- Dolby/DTS goes untouched (passthrough) only when there is a digital audio output (HDMI, ARC/eARC, optical, USB).
+  A TV playing on its own speakers decodes it to PCM (`Media3Factory.hasDigitalAudioOutput`): on the Xiaomi TV
+  (MediaTek m7632) AC3 went through the chip's compress-offload output to the speakers and audio sometimes drifted
+  from the picture after seeking.
+
 ### Network and concurrency
 
 - Use `mapConcurrent(concurrency = 4)` for batches of show/season requests. Do not launch 40–50 unrestricted TMDB calls.

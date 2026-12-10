@@ -56,7 +56,7 @@ class Media3Factory @Inject constructor(
             }
         }
 
-        val renderersFactory = ShieldRenderersFactory(context, audioOutput)
+        val renderersFactory = ShieldRenderersFactory(context, audioOutput, decodeEncodedAudio = !hasDigitalAudioOutput(context))
             .setEnableDecoderFallback(true)
             // FFmpeg detrás de los decodificadores del sistema: solo entra con lo que la Shield no sabe pasar a PCM
             // (DTS, TrueHD...), que es justo lo que hace falta al cambiar la velocidad.
@@ -92,10 +92,34 @@ class Media3Factory @Inject constructor(
     }
 }
 
+/**
+ * Si hay por dónde mandar Dolby/DTS sin tocar (HDMI, ARC, óptica, USB). Una tele sola, con sus altavoces, no lo
+ * necesita: en la Xiaomi (MediaTek) ese audio iba por la salida «offload» del chip a los altavoces y al avanzar o
+ * retroceder a veces se desincronizaba de la imagen. Sin salida digital se decodifica a PCM como cualquier sonido.
+ */
+private fun hasDigitalAudioOutput(context: Context): Boolean {
+    val audio = context.getSystemService(android.media.AudioManager::class.java) ?: return true
+    val digital = setOf(
+        android.media.AudioDeviceInfo.TYPE_HDMI,
+        android.media.AudioDeviceInfo.TYPE_HDMI_ARC,
+        TYPE_HDMI_EARC,
+        android.media.AudioDeviceInfo.TYPE_LINE_DIGITAL,
+        android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+        android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+    )
+    return runCatching {
+        audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in digital }
+    }.getOrDefault(true)
+}
+
+/** AudioDeviceInfo.TYPE_HDMI_EARC (Android 12); el valor a mano porque la app empieza en Android 8. */
+private const val TYPE_HDMI_EARC = 29
+
 @OptIn(UnstableApi::class)
 private class ShieldRenderersFactory(
     context: Context,
     private val audioOutput: AudioOutputSwitch,
+    private val decodeEncodedAudio: Boolean,
 ) : DefaultRenderersFactory(context) {
 
     override fun buildAudioSink(
@@ -108,6 +132,7 @@ private class ShieldRenderersFactory(
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
             .build(),
         audioOutput,
+        decodeEncodedAudio,
     )
 
     override fun buildVideoRenderers(
@@ -237,12 +262,14 @@ class AudioOutputSwitch(pcmOnly: Boolean = false) {
 private class SwitchableAudioSink(
     sink: AudioSink,
     private val output: AudioOutputSwitch,
+    /** Sin salida digital: el audio comprimido se decodifica siempre (ver [hasDigitalAudioOutput]). */
+    private val decodeEncoded: Boolean = false,
 ) : androidx.media3.exoplayer.audio.ForwardingAudioSink(sink) {
 
     override fun supportsFormat(format: Format): Boolean = getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
 
     override fun getFormatSupport(format: Format): Int =
-        if (output.pcmOnly && format.sampleMimeType != MimeTypes.AUDIO_RAW) {
+        if ((output.pcmOnly || decodeEncoded) && format.sampleMimeType != MimeTypes.AUDIO_RAW) {
             AudioSink.SINK_FORMAT_UNSUPPORTED
         } else {
             super.getFormatSupport(format)
