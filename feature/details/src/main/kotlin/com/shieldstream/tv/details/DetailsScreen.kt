@@ -182,7 +182,7 @@ fun DetailsScreen(
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
         when (val s = state) {
             DetailsUiState.Loading -> CircularProgressIndicator(
-                color = Color.White,
+                color = AppColors.Accent,
                 modifier = Modifier.align(Alignment.Center),
             )
             is DetailsUiState.Error -> Text(
@@ -1634,7 +1634,7 @@ private fun EpisodeCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (loading) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = AppColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                     } else {
                         Icon(AppIcons.Play, contentDescription = null, tint = Color.White)
                     }

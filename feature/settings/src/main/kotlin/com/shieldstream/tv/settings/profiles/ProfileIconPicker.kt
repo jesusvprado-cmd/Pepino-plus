@@ -210,7 +210,7 @@ internal fun ProfileIconPicker(
             if (loaded == null) {
                 item {
                     Box(Modifier.padding(start = 72.dp, top = 24.dp)) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                        CircularProgressIndicator(color = AppColors.Accent, modifier = Modifier.size(28.dp))
                     }
                 }
             } else {

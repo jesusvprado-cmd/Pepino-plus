@@ -91,7 +91,7 @@ fun PersonScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
         when (val s = state) {
-            PersonUiState.Loading -> CircularProgressIndicator(color = Color.White, modifier = Modifier.align(Alignment.Center))
+            PersonUiState.Loading -> CircularProgressIndicator(color = AppColors.Accent, modifier = Modifier.align(Alignment.Center))
             PersonUiState.Error -> Text(
                 localizedStringResource(StringsR.string.person_error),
                 color = Color.White,

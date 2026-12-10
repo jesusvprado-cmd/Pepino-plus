@@ -87,6 +87,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   percentage.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
+- Loading spinners are light cucumber green (`AppColors.Accent`), never white.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,
   and artwork scrims fade into `AppColors.Background`, not pure black.
