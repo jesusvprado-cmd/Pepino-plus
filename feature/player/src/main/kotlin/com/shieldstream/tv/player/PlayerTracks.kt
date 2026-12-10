@@ -534,10 +534,10 @@ private fun OptionRow(option: TrackOption, onClick: () -> Unit, modifier: Modifi
             Text(
                 text = option.title,
                 color = fg,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = if (option.selected) FontWeight.Bold else FontWeight.SemiBold,
-                ),
-                maxLines = 1,
+                // Dos líneas: «Temporizador de apagado» o «Apariencia de los subtítulos» se cortaban en una. Mismo grosor
+                // elegida o no: la marca ✓ ya dice cuál es.
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (option.detail.isNotBlank()) {

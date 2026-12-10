@@ -1,5 +1,6 @@
 package com.shieldstream.tv.details
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.shieldstream.tv.strings.localizedPluralResource
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.foundation.layout.FlowRow
@@ -1409,17 +1410,35 @@ private fun SeasonsAndEpisodes(
             ) {
                 ProvidePivotScroll(leading = 0.dp) {
                     var seasonsFocused by remember { mutableStateOf(false) }
+                    // Al bajar a las temporadas, el cursor cae en la que estás viendo (no en la primera), y la fila
+                    // empieza ya en ella si hay muchas.
+                    val selectedSeasonIndex = seasons.indexOfFirst { it.number == state.selectedSeason }
+                    val seasonListState = rememberLazyListState(initialFirstVisibleItemIndex = selectedSeasonIndex.coerceAtLeast(0))
+                    val selectedSeasonRequester = remember { FocusRequester() }
                     LazyRow(
+                        state = seasonListState,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f).onFocusChanged { seasonsFocused = it.hasFocus },
+                        modifier = Modifier
+                            .weight(1f)
+                            .onFocusChanged { seasonsFocused = it.hasFocus }
+                            .focusProperties {
+                                enter = {
+                                    val shown = selectedSeasonIndex >= 0 &&
+                                        seasonListState.layoutInfo.visibleItemsInfo.any { it.index == selectedSeasonIndex }
+                                    if (shown) selectedSeasonRequester else FocusRequester.Default
+                                }
+                            }
+                            .focusGroup(),
                     ) {
                         items(seasons, key = { it.number }) { season ->
+                            val isSelected = season.number == state.selectedSeason
                             SeasonChip(
                                 label = localizedStringResource(StringsR.string.details_season_number, season.number),
-                                selected = season.number == state.selectedSeason,
+                                selected = isSelected,
                                 rowFocused = seasonsFocused,
                                 enabled = interactive,
                                 onClick = { onSeason(season.number) },
+                                modifier = if (isSelected) Modifier.focusRequester(selectedSeasonRequester) else Modifier,
                             )
                         }
                     }
@@ -1513,7 +1532,14 @@ private fun SeasonsAndEpisodes(
 }
 
 @Composable
-private fun SeasonChip(label: String, selected: Boolean, rowFocused: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SeasonChip(
+    label: String,
+    selected: Boolean,
+    rowFocused: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var focused by remember { mutableStateOf(false) }
     // Como las pestañas de arriba: la temporada elegida, solo texto verde (sin velo ni negrita) mientras el cursor está
     // en otra parte; con el cursor en las temporadas, solo la enfocada va en verde, sobre el velo. Antes la elegida
@@ -1527,7 +1553,7 @@ private fun SeasonChip(label: String, selected: Boolean, rowFocused: Boolean, en
             else -> AppColors.TextSecondary
         },
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-        modifier = Modifier
+        modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(20.dp))
             .background(bg)
