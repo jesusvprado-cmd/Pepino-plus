@@ -530,8 +530,8 @@ class HomeViewModel @Inject constructor(
 
     private fun Throwable.logSummary() = "${javaClass.simpleName}: ${message ?: "no message"}"
 
-    private companion object {
-        const val TAG = "HomeRows"
+    internal companion object {
+        private const val TAG = "HomeRows"
         const val CONTINUE_ROW_ID = "continue_watching"
         const val NEW_EPISODES_ROW_ID = "new_episodes"
         const val UP_NEXT_ROW_ID = "up_next"
@@ -549,10 +549,7 @@ class HomeViewModel @Inject constructor(
         prefetchJob = viewModelScope.launch {
             delay(1_500)
             for (other in listOf(HomeFilter.TV, HomeFilter.MOVIES)) {
-                coroutineScope {
-                    launch { runCatching { catalogRepository.getFeatured(other) } }
-                    runCatching { catalogRepository.getHome(other, rowItemLimit.value) }
-                }
+                runCatching { catalogRepository.getFeatured(other) }
             }
         }
     }
@@ -570,7 +567,8 @@ class HomeViewModel @Inject constructor(
             val featured = async { runCatching { catalogRepository.getFeatured(filter) }.getOrDefault(emptyList()) }
             runCatching { catalogRepository.getHome(filter, limit) }
                 .onSuccess { rows ->
-                    _uiState.value = if (rows.isEmpty()) {
+                    // Solo el Inicio (sin perfil infantil) trae filas de TMDB: Películas y Series ya no tienen piso de abajo.
+                    _uiState.value = if (rows.isEmpty() && filter == HomeFilter.ALL && !kidsProfile) {
                         HomeUiState.Error(texts.get(StringsR.string.home_couldn_t_load_the_catalog_check_your))
                     } else {
                         HomeUiState.Content(rows, featured.await())

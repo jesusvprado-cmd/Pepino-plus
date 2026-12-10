@@ -70,7 +70,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
   short (non-looping) row never sends the cursor to another row.
-- «Elementos por fila» (Settings) applies to Inicio, Películas, Series and every category row: categories ask TMDB
+- «Elementos por fila» (Settings) applies to the Inicio sections and every category row: categories ask TMDB
   for the pages they need (`HomeExtrasSource.categoryRows(maxItems)`), splitting pages among rows that share a query
   so titles do not repeat.
 - Genre names always come from the app's own table by TMDB id (`Texts.tmdbGenre`), because TMDB leaves some TV genres
@@ -95,13 +95,17 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   elsewhere the open tab is green text without the pill; while the cursor is in the tabs only the focused one is
   green. No bold, no scaling. Home
   category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
-  `FocusStyle.Fill` pill (no solid green box). Its labels are 16 sp, not bold, like the tabs. It starts with «Reproduce
-  algo» and then the categories; «Sorpréndeme» was removed at the owner's request (it overlapped «Reproduce algo»). The first time you go down to it, the
-  cursor lands on «Estrenos 2026» (`Category.NEW_RELEASES`), or on the first entry where that category is missing;
-  after that it remembers your last choice.
-- Inicio billboard: under the category roulette the first row of the lower floor peeks in (`RowsPeek`: its title with
-  «▾» and the top of its posters, not focusable), so it is clear that ▼ leads to «Seguir viendo» and the other rows.
-  «Seguir viendo» is the first row whenever something is half-watched.
+  `FocusStyle.Fill` pill (no solid green box). Its labels are 16 sp, not bold, like the tabs. «Reproduce algo» and
+  «Sorpréndeme» were removed at the owner's request: do not bring back random-pick entries.
+- Inicio, Películas and Series are one floor: the billboard and the roulette, nothing below (▼ on the roulette does
+  nothing; there is no lower floor of rows, removed at the owner's request). In Inicio the roulette holds its own
+  sections (`HomeSection`): Seguir viendo (Continue + A continuación), Nuevos episodios, Para ti (Trakt), En cines,
+  Novedades películas, Novedades series, Películas top, Series top; a section with nothing to show is not listed. OK
+  opens the section's rows in place (`RowsBrowser`, like a category; Back returns to the roulette). Películas and
+  Series keep the genre categories. The first time you go down to the roulette the cursor lands on «Seguir viendo»
+  when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos 2026» (Películas), else the first
+  entry; after that it remembers your last choice. Only Inicio asks TMDB for rows (`CatalogRepository.getHome`);
+  the other tabs and kids profiles get none.
 - Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered
   one step at the owner's request: body 16, secondary 14, section 22, screen title 28, cover 38, label 12 sp.
 

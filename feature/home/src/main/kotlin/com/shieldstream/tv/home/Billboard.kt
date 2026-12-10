@@ -394,36 +394,42 @@ private fun badgeIcon(badge: FeaturedBadge): Pair<ImageVector, Color> = when (ba
 }
 
 /**
- * Botones de categoría bajo la portada, en bucle. ▼ baja a las filas ([onDown]).
- * [requester] va en el botón que tenía el foco, para volver a él al subir desde las filas.
+ * Ruleta bajo la portada, en bucle: en el Inicio sus apartados ([sections]: Seguir viendo, En cines, Novedades…) y en
+ * Películas y Series los géneros ([categories]). No hay nada debajo: ▼ no hace nada.
+ * [requester] va en la ruleta, para volver a ella al salir de un apartado o de una categoría.
  */
 @Composable
 internal fun CategoryChips(
+    sections: List<HomeSection>,
+    onOpenSection: (HomeSection) -> Unit,
     categories: List<Category>,
     onOpen: (Category) -> Unit,
     requester: FocusRequester,
     upRequester: FocusRequester,
     onFocused: () -> Unit,
-    onDown: () -> Unit,
     modifier: Modifier = Modifier,
-    onPlaySomething: (() -> Unit)? = null,
 ) {
-    val playLabel = if (onPlaySomething != null) localizedStringResource(StringsR.string.home_play_something) else ""
+    val sectionLabels = sections.map { localizedStringResource(it.label) }
     val entries = buildList {
-        if (onPlaySomething != null) {
-            add(HomeChip("play_something", playLabel, AppIcons.Play, onPlaySomething))
+        sections.forEachIndexed { index, section ->
+            add(HomeChip("section_${section.name}", sectionLabels[index], null) { onOpenSection(section) })
         }
         categories.forEach { category ->
             add(HomeChip("category_${category.name}", category.localizedTitle(), null) { onOpen(category) })
         }
     }
     if (entries.isEmpty()) return
-    // Si cambian las categorías (Ajustes → Categorías del Inicio), la fila empieza de cero con la lista nueva.
-    // Al bajar por primera vez, el cursor cae en «Estrenos 2026» (lo pidió el dueño); donde no está (Series, o si se ha
-    // quitado en Ajustes), en la primera. Después se recuerda la última que elegiste.
-    val start = entries.indexOfFirst { it.key == "category_${Category.NEW_RELEASES.name}" }.coerceAtLeast(0)
+    // Si cambia la lista (Ajustes → Categorías, o aparece «Seguir viendo»), la ruleta empieza de cero con la nueva.
+    // Al bajar por primera vez, el cursor cae en «Seguir viendo» si tienes algo a medias; si no, en «Novedades
+    // películas» (Inicio) o «Estrenos 2026» (Películas); si no está, en la primera. Después se recuerda la última.
+    val preferred = listOf(
+        "section_${HomeSection.CONTINUE.name}",
+        "section_${HomeSection.NEW_MOVIES.name}",
+        "category_${Category.NEW_RELEASES.name}",
+    )
+    val start = preferred.firstNotNullOfOrNull { key -> entries.indexOfFirst { it.key == key }.takeIf { it >= 0 } } ?: 0
     key(entries.map { it.key }) {
-        CategoryChipsRow(entries, start, requester, upRequester, onFocused, onDown, modifier)
+        CategoryChipsRow(entries, start, requester, upRequester, onFocused, modifier)
     }
 }
 
@@ -446,7 +452,6 @@ private fun CategoryChipsRow(
     requester: FocusRequester,
     upRequester: FocusRequester,
     onFocused: () -> Unit,
-    onDown: () -> Unit,
     modifier: Modifier,
 ) {
     val n = chips.size
@@ -507,7 +512,8 @@ private fun CategoryChipsRow(
                 when (event.key) {
                     Key.DirectionLeft -> { virtual -= 1; selected = Math.floorMod(virtual, n); true }
                     Key.DirectionRight -> { virtual += 1; selected = Math.floorMod(virtual, n); true }
-                    Key.DirectionDown -> { onDown(); true }
+                    // Debajo no hay nada: el cursor se queda en la ruleta.
+                    Key.DirectionDown -> true
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { chips[Math.floorMod(virtual, n)].onClick(); true }
                     else -> false
                 }

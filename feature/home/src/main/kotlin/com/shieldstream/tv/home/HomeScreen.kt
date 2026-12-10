@@ -141,7 +141,6 @@ fun HomeScreen(
     onContinueClick: (CatalogItem, ContinueInfo) -> Unit,
     onNewEpisodeClick: (CatalogItem, Episode) -> Unit,
     onUpNextClick: (CatalogItem, Episode) -> Unit,
-    onPlaySomething: (CatalogItem, EpisodeTarget?) -> Unit,
     onOpenCategory: (Category) -> Unit,
     onContentReady: () -> Unit = {},
     topBar: @Composable (Modifier) -> Unit,
@@ -179,9 +178,14 @@ fun HomeScreen(
             HomeContent(
             rows = s.rows,
             featured = s.featured,
+            // El Inicio lleva sus apartados (Seguir viendo, En cines, Novedades…); los géneros, en Películas y Series.
+            sections = remember(filter, s.rows) {
+                if (filter == HomeFilter.ALL) HomeSection.available(s.rows) else emptyList()
+            },
             categories = remember(filter, hidden) {
                 when {
                     viewModel.kidsProfile -> Category.forFilter(filter).filter { it in Category.KIDS_SAFE }
+                    filter == HomeFilter.ALL -> emptyList()
                     else -> Category.forFilter(filter).filter { it.name !in hidden }.ifEmpty { Category.forFilter(filter) }
                 }
             },
@@ -200,10 +204,6 @@ fun HomeScreen(
             onUpNextClick = { item, episode ->
                 viewModel.cancelBackgroundPrefetch()
                 onUpNextClick(item, episode)
-            },
-            onPlaySomething = { item, target ->
-                viewModel.cancelBackgroundPrefetch()
-                onPlaySomething(item, target)
             },
             onOpenCategory = onOpenCategory,
             onRemoveContinue = viewModel::removeFromContinue,
@@ -229,12 +229,12 @@ private data class PendingFocus(val rowId: String, val itemKey: String?, val fal
 private fun HomeContent(
     rows: List<CatalogRow>,
     featured: List<FeaturedItem>,
+    sections: List<HomeSection>,
     categories: List<Category>,
     onItemClick: (CatalogItem) -> Unit,
     onContinueClick: (CatalogItem, ContinueInfo) -> Unit,
     onNewEpisodeClick: (CatalogItem, Episode) -> Unit,
     onUpNextClick: (CatalogItem, Episode) -> Unit,
-    onPlaySomething: (CatalogItem, EpisodeTarget?) -> Unit,
     onOpenCategory: (Category) -> Unit,
     onRemoveContinue: (CatalogItem) -> Unit,
     onRemoveMyList: (CatalogItem) -> Unit,
@@ -246,8 +246,11 @@ private fun HomeContent(
     preferTopBarFocus: Boolean,
     onTopBarFocusConsumed: () -> Unit,
 ) {
-    // Como en Bambi: el Inicio arranca en la portada (destacados + categorías); ▼ baja a las filas.
-    var inRows by rememberSaveable { mutableStateOf(false) }
+    // Una sola planta: la portada y la ruleta. Un apartado de la ruleta (Seguir viendo, En cines…) abre aquí mismo
+    // sus filas, como una categoría; Atrás vuelve a la ruleta. Ya no hay piso de abajo con todas las filas.
+    var openSection by rememberSaveable { mutableStateOf<String?>(null) }
+    val section = openSection?.let { name -> sections.firstOrNull { it.name == name } }
+    val sectionRows = remember(section, rows) { section?.rows(rows).orEmpty() }
     var topFocus by rememberSaveable { mutableStateOf(TopFocus.HERO) }
     val saveable = rememberSaveableStateHolder()
     // Swapping the rows view and the billboard disposes the focused item, and the new view only
@@ -270,9 +273,9 @@ private fun HomeContent(
             .focusProperties { canFocus = parkingFocus }
             .focusTarget(),
     ) {
-        if (inRows && rows.isNotEmpty()) saveable.SaveableStateProvider("rows") {
+        if (section != null && sectionRows.isNotEmpty()) saveable.SaveableStateProvider("section_${section.name}") {
             RowsBrowser(
-                rows = rows,
+                rows = sectionRows,
                 onItemClick = onItemClick,
                 onContinueClick = onContinueClick,
                 onNewEpisodeClick = onNewEpisodeClick,
@@ -283,45 +286,26 @@ private fun HomeContent(
                 onRemoveUpNext = onRemoveUpNext,
                 onExitTop = {
                     topFocus = TopFocus.CHIPS
-                    switchView { inRows = false }
+                    switchView { openSection = null }
                 },
                 onBack = {
-                    topFocus = if (featured.isNotEmpty()) TopFocus.HERO else TopFocus.CHIPS
-                    switchView { inRows = false }
+                    topFocus = TopFocus.CHIPS
+                    switchView { openSection = null }
                 },
+                centeredFocus = section.centeredFocus,
             )
         } else saveable.SaveableStateProvider("billboard") {
+            // Si el apartado abierto se queda vacío (quitaste lo último de Seguir viendo), se vuelve a la ruleta.
+            if (openSection != null) LaunchedEffect(Unit) { openSection = null }
             Billboard(
                 featured = featured,
+                sections = sections,
                 categories = categories,
                 initialFocus = topFocus,
                 onFocusChange = { topFocus = it },
                 onItemClick = onItemClick,
+                onOpenSection = { switchView { openSection = it.name } },
                 onOpenCategory = onOpenCategory,
-                onPlaySomething = {
-                    when (val pick = playSomethingPick(rows, featured)) {
-                        is PlaySomethingPick.UpNext -> onPlaySomething(
-                            pick.item,
-                            EpisodeTarget(pick.episode.season, pick.episode.number),
-                        )
-                        is PlaySomethingPick.NewEpisode -> onPlaySomething(
-                            pick.item,
-                            EpisodeTarget(pick.episode.season, pick.episode.number),
-                        )
-                        is PlaySomethingPick.Continue -> onPlaySomething(
-                            pick.item,
-                            pick.info.let { info ->
-                                val season = info.season
-                                val episode = info.episode
-                                if (season != null && episode != null) EpisodeTarget(season, episode) else null
-                            },
-                        )
-                        is PlaySomethingPick.Title -> onPlaySomething(pick.item, null)
-                        null -> Unit
-                    }
-                },
-                onEnterRows = { if (rows.isNotEmpty()) switchView { inRows = true } },
-                peekRow = rows.firstOrNull(),
                 topBar = topBar,
                 topBarRequester = topBarRequester,
                 focusTopBar = focusTopBar,
@@ -332,62 +316,16 @@ private fun HomeContent(
     }
 }
 
-/** Resultado de «Reproduce algo»: primero lo que toca seguir, después lo que has guardado. */
-internal sealed interface PlaySomethingPick {
-    data class UpNext(val item: CatalogItem, val episode: Episode) : PlaySomethingPick
-    data class NewEpisode(val item: CatalogItem, val episode: Episode) : PlaySomethingPick
-    data class Continue(val item: CatalogItem, val info: ContinueInfo) : PlaySomethingPick
-    data class Title(val item: CatalogItem) : PlaySomethingPick
-}
-
-/**
- * «Reproduce algo»: elige al azar el siguiente episodio de una serie que sigues (`A continuación`), un
- * estreno reciente, algo de `Seguir viendo`, de `Mi lista` o, como último recurso, del propio Inicio.
- */
-internal fun playSomethingPick(
-    rows: List<CatalogRow>,
-    featured: List<FeaturedItem>,
-    random: kotlin.random.Random = kotlin.random.Random,
-): PlaySomethingPick? {
-    rows.firstOrNull { it.style == RowStyle.UP_NEXT }?.let { row ->
-        row.items
-            .mapNotNull { item -> row.upNext[item.key]?.let { item to it.episode } }
-            .randomOrNull(random)
-            ?.let { return PlaySomethingPick.UpNext(it.first, it.second) }
-    }
-    rows.firstOrNull { it.style == RowStyle.NEW_EPISODES }?.let { row ->
-        row.items
-            .mapNotNull { item -> row.newEpisodes[item.key]?.let { item to it } }
-            .randomOrNull(random)
-            ?.let { return PlaySomethingPick.NewEpisode(it.first, it.second) }
-    }
-    rows.firstOrNull { it.style == RowStyle.CONTINUE }?.let { row ->
-        row.items
-            .mapNotNull { item -> row.progress[item.key]?.let { item to it } }
-            .randomOrNull(random)
-            ?.let { return PlaySomethingPick.Continue(it.first, it.second) }
-    }
-    val pool = (
-        rows.filter { it.style == RowStyle.MY_LIST }.flatMap { it.items } +
-            rows.filter { it.style == RowStyle.POSTER || it.style == RowStyle.TOP10 }.flatMap { it.items } +
-            featured.map { it.item }
-        )
-        .filter { it.posterUrl != null }
-        .distinctBy { it.key }
-    return pool.randomOrNull(random)?.let { PlaySomethingPick.Title(it) }
-}
-
 @Composable
 private fun Billboard(
     featured: List<FeaturedItem>,
+    sections: List<HomeSection>,
     categories: List<Category>,
     initialFocus: TopFocus,
     onFocusChange: (TopFocus) -> Unit,
     onItemClick: (CatalogItem) -> Unit,
+    onOpenSection: (HomeSection) -> Unit,
     onOpenCategory: (Category) -> Unit,
-    onPlaySomething: () -> Unit,
-    onEnterRows: () -> Unit,
-    peekRow: CatalogRow?,
     topBar: @Composable (Modifier) -> Unit,
     topBarRequester: FocusRequester,
     focusTopBar: () -> Unit,
@@ -434,70 +372,18 @@ private fun Billboard(
             Spacer(Modifier.weight(1f))
         }
         CategoryChips(
+            sections = sections,
+            onOpenSection = onOpenSection,
             categories = categories,
             onOpen = onOpenCategory,
-            onPlaySomething = onPlaySomething,
             requester = chipsRequester,
             upRequester = if (featured.isNotEmpty()) heroRequester else topBarRequester,
             onFocused = { onFocusChange(TopFocus.CHIPS) },
-            onDown = onEnterRows,
             modifier = Modifier.padding(bottom = 6.dp),
         )
-        peekRow?.let { RowsPeek(it) }
     }
 }
 
-/**
- * Asoma por debajo de las categorías la primera fila del piso de abajo («Seguir viendo» si hay algo a medias): su
- * título y la parte de arriba de las carátulas. Antes no se veía nada y no se sabía que al bajar había más filas.
- * No coge el foco: ▼ desde las categorías ya baja a las filas.
- */
-@Composable
-private fun RowsPeek(row: CatalogRow) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .height(PeekHeight)
-            .clipToBoundsOnCanvas(),
-    ) {
-        Text(
-            text = row.title + "  ▾",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            maxLines = 1,
-            modifier = Modifier.padding(start = ContentStart, top = 2.dp, bottom = 10.dp),
-        )
-        // Las carátulas miden lo de siempre aunque solo se vea la parte de arriba: sin «unbounded» se encogían al hueco
-        // y, como en algunas teles se pierde el recorte de capa, la imagen recortada se salía y tapaba el título.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .padding(start = ContentStart)
-                .wrapContentHeight(Alignment.Top, unbounded = true),
-        ) {
-            row.items.take(PEEK_ITEMS).forEach { item ->
-                Box(
-                    Modifier
-                        .size(PosterWidth, PosterWidth * 1.5f)
-                        .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
-                        .clipToBoundsOnCanvas(),
-                ) {
-                    if (item.posterUrl != null) {
-                        AsyncImage(
-                            model = item.posterUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val PeekHeight = 118.dp
-private const val PEEK_ITEMS = 12
 
 @Composable
 internal fun RowsBrowser(

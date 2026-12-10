@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_home_categories">Home categories</string>
+    <string name="settings_home_categories">Movies and Shows categories</string>
     <string name="settings_ok_shows_or_hides_each_one_back">OK shows or hides each one. Back when you\'re done. At least one always stays.</string>
     <string name="settings_show_all">Show all</string>
     <string name="settings_done">Done</string>

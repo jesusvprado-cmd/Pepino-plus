@@ -52,7 +52,6 @@
     <string name="home_category_empty">No hay títulos en «%1$s» ahora mismo</string>
     <string name="home_category_load_error">Error cargando «%1$s»</string>
     <string name="home_continue_episode_remaining">T%1$s:E%2$s · %3$s</string>
-    <string name="home_play_something">Reproduce algo</string>
     <string name="home_ask_an_adult">Pídeselo a un adulto</string>
     <string name="home_ask_an_adult_hint">Estos títulos no son para perfiles infantiles. Si un adulto lo aprueba, aparecerá en tu Mi lista.</string>
     <string name="home_ask_an_adult_action">Pedir a un adulto</string>
@@ -61,4 +60,12 @@
     <string name="home_locked">Bloqueado</string>
     <string name="home_dismiss_new_episodes">Descartar episodios nuevos</string>
     <string name="home_remove_from_episodes">Quitar de Episodios</string>
+    <string name="home_section_continue">Seguir viendo</string>
+    <string name="home_section_new_episodes">Nuevos episodios</string>
+    <string name="home_section_for_you">Para ti</string>
+    <string name="home_section_in_theaters">En cines</string>
+    <string name="home_section_new_movies">Novedades películas</string>
+    <string name="home_section_new_shows">Novedades series</string>
+    <string name="home_section_top_movies">Películas top</string>
+    <string name="home_section_top_shows">Series top</string>
 </resources>

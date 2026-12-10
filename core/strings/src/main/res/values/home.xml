@@ -52,7 +52,6 @@
     <string name="home_category_empty">No titles in “%1$s” right now</string>
     <string name="home_category_load_error">Error loading “%1$s”</string>
     <string name="home_continue_episode_remaining">S%1$s:E%2$s · %3$s</string>
-    <string name="home_play_something">Play something</string>
     <string name="home_ask_an_adult">Ask an adult</string>
     <string name="home_ask_an_adult_hint">These titles are not for kids profiles. If an adult approves one, it will appear in your My List.</string>
     <string name="home_ask_an_adult_action">Ask an adult</string>
@@ -61,4 +60,12 @@
     <string name="home_locked">Locked</string>
     <string name="home_dismiss_new_episodes">Dismiss new episodes</string>
     <string name="home_remove_from_episodes">Remove from Episodes</string>
+    <string name="home_section_continue">Continue watching</string>
+    <string name="home_section_new_episodes">New episodes</string>
+    <string name="home_section_for_you">For you</string>
+    <string name="home_section_in_theaters">In theaters</string>
+    <string name="home_section_new_movies">New movies</string>
+    <string name="home_section_new_shows">New shows</string>
+    <string name="home_section_top_movies">Top movies</string>
+    <string name="home_section_top_shows">Top shows</string>
 </resources>

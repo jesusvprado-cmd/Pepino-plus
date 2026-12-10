@@ -285,12 +285,6 @@ fun AppNavHost(
                         navController.navigate("details")
                     }
                 },
-                onPlaySomething = { item, target ->
-                    if (entry.isVisible()) {
-                        holder.selectItem(item, target, playImmediately = true)
-                        navController.navigate("details")
-                    }
-                },
                 onOpenSettings = openSettings,
             )
             val wrongPin = localizedStringResource(StringsR.string.settings_wrong_pin)

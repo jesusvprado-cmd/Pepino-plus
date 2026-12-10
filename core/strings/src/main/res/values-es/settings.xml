@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_home_categories">Categorías del Inicio</string>
+    <string name="settings_home_categories">Categorías de Películas y Series</string>
     <string name="settings_ok_shows_or_hides_each_one_back">OK muestra u oculta cada una. Atrás para terminar. Siempre queda al menos una.</string>
     <string name="settings_show_all">Mostrar todas</string>
     <string name="settings_done">Listo</string>
