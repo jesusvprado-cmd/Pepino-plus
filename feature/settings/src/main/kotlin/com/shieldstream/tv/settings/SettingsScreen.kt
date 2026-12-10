@@ -147,6 +147,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenSetup: () -> Unit = {},
     onOpenPhoneConfig: () -> Unit = {},
+    onOpenSendConfig: () -> Unit = {},
+    onOpenReceiveConfig: () -> Unit = {},
     onOpenAddons: () -> Unit = {},
     onOpenRequests: () -> Unit = {},
     onOpenErrorLog: () -> Unit = {},
@@ -201,6 +203,8 @@ fun SettingsScreen(
                     onSubtitleAppearance = viewModel::setSubtitleAppearance,
                     onOpenSetup = onOpenSetup,
                     onOpenPhoneConfig = onOpenPhoneConfig,
+                    onOpenSendConfig = onOpenSendConfig,
+                    onOpenReceiveConfig = onOpenReceiveConfig,
                     onOpenRequests = onOpenRequests,
                     onOpenErrorLog = onOpenErrorLog,
                     showRequests = isAdmin,
@@ -248,6 +252,8 @@ private fun SettingsList(
     onSubtitleAppearance: (SubtitleAppearance) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenPhoneConfig: () -> Unit,
+    onOpenSendConfig: () -> Unit,
+    onOpenReceiveConfig: () -> Unit,
     onOpenRequests: () -> Unit,
     onOpenErrorLog: () -> Unit,
     showRequests: Boolean,
@@ -514,6 +520,20 @@ private fun SettingsList(
                 item { FamilyRequestsCard(count = pendingRequestCount, onClick = onOpenRequests) }
             }
             item { PhoneConfigCard(onClick = onOpenPhoneConfig) }
+            item {
+                OpenCard(
+                    title = localizedStringResource(StringsR.string.transfer_send_title),
+                    body = localizedStringResource(StringsR.string.transfer_send_body),
+                    onClick = onOpenSendConfig,
+                )
+            }
+            item {
+                OpenCard(
+                    title = localizedStringResource(StringsR.string.transfer_receive_title),
+                    body = localizedStringResource(StringsR.string.transfer_receive_body),
+                    onClick = onOpenReceiveConfig,
+                )
+            }
             item { ErrorLogCard(onClick = onOpenErrorLog) }
             item { FluencyMeterCard() }
             item { SetupGuideCard(onClick = onOpenSetup) }
@@ -898,6 +918,34 @@ private fun statusGoesBelow(status: ServiceStatus): Boolean = when (status) {
 
 /** Hasta este largo, un estado correcto cabe en una línea a la derecha de la fila. */
 private const val SHORT_STATUS_CHARS = 28
+
+/** Tarjeta de Sistema que abre otra pantalla: título, explicación y «OK para abrir» con el cursor. */
+@Composable
+private fun OpenCard(title: String, body: String, onClick: () -> Unit) {
+    FocusCard(onClick = onClick) { focused ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = cardTitleColor(),
+                )
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Muted,
+                    maxLines = summaryMaxLines(),
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                localizedStringResource(StringsR.string.settings_ok_to_open),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (focused) FocusStyle.Content else Color.Transparent,
+            )
+        }
+    }
+}
 
 @Composable
 private fun PhoneConfigCard(onClick: () -> Unit) {

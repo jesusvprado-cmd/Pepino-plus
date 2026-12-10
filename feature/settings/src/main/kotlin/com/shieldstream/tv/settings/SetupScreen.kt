@@ -108,6 +108,7 @@ fun SetupScreen(
     onFinish: () -> Unit,
     onExit: () -> Unit,
     onOpenPhone: (() -> Unit)? = null,
+    onCopyFromTv: (() -> Unit)? = null,
     viewModel: SetupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,6 +128,7 @@ fun SetupScreen(
                     onStart = viewModel::next,
                     onLater = onExit,
                     onOpenPhone = onOpenPhone,
+                    onCopyFromTv = onCopyFromTv,
                 )
                 SetupStep.PLAYBACK -> PlaybackPreferencesStep(
                     audio = s.audio,
@@ -255,7 +257,12 @@ private fun SetupHeader(step: SetupStep) {
 // ------------------------------------------------------------------ bienvenida
 
 @Composable
-private fun ColumnScope.WelcomeStep(onStart: () -> Unit, onLater: () -> Unit, onOpenPhone: (() -> Unit)?) {
+private fun ColumnScope.WelcomeStep(
+    onStart: () -> Unit,
+    onLater: () -> Unit,
+    onOpenPhone: (() -> Unit)?,
+    onCopyFromTv: (() -> Unit)? = null,
+) {
     val startRequester = remember { FocusRequester() }
     val phoneRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -293,6 +300,9 @@ private fun ColumnScope.WelcomeStep(onStart: () -> Unit, onLater: () -> Unit, on
                     onClick = onOpenPhone,
                     modifier = Modifier.focusRequester(phoneRequester),
                 )
+            }
+            if (onCopyFromTv != null) {
+                TvButton(text = localizedStringResource(SR.setup_copy_from_tv), onClick = onCopyFromTv)
             }
             TvButton(text = localizedStringResource(SR.setup_start), onClick = onStart, modifier = Modifier.focusRequester(startRequester))
             TvButton(text = localizedStringResource(SR.setup_later), onClick = onLater)

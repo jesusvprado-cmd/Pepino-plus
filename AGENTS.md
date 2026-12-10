@@ -145,6 +145,14 @@ Recent releases use a 30-day window; upcoming releases use the next 30 days. Dis
 
 Notifications are opt-in, followed-shows-only, and run through periodic WorkManager checks (12 hours with network). The first run establishes a baseline to avoid notifying for old releases. Preserve watched/dismissed filtering and Trakt synchronization. `@HiltWorker` requires the AndroidX Hilt compiler, worker factory, and `Configuration.Provider` wiring in `App.kt`.
 
+### Copying settings between TVs
+
+Settings → Sistema has «Copiar a otra tele» (send) and «Copiar de otra tele» (receive); Welcome also offers «Copiar de
+otra tele». `settings/transfer/ConfigTransfer` serves `ConfigBackupRepository.export()` on the home network only
+(NanoHTTPD on port 47321 or a random one, announced by mDNS as `_pepinoplus._tcp`) for 10 minutes behind a 6-digit
+code; 5 wrong codes lock it. The receiving TV finds it (or takes a typed address), restores and restarts. Nothing goes
+through the internet or GitHub.
+
 ### Persistence and credentials
 
 The repository is public. The release signing key comes from the `SIGNING_KEY_B64` Actions secret (base64 of the

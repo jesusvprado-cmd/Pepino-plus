@@ -162,6 +162,7 @@ fun AppNavHost(
                 onFinish = toProfiles,
                 onExit = toProfiles,
                 onOpenPhone = { navController.navigate("phone_setup") },
+                onCopyFromTv = { navController.navigate("config_receive") },
             )
         }
         composable("profile_loading") {
@@ -203,6 +204,7 @@ fun AppNavHost(
                 onFinish = { navController.popBackStack() },
                 onExit = { navController.popBackStack() },
                 onOpenPhone = { navController.navigate("phone_setup_again") },
+                onCopyFromTv = { navController.navigate("config_receive") },
             )
         }
         composable("main") { entry ->
@@ -387,6 +389,8 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 onOpenSetup = { navController.navigate("setup_again") },
                 onOpenPhoneConfig = { navController.navigate("phone_config") },
+                onOpenSendConfig = { navController.navigate("config_send") },
+                onOpenReceiveConfig = { navController.navigate("config_receive") },
                 onOpenAddons = { navController.navigate("addons") },
                 onOpenRequests = { navController.navigate("requests") },
                 onOpenErrorLog = { navController.navigate("error_log") },
@@ -400,6 +404,12 @@ fun AppNavHost(
         }
         composable("requests") { entry ->
             RequestsScreen(onBack = { if (entry.isVisible()) navController.popBackStack() })
+        }
+        composable("config_send") { entry ->
+            com.shieldstream.tv.settings.transfer.SendConfigScreen(onDone = { if (entry.isVisible()) navController.popBackStack() })
+        }
+        composable("config_receive") { entry ->
+            com.shieldstream.tv.settings.transfer.ReceiveConfigScreen(onDone = { if (entry.isVisible()) navController.popBackStack() })
         }
         composable("phone_config") { entry ->
             PhoneConfigScreen(onDone = { if (entry.isVisible()) navController.popBackStack() })
