@@ -181,8 +181,8 @@ class CatalogRepositoryImpl @Inject constructor(
         if (kids) cachedFeatured("featured_kids_${filter.name}") { extras.kidsFeatured(filter) }
         else cachedFeatured("featured_${filter.name}") { extras.featured(filter) }
 
-    override suspend fun getCategoryRows(category: Category, filter: HomeFilter): List<CatalogRow> =
-        if (kids && category !in Category.KIDS_SAFE) emptyList() else extras.categoryRows(category, filter)
+    override suspend fun getCategoryRows(category: Category, filter: HomeFilter, maxItems: Int): List<CatalogRow> =
+        if (kids && category !in Category.KIDS_SAFE) emptyList() else extras.categoryRows(category, filter, maxItems)
 
     private val key: String get() = store.tmdbKey.orEmpty()
 
@@ -338,7 +338,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 logoUrl = pickLogo(d.images),
                 originalTitle = englishTitle(d.translations) ?: d.original_name,
                 runtimeMinutes = d.episode_run_time.firstOrNull(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
                 tagline = d.tagline?.takeIf { it.isNotBlank() },
                 seasons = d.seasons
                     .filter { it.season_number > 0 && it.episode_count > 0 }
@@ -361,7 +361,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 logoUrl = pickLogo(d.images),
                 originalTitle = englishTitle(d.translations) ?: d.original_title,
                 runtimeMinutes = d.runtime?.takeIf { it > 0 },
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
                 tagline = d.tagline?.takeIf { it.isNotBlank() },
                 cast = d.credits?.cast.orEmpty().toPeople(),
                 directors = d.credits?.crew.orEmpty().filter { it.job == "Director" }.distinctBy { it.id }
@@ -451,7 +451,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 backdropUrl = d.backdrop_path?.let { backdrop(it) },
                 year = d.first_air_date?.take(4)?.toIntOrNull(),
                 rating = d.vote_average.toFloat(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             )
         } else {
             val d = tmdb.movieDetails(tmdbId, key, append = "")
@@ -465,7 +465,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 backdropUrl = d.backdrop_path?.let { backdrop(it) },
                 year = d.release_date?.take(4)?.toIntOrNull(),
                 rating = d.vote_average.toFloat(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             )
         }
         itemCache[cacheKey] = item
@@ -491,7 +491,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 backdropUrl = d.backdrop_path?.let { backdrop(it) },
                 year = d.first_air_date?.take(4)?.toIntOrNull(),
                 rating = d.vote_average.toFloat(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             )
             ShowAiring(
                 item = item,

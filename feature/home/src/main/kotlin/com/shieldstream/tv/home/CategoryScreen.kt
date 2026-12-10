@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -64,21 +65,24 @@ fun CategoryScreen(
 class CategoryViewModel @Inject constructor(
     private val catalogRepository: CatalogRepository,
     private val texts: Texts,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = combine(_uiState, settings.homeRowItemLimit) { state, maxItems ->
         if (state !is HomeUiState.Content) return@combine state
         state.copy(rows = state.rows.map { it.withItemLimit(maxItems) })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState.Loading)
-    private var loaded: Pair<Category, HomeFilter>? = null
+    private var loaded: Triple<Category, HomeFilter, Int>? = null
 
     fun load(category: Category, filter: HomeFilter, force: Boolean = false) {
-        if (!force && loaded == (category to filter) && _uiState.value is HomeUiState.Content) return
-        loaded = category to filter
         viewModelScope.launch {
+            // Antes las filas se pedían siempre con una página de TMDB (20 títulos) y el ajuste solo podía recortar.
+            val maxItems = settings.homeRowItemLimit.first()
+            val key = Triple(category, filter, maxItems)
+            if (!force && loaded == key && _uiState.value is HomeUiState.Content) return@launch
+            loaded = key
             _uiState.value = HomeUiState.Loading
-            runCatching { catalogRepository.getCategoryRows(category, filter) }
+            runCatching { catalogRepository.getCategoryRows(category, filter, maxItems) }
                 .onSuccess { rows ->
                     _uiState.value = if (rows.isEmpty()) {
                         HomeUiState.Error(texts.get(StringsR.string.home_category_empty, texts.categoryTitle(category)))

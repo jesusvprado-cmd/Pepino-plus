@@ -52,6 +52,14 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Rows header (`RowsBrowser`, Inicio and categories): 200 dp, title first («★»-line and up to 3 synopsis lines, 2 when
   the title takes two), so the focused row fits whole and the next one peeks in below. In a category its name goes
   with each row title («Españolas · Lo más popular»), not above the film title.
+- Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
+  `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
+  short (non-looping) row never sends the cursor to another row.
+- «Elementos por fila» (Settings) applies to Inicio, Películas, Series and every category row: categories ask TMDB
+  for the pages they need (`HomeExtrasSource.categoryRows(maxItems)`), splitting pages among rows that share a query
+  so titles do not repeat.
+- Genre names always come from the app's own table by TMDB id (`Texts.tmdbGenre`), because TMDB leaves some TV genres
+  in English («Sci-Fi & Fantasy»).
 - Media badges (4K, DV, Atmos…) never break into two lines; in the Details header they move together to the next
   line when they do not fit.
 - Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,

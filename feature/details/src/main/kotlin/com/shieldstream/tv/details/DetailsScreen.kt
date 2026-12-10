@@ -1,5 +1,6 @@
 package com.shieldstream.tv.details
 
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.shieldstream.tv.ui.theme.FocusStyle
@@ -1489,6 +1490,11 @@ private fun SeasonsAndEpisodes(
                                 val shown = selectedIndex >= 0 &&
                                     listState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
                                 if (shown) selectedRequester else FocusRequester.Default
+                            }
+                            // ◀ en el primer episodio y ▶ en el último no saltan a otra parte de la ficha.
+                            exit = { direction ->
+                                if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel
+                                else FocusRequester.Default
                             }
                         }
                         .focusGroup(),

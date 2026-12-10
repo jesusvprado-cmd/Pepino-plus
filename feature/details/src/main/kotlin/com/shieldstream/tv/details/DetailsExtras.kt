@@ -1,5 +1,6 @@
 package com.shieldstream.tv.details
 
+import com.shieldstream.tv.ui.component.keepHorizontalFocus
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.AppColors
 
@@ -75,6 +76,7 @@ internal fun PeopleRow(
         LazyRow(
             contentPadding = PaddingValues(horizontal = 56.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.keepHorizontalFocus(),
         ) {
             items(people, key = { it.id }) { person ->
                 PersonCard(
@@ -184,7 +186,7 @@ internal fun PosterStrip(
 ) {
     ProvidePivotScroll(leading = 56.dp) {
         LazyRow(
-            modifier = modifier,
+            modifier = modifier.keepHorizontalFocus(),
             contentPadding = PaddingValues(horizontal = 56.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {

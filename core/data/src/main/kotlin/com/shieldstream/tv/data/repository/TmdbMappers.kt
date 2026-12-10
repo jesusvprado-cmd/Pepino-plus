@@ -7,6 +7,8 @@ import com.shieldstream.tv.network.dto.TmdbImagesDto
 import com.shieldstream.tv.network.dto.TmdbMovieDto
 import com.shieldstream.tv.network.dto.TmdbSearchResultDto
 import com.shieldstream.tv.network.dto.TmdbTvDto
+import com.shieldstream.tv.strings.Texts
+import com.shieldstream.tv.strings.tmdbGenreResource
 
 internal object TmdbImages {
     private const val ROOT = "https://image.tmdb.org/t/p"
@@ -33,6 +35,13 @@ internal object TmdbImages {
         return best?.let { "$ROOT/w500${it.file_path}" }
     }
 }
+
+/**
+ * Nombre del género en el idioma de la app. TMDB deja en inglés algunos géneros de series aunque se pida en
+ * castellano («Sci-Fi & Fantasy», «Action & Adventure»): se usa la tabla propia por número y, si no lo conoce, el
+ * nombre que mande TMDB.
+ */
+internal fun Texts.tmdbGenre(id: Int, name: String): String = tmdbGenreResource(id)?.let { get(it) } ?: name
 
 internal fun TmdbMovieDto.toCatalogItem() = CatalogItem(
     id = id.toString(),

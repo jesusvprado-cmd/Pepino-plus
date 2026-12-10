@@ -20,7 +20,12 @@ interface CatalogRepository {
     /** A partir de ahora, lo guardado con más de 30 minutos se vuelve a pedir a la red en vez de enseñarse. */
     fun invalidateHome()
 
-    suspend fun getCategoryRows(category: Category, filter: HomeFilter): List<CatalogRow>
+    /** Filas de una categoría con hasta [maxItems] títulos cada una (Ajustes → Elementos por fila). */
+    suspend fun getCategoryRows(
+        category: Category,
+        filter: HomeFilter,
+        maxItems: Int = SettingsRepository.DEFAULT_HOME_ROW_ITEM_LIMIT,
+    ): List<CatalogRow>
 
     suspend fun trending(): List<CatalogItem>
 

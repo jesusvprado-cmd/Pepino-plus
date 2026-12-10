@@ -1,5 +1,6 @@
 package com.shieldstream.tv.home
 
+import com.shieldstream.tv.ui.component.keepHorizontalFocus
 import com.shieldstream.tv.ui.theme.AppColors
 
 import com.shieldstream.tv.strings.R as StringsR
@@ -77,6 +78,7 @@ fun EpisodeCenterScreen(
                                 LazyRow(
                                     contentPadding = PaddingValues(start = EdgeStart, end = EdgeEnd, top = 14.dp, bottom = 14.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.keepHorizontalFocus(),
                                 ) {
                                     items(s.available, key = { it.item.key }) { status ->
                                         val episode = status.availableEpisodes.first()
@@ -102,6 +104,7 @@ fun EpisodeCenterScreen(
                                 LazyRow(
                                     contentPadding = PaddingValues(start = EdgeStart, end = EdgeEnd, top = 14.dp, bottom = 14.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.keepHorizontalFocus(),
                                 ) {
                                     items(s.upcoming, key = { it.item.key }) { status ->
                                         val episode = status.upcomingEpisode!!

@@ -18,6 +18,7 @@ import com.shieldstream.tv.network.dto.TmdbImagesDto
 import com.shieldstream.tv.network.dto.TmdbReleaseDatesDto
 import com.shieldstream.tv.network.dto.TmdbSearchResultDto
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.shieldstream.tv.domain.mapConcurrent
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -166,11 +167,11 @@ class HomeExtrasSource @Inject constructor(
                 backdropUrl = d.backdrop_path?.let(TmdbImages::backdrop) ?: return null,
                 year = d.release_date?.take(4)?.toIntOrNull(),
                 rating = d.vote_average.toFloat(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             ),
             badge = pick.badge,
             logoUrl = pickLogo(d.images),
-            genre = d.genres.firstOrNull()?.name,
+            genre = d.genres.firstOrNull()?.let { texts.tmdbGenre(it.id, it.name) },
             durationText = d.runtime?.takeIf { it > 0 }?.let { formatRuntime(it) },
             certification = movieCertification(d.release_dates),
         )
@@ -190,11 +191,11 @@ class HomeExtrasSource @Inject constructor(
                 backdropUrl = d.backdrop_path?.let(TmdbImages::backdrop) ?: return null,
                 year = d.first_air_date?.take(4)?.toIntOrNull(),
                 rating = d.vote_average.toFloat(),
-                genres = d.genres.map { it.name },
+                genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             ),
             badge = pick.badge,
             logoUrl = pickLogo(d.images),
-            genre = d.genres.firstOrNull()?.name,
+            genre = d.genres.firstOrNull()?.let { texts.tmdbGenre(it.id, it.name) },
             durationText = seasons.takeIf { it > 0 }?.let { if (it == 1) texts.get(StringsR.string.data_1_season) else texts.get(StringsR.string.data_season_count, it) },
             certification = tvCertification(d.content_ratings),
         )
@@ -270,58 +271,70 @@ class HomeExtrasSource @Inject constructor(
         Category.MUSIC -> Spec(Query("10402"), null)
     }
 
-    suspend fun categoryRows(category: Category, filter: HomeFilter): List<CatalogRow> = coroutineScope {
+    /**
+     * Filas de una categoría con hasta [maxItems] títulos cada una (Ajustes → Elementos por fila). TMDB da 20 por
+     * página: cada fila pide las que hagan falta. Las filas que comparten la misma consulta se reparten las páginas
+     * (paso [Pages]): «Lo más popular» lleva la 1, 4, 7…, «Películas» la 2, 5, 8… y así no se repiten títulos.
+     */
+    suspend fun categoryRows(category: Category, filter: HomeFilter, maxItems: Int = PAGE_SIZE): List<CatalogRow> = coroutineScope {
+        val n = Pages(
+            single = ((maxItems + PAGE_SIZE - 1) / PAGE_SIZE).coerceIn(1, MAX_CATEGORY_PAGES),
+            half = ((maxItems + 2 * PAGE_SIZE - 1) / (2 * PAGE_SIZE)).coerceIn(1, MAX_CATEGORY_PAGES),
+        )
         val loaders: List<Pair<String, suspend () -> List<CatalogItem>>> = when (category) {
-            Category.MOODS -> moodRows(filter)
-            Category.ACCLAIMED -> acclaimedRows(filter)
-            Category.CLASSICS -> classicRows(filter)
-            Category.NEW_RELEASES -> newReleaseRows(filter)
-            else -> standardRows(category, filter)
+            Category.MOODS -> moodRows(filter, n)
+            Category.ACCLAIMED -> acclaimedRows(filter, n)
+            Category.CLASSICS -> classicRows(filter, n)
+            Category.NEW_RELEASES -> newReleaseRows(filter, n)
+            else -> standardRows(category, filter, n)
         }
         loaders.mapIndexed { index, (title, load) ->
             async {
                 runCatching {
-                    val items = load().filter { it.posterUrl != null }.distinctBy { it.key }
+                    val items = load().filter { it.posterUrl != null }.distinctBy { it.key }.take(maxItems)
                     CatalogRow(id = "cat_${category.name}_$index", title = title, items = items)
                 }.getOrNull()
             }
         }.awaitAll().filterNotNull().filter { it.items.isNotEmpty() }
     }
 
-    private fun acclaimedRows(filter: HomeFilter): List<Pair<String, suspend () -> List<CatalogItem>>> = when (filter) {
+    /** Páginas por fila: [single] si la fila es solo de películas o de series, [half] por lado si las mezcla. */
+    private class Pages(val single: Int, val half: Int)
+
+    private fun acclaimedRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> = when (filter) {
         HomeFilter.ALL -> listOf(
             texts.get(StringsR.string.data_top_rated) to suspend {
-                mix(movies(Query(), acclaimed(500)), series(Query(), acclaimed(150)))
+                mix(movies(Query(), acclaimed(500), 1, 3, n.half), series(Query(), acclaimed(150), 1, 3, n.half))
             },
-            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), page = 2) },
-            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), page = 2) },
+            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 2, 3, n.single) },
+            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 2, 3, n.single) },
             texts.get(StringsR.string.data_more_gems_to_discover) to suspend {
-                mix(movies(Query(), acclaimed(500), page = 3), series(Query(), acclaimed(150), page = 3))
+                mix(movies(Query(), acclaimed(500), 3, 3, n.half), series(Query(), acclaimed(150), 3, 3, n.half))
             },
         )
         HomeFilter.MOVIES -> listOf(
-            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500)) },
-            texts.get(StringsR.string.data_more_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), page = 2) },
-            texts.get(StringsR.string.data_gems_to_discover) to suspend { movies(Query(), acclaimed(500), page = 3) },
+            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 1, 3, n.single) },
+            texts.get(StringsR.string.data_more_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 2, 3, n.single) },
+            texts.get(StringsR.string.data_gems_to_discover) to suspend { movies(Query(), acclaimed(500), 3, 3, n.single) },
         )
         HomeFilter.TV -> listOf(
-            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150)) },
-            texts.get(StringsR.string.data_more_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), page = 2) },
-            texts.get(StringsR.string.data_gems_to_discover) to suspend { series(Query(), acclaimed(150), page = 3) },
+            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 1, 3, n.single) },
+            texts.get(StringsR.string.data_more_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 2, 3, n.single) },
+            texts.get(StringsR.string.data_gems_to_discover) to suspend { series(Query(), acclaimed(150), 3, 3, n.single) },
         )
     }
 
-    private fun classicRows(filter: HomeFilter): List<Pair<String, suspend () -> List<CatalogItem>>> {
+    private fun classicRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
         return listOf(
-            texts.get(StringsR.string.data_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES) },
-            texts.get(StringsR.string.data_more_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES, page = 2) },
-            texts.get(StringsR.string.data_classics_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, page = 3) },
+            texts.get(StringsR.string.data_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES, 1, 3, n.single) },
+            texts.get(StringsR.string.data_more_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES, 2, 3, n.single) },
+            texts.get(StringsR.string.data_classics_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 3, 3, n.single) },
         )
     }
 
     /** Estrenos del año en curso: lo más visto, lo mejor valorado y lo último en salir (solo ya estrenadas). */
-    private fun newReleaseRows(filter: HomeFilter): List<Pair<String, suspend () -> List<CatalogItem>>> {
+    private fun newReleaseRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
         val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()
         val today = isoDate(Date())
@@ -329,50 +342,50 @@ class HomeExtrasSource @Inject constructor(
         val en = com.shieldstream.tv.model.Lang.isEnglish
         return listOf(
             (if (en) "Most watched $year releases" else "Estrenos de $year más vistos") to suspend {
-                movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"))
+                movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"), 1, 2, n.single)
             },
             (if (en) "Best rated of $year" else "Mejor valoradas de $year") to suspend {
-                movies(Query(), base + mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "100"))
+                movies(Query(), base + mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "100"), 1, 1, n.single)
             },
             (if (en) "Just released" else "Recién estrenadas") to suspend {
-                movies(Query(), base + mapOf("sort_by" to "primary_release_date.desc", "vote_count.gte" to "10"))
+                movies(Query(), base + mapOf("sort_by" to "primary_release_date.desc", "vote_count.gte" to "10"), 1, 1, n.single)
             },
             (if (en) "More $year releases" else "Más estrenos de $year") to suspend {
-                movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"), page = 2)
+                movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"), 2, 2, n.single)
             },
         )
     }
 
-    private fun standardRows(category: Category, filter: HomeFilter): List<Pair<String, suspend () -> List<CatalogItem>>> {
+    private fun standardRows(category: Category, filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         val s = spec(category)
         val movie = s.movie.takeIf { filter != HomeFilter.TV }
         val tv = s.tv.takeIf { filter != HomeFilter.MOVIES }
         val rows = ArrayList<Pair<String, suspend () -> List<CatalogItem>>>()
         val today = isoDate(Date())
         if (movie != null && tv != null) {
-            rows += texts.get(StringsR.string.data_most_popular) to suspend { mix(movies(movie, POPULAR), series(tv, POPULAR)) }
-            rows += texts.get(StringsR.string.data_movies) to suspend { movies(movie, POPULAR, page = 2) }
-            rows += texts.get(StringsR.string.data_tv_shows) to suspend { series(tv, POPULAR, page = 2) }
-            rows += texts.get(StringsR.string.data_top_rated) to suspend { mix(movies(movie, topRated(500)), series(tv, topRated(150))) }
-            rows += texts.get(StringsR.string.data_new_releases) to suspend { mix(movies(movie, newest(today, movie = true)), series(tv, newest(today, movie = false))) }
-            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { mix(movies(movie, POPULAR, page = 3), series(tv, POPULAR, page = 3)) }
+            rows += texts.get(StringsR.string.data_most_popular) to suspend { mix(movies(movie, POPULAR, 1, 3, n.half), series(tv, POPULAR, 1, 3, n.half)) }
+            rows += texts.get(StringsR.string.data_movies) to suspend { movies(movie, POPULAR, 2, 3, n.single) }
+            rows += texts.get(StringsR.string.data_tv_shows) to suspend { series(tv, POPULAR, 2, 3, n.single) }
+            rows += texts.get(StringsR.string.data_top_rated) to suspend { mix(movies(movie, topRated(500), 1, 1, n.half), series(tv, topRated(150), 1, 1, n.half)) }
+            rows += texts.get(StringsR.string.data_new_releases) to suspend { mix(movies(movie, newest(today, movie = true), 1, 1, n.half), series(tv, newest(today, movie = false), 1, 1, n.half)) }
+            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { mix(movies(movie, POPULAR, 3, 3, n.half), series(tv, POPULAR, 3, 3, n.half)) }
         } else if (movie != null) {
-            rows += texts.get(StringsR.string.data_most_popular) to suspend { movies(movie, POPULAR) }
-            rows += texts.get(StringsR.string.data_top_rated) to suspend { movies(movie, topRated(500)) }
-            rows += texts.get(StringsR.string.data_new_releases) to suspend { movies(movie, newest(today, movie = true)) }
-            rows += texts.get(StringsR.string.data_most_popular_60061e) to suspend { movies(movie, POPULAR, page = 2) }
-            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { movies(movie, POPULAR, page = 3) }
+            rows += texts.get(StringsR.string.data_most_popular) to suspend { movies(movie, POPULAR, 1, 3, n.single) }
+            rows += texts.get(StringsR.string.data_top_rated) to suspend { movies(movie, topRated(500), 1, 1, n.single) }
+            rows += texts.get(StringsR.string.data_new_releases) to suspend { movies(movie, newest(today, movie = true), 1, 1, n.single) }
+            rows += texts.get(StringsR.string.data_most_popular_60061e) to suspend { movies(movie, POPULAR, 2, 3, n.single) }
+            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { movies(movie, POPULAR, 3, 3, n.single) }
         } else if (tv != null) {
-            rows += texts.get(StringsR.string.data_most_popular) to suspend { series(tv, POPULAR) }
-            rows += texts.get(StringsR.string.data_top_rated) to suspend { series(tv, topRated(150)) }
-            rows += texts.get(StringsR.string.data_new_releases) to suspend { series(tv, newest(today, movie = false)) }
-            rows += texts.get(StringsR.string.data_most_popular_60061e) to suspend { series(tv, POPULAR, page = 2) }
-            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { series(tv, POPULAR, page = 3) }
+            rows += texts.get(StringsR.string.data_most_popular) to suspend { series(tv, POPULAR, 1, 3, n.single) }
+            rows += texts.get(StringsR.string.data_top_rated) to suspend { series(tv, topRated(150), 1, 1, n.single) }
+            rows += texts.get(StringsR.string.data_new_releases) to suspend { series(tv, newest(today, movie = false), 1, 1, n.single) }
+            rows += texts.get(StringsR.string.data_most_popular_60061e) to suspend { series(tv, POPULAR, 2, 3, n.single) }
+            rows += texts.get(StringsR.string.data_more_to_discover) to suspend { series(tv, POPULAR, 3, 3, n.single) }
         }
         return rows
     }
 
-    private fun moodRows(filter: HomeFilter): List<Pair<String, suspend () -> List<CatalogItem>>> {
+    private fun moodRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         val moods = listOf(
             Triple(texts.get(StringsR.string.data_for_a_laugh), Query("35"), Query("35")),
             Triple(texts.get(StringsR.string.data_feel_the_emotion), Query("18,10749"), Query("18")),
@@ -385,22 +398,36 @@ class HomeExtrasSource @Inject constructor(
         return moods.map { (title, movie, tv) ->
             title to suspend {
                 when (filter) {
-                    HomeFilter.MOVIES -> movies(movie, POPULAR)
-                    HomeFilter.TV -> series(tv, POPULAR)
-                    HomeFilter.ALL -> mix(movies(movie, POPULAR), series(tv, POPULAR))
+                    HomeFilter.MOVIES -> movies(movie, POPULAR, 1, 1, n.single)
+                    HomeFilter.TV -> series(tv, POPULAR, 1, 1, n.single)
+                    HomeFilter.ALL -> mix(movies(movie, POPULAR, 1, 1, n.half), series(tv, POPULAR, 1, 1, n.half))
                 }
             }
         }
     }
 
-    private suspend fun movies(q: Query, extra: Map<String, String>, page: Int = 1): List<CatalogItem> {
-        val p = params(q, extra, page) ?: return emptyList()
-        return tmdb.discoverMovieQuery(key, p).results.map { it.toCatalogItem() }
-    }
+    /**
+     * [count] páginas de películas empezando por [page] y de [stride] en [stride]. La primera es obligatoria; si falla
+     * una de las siguientes, la fila se queda con lo que haya. Como mucho dos peticiones a la vez por fila.
+     */
+    private suspend fun movies(q: Query, extra: Map<String, String>, page: Int = 1, stride: Int = 1, count: Int = 1): List<CatalogItem> =
+        pagesOf(page, stride, count) { p ->
+            val params = params(q, extra, p) ?: return@pagesOf emptyList()
+            tmdb.discoverMovieQuery(key, params).results.map { it.toCatalogItem() }
+        }
 
-    private suspend fun series(q: Query, extra: Map<String, String>, page: Int = 1): List<CatalogItem> {
-        val p = params(q, extra, page) ?: return emptyList()
-        return tmdb.discoverTvQuery(key, p).results.map { it.toCatalogItem() }
+    private suspend fun series(q: Query, extra: Map<String, String>, page: Int = 1, stride: Int = 1, count: Int = 1): List<CatalogItem> =
+        pagesOf(page, stride, count) { p ->
+            val params = params(q, extra, p) ?: return@pagesOf emptyList()
+            tmdb.discoverTvQuery(key, params).results.map { it.toCatalogItem() }
+        }
+
+    private suspend fun pagesOf(page: Int, stride: Int, count: Int, load: suspend (Int) -> List<CatalogItem>): List<CatalogItem> {
+        val first = load(page)
+        if (count <= 1 || first.size < PAGE_SIZE) return first
+        val rest = (1 until count).map { page + it * stride }
+            .mapConcurrent(concurrency = 2) { p -> runCatching { load(p) }.getOrDefault(emptyList()) }
+        return first + rest.flatten()
     }
 
     private suspend fun params(q: Query, extra: Map<String, String>, page: Int): Map<String, String>? {
@@ -487,6 +514,9 @@ class HomeExtrasSource @Inject constructor(
     private fun isoDate(date: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
 
     private companion object {
+        const val PAGE_SIZE = 20
+        /** 100 títulos por fila como mucho (Ajustes): 5 páginas de TMDB. */
+        const val MAX_CATEGORY_PAGES = 5
         val POPULAR = mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "30")
         val CLASSIC_MOVIES = mapOf(
             "sort_by" to "popularity.desc",

@@ -1,5 +1,6 @@
 package com.shieldstream.tv.home
 
+import com.shieldstream.tv.ui.component.keepHorizontalFocus
 import com.shieldstream.tv.ui.theme.AppColors
 import com.shieldstream.tv.ui.theme.AppShapes
 import com.shieldstream.tv.ui.theme.AppSpacing
@@ -687,6 +688,8 @@ private fun CatalogRowView(
             RowScrollStyle(centeredFocus, leading = ContentStart + 6.dp) {
                 LazyRow(
                     state = rememberLoopingRowState(row.items.size),
+                    // ▶ en la última carátula de una fila corta no salta a otra fila.
+                    modifier = Modifier.keepHorizontalFocus(),
                     contentPadding = PaddingValues(
                         start = ContentStart,
                         end = ContentStart,
