@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.Crossfade
@@ -318,6 +319,7 @@ private fun HomeContent(
                     }
                 },
                 onEnterRows = { if (rows.isNotEmpty()) switchView { inRows = true } },
+                peekRow = rows.firstOrNull(),
                 topBar = topBar,
                 topBarRequester = topBarRequester,
                 focusTopBar = focusTopBar,
@@ -383,6 +385,7 @@ private fun Billboard(
     onOpenCategory: (Category) -> Unit,
     onPlaySomething: () -> Unit,
     onEnterRows: () -> Unit,
+    peekRow: CatalogRow?,
     topBar: @Composable (Modifier) -> Unit,
     topBarRequester: FocusRequester,
     focusTopBar: () -> Unit,
@@ -438,8 +441,58 @@ private fun Billboard(
             onDown = onEnterRows,
             modifier = Modifier.padding(bottom = 6.dp),
         )
+        peekRow?.let { RowsPeek(it) }
     }
 }
+
+/**
+ * Asoma por debajo de las categorías la primera fila del piso de abajo («Seguir viendo» si hay algo a medias): su
+ * título y la parte de arriba de las carátulas. Antes no se veía nada y no se sabía que al bajar había más filas.
+ * No coge el foco: ▼ desde las categorías ya baja a las filas.
+ */
+@Composable
+private fun RowsPeek(row: CatalogRow) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(PeekHeight)
+            .clipToBoundsOnCanvas(),
+    ) {
+        Text(
+            text = row.title + "  ▾",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White,
+            maxLines = 1,
+            modifier = Modifier.padding(start = ContentStart, top = 2.dp, bottom = 10.dp),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(start = ContentStart),
+        ) {
+            row.items.take(PEEK_ITEMS).forEach { item ->
+                Box(
+                    Modifier
+                        .width(PosterWidth)
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.06f)),
+                ) {
+                    if (item.posterUrl != null) {
+                        AsyncImage(
+                            model = item.posterUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val PeekHeight = 118.dp
+private const val PEEK_ITEMS = 12
 
 @Composable
 internal fun RowsBrowser(
