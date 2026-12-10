@@ -50,7 +50,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   lists only carry genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`,
   `genres.xml`) names them in the app language.
 - Rows header (`RowsBrowser`, Inicio and categories): 200 dp, title first («★»-line and up to 3 synopsis lines, 2 when
-  the title takes two), so the focused row fits whole and the next one peeks in below. In a category its name goes
+  the title takes two), so the focused row fits whole and the next one peeks in below. The text is top-aligned: the
+  title stays in the same place whatever the synopsis length. In a category its name goes
   with each row title («Españolas · Lo más popular»), not above the film title.
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a

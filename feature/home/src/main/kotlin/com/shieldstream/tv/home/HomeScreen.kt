@@ -510,7 +510,9 @@ internal fun RowsBrowser(
                     // para que se note que hay más. El nombre de la categoría ya no va aquí, sino junto al de la fila.
                     .height(200.dp)
                     .padding(start = ContentStart, top = 8.dp, end = 320.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.Bottom,
+                // Arriba, no abajo: el título queda siempre en el mismo sitio al pasar de una película a otra, tenga la
+                // sinopsis una, dos o tres líneas (antes subía o bajaba con ella).
+                verticalArrangement = Arrangement.Top,
             ) {
                 HeroInfo(item = hero)
             }
