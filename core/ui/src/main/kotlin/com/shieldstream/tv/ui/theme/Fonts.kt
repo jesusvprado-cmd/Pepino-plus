@@ -26,22 +26,25 @@ val DisplayFont = FontFamily(Font(R.font.manrope_extrabold, FontWeight.ExtraBold
  * Escala de Pepino+, pensada para leerse desde el sofá a 1080p. Seis tamaños; nada que haya que leer baja de 15 sp,
  * y 13 sp queda solo para etiquetas cortas.
  */
+// Un escalón por debajo de la escala original (18 → 16 el texto normal), a petición del dueño: con la anterior se
+// cortaban las opciones del panel de audio y subtítulos y la sinopsis de la ficha ocupaba demasiado. Sigue algo por
+// encima de Pepino IPTV para leer desde el sofá.
 object TypeScale {
     /** Portada: título grande de la ficha sin logo, «¿Quién está viendo?». */
-    val Cover = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 50.sp)
+    val Cover = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.ExtraBold, fontSize = 38.sp, lineHeight = 44.sp)
 
     /** Título de pantalla: Ajustes, Buscar, Editar perfil. */
-    val ScreenTitle = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp)
+    val ScreenTitle = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp)
 
     /** Título de fila o sección: «Seguir viendo», «Episodios». */
-    val Section = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp)
+    val Section = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp)
 
     /** Texto principal: opciones de menú, nombres, sinopsis. */
-    val Body = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 25.sp)
+    val Body = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
 
     /** Texto secundario: duración, año, descripciones. */
-    val Secondary = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp)
+    val Secondary = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
 
     /** Etiqueta corta: 4K, HDR, NUEVO, +16. */
-    val Label = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp)
+    val Label = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp)
 }

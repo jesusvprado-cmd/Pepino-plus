@@ -92,7 +92,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   algo» and then the categories; «Sorpréndeme» was removed at the owner's request (it overlapped «Reproduce algo»). The first time you go down to it, the
   cursor lands on «Estrenos 2026» (`Category.NEW_RELEASES`), or on the first entry where that category is missing;
   after that it remembers your last choice.
-- Type scale stays Pepino+'s own (`TypeScale`, larger than Pepino IPTV's): it was chosen for reading from the sofa.
+- Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered
+  one step at the owner's request: body 16, secondary 14, section 22, screen title 28, cover 38, label 12 sp.
 
 ## Modules
 
