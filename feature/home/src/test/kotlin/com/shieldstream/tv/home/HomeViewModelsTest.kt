@@ -13,6 +13,7 @@ import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.CatalogRow
 import com.shieldstream.tv.model.Episode
+import com.shieldstream.tv.model.FeaturedItem
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.model.Profile
@@ -610,8 +611,8 @@ class HomeViewModelsTest {
         val movie = item("movie", MediaType.MOVIE, "Movie")
         val catalog = catalog(movie)
         val tvPrefetchStarted = CompletableDeferred<Unit>()
-        val tvPrefetch = CompletableDeferred<List<CatalogRow>>()
-        coEvery { catalog.getHome(HomeFilter.TV, any()) } coAnswers {
+        val tvPrefetch = CompletableDeferred<List<FeaturedItem>>()
+        coEvery { catalog.getFeatured(HomeFilter.TV) } coAnswers {
             tvPrefetchStarted.complete(Unit)
             tvPrefetch.await()
         }
@@ -628,7 +629,9 @@ class HomeViewModelsTest {
         viewModel.cancelBackgroundPrefetch()
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { catalog.getHome(HomeFilter.MOVIES, any()) }
+        // Las otras pestañas ya no tienen filas: la precarga solo pide su portada, y nunca sus filas.
+        coVerify(exactly = 0) { catalog.getFeatured(HomeFilter.MOVIES) }
+        coVerify(exactly = 0) { catalog.getHome(not(HomeFilter.ALL), any()) }
     }
 
     private fun MyListViewModel.content() = uiState.value as MyListUiState.Content
