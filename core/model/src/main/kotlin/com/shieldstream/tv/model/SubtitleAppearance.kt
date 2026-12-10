@@ -18,10 +18,10 @@ data class SubtitleAppearance(
     companion object {
         const val MIN_SIZE = 75
         const val MAX_SIZE = 200
-        const val SIZE_STEP = 25
+        const val SIZE_STEP = 5
         const val MIN_POSITION = 0
         const val MAX_POSITION = 40
-        const val POSITION_STEP = 5
+        const val POSITION_STEP = 1
 
         val textColors = listOf(
             SubtitleColor.WHITE,
