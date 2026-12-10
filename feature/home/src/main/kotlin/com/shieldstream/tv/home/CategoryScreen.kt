@@ -54,7 +54,8 @@ fun CategoryScreen(
                 onRemoveMyList = {},
                 onExitTop = null,
                 onBack = onBack,
-                header = category.localizedTitle(),
+                // En Plataformas cada fila ya dice cuál es («Netflix»): sin «Plataformas ·» delante.
+                header = if (category == Category.PLATFORMS) null else category.localizedTitle(),
                 centeredFocus = true,
             )
         }
