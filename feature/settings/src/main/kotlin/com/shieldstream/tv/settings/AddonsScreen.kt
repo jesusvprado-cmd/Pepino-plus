@@ -197,8 +197,9 @@ private fun AddonCard(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
-            .background(if (focused) AppColors.SurfaceFocused else AppColors.Surface, AppShapes.Control)
-            .border(if (focused) FocusStyle.Border else 1.dp, if (focused) FocusStyle.Frame else Color.Transparent, AppShapes.Control)
+            // Foco como en el resto de la app: velo y texto verde, sin marco verde.
+            .background(AppColors.Surface, AppShapes.Control)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Control)
             .tvClickable(onClick = onClick)
             .padding(20.dp),
     ) {
@@ -224,7 +225,7 @@ private fun AddonCard(
             Text(
                 text = metadata?.name?.takeUnless { it.isBlank() } ?: addon?.host ?: localizedStringResource(StringsR.string.settings_add_addon),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = if (focused) FocusStyle.Content else Color.White,
             )
             Text(
                 text = when {
