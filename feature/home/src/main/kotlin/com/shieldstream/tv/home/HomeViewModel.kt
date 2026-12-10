@@ -33,6 +33,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -550,6 +551,8 @@ class HomeViewModel @Inject constructor(
             delay(1_500)
             for (other in listOf(HomeFilter.TV, HomeFilter.MOVIES)) {
                 runCatching { catalogRepository.getFeatured(other) }
+                // runCatching también se traga la cancelación: sin esto, al cancelar se seguía con la otra pestaña.
+                ensureActive()
             }
         }
     }
