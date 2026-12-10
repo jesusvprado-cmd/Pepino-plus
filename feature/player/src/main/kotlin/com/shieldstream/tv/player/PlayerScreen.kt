@@ -209,6 +209,16 @@ fun PlayerScreen(
     }
     val barScale = if (frameIs16x9) letterboxScale ?: 1f else 1f
     LaunchedEffect(player) { scrubMs = null }
+    // Al dejar de pulsar ◀ ▶ un momento, salta al punto elegido y sigue reproduciendo solo (antes había que pulsar
+    // OK o Play). Cada pulsación cambia scrubMs y reinicia la espera; OK sigue saltando al momento.
+    LaunchedEffect(scrubMs) {
+        val target = scrubMs ?: return@LaunchedEffect
+        delay(SCRUB_COMMIT_MS)
+        val p = player ?: return@LaunchedEffect
+        p.seekTo(target)
+        p.play()
+        scrubMs = null
+    }
 
     fun showControls() {
         controlsVisible = true
@@ -545,6 +555,8 @@ private const val SKIP_VISIBLE_MS = 10_000L
 
 // Paso de la búsqueda con ◀ ▶: el punto elegido se ajusta a múltiplos de 10 s.
 private const val SCRUB_STEP_MS = 10_000L
+/** Lo que se espera tras la última pulsación de ◀ ▶ para saltar y reproducir. */
+private const val SCRUB_COMMIT_MS = 1_200L
 
 @Composable
 private fun PlayerPill(text: String, icon: ImageVector, fill: Float?, modifier: Modifier = Modifier) {
