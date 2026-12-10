@@ -12,6 +12,7 @@
     <string name="player_external_subtitle">External subtitle</string>
     <string name="player_sync_subtitles_3af0a4">Sync subtitles ›</string>
     <string name="player_back_to_return_to_audio_subtitles">Back to return to Audio &amp; subtitles</string>
+    <string name="player_back_to_return_to_the_episode">Back to return to the episode</string>
     <string name="player_back_to_return_to_the_movie">Back to return to the movie</string>
     <string name="player_no_audio_tracks">No audio tracks</string>
     <string name="player_subtitles">Subtitles</string>

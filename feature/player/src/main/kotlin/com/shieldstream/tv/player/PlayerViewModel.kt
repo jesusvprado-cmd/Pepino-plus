@@ -111,6 +111,8 @@ class PlayerViewModel @Inject constructor(
     private val playbackSnapshot = holder.playback.value
     private val queueSnapshot = playbackSnapshot?.sources.orEmpty()
     private val mediaSnapshot = playbackSnapshot?.media
+    /** Es un episodio de serie (no una película): cambia textos como «Atrás para volver al episodio». */
+    val isEpisode: Boolean = mediaSnapshot?.episode != null
     val title: StateFlow<String> = MutableStateFlow(playbackSnapshot?.label.orEmpty()).asStateFlow()
 
     val seekThumbnails: StateFlow<Boolean> = combine(

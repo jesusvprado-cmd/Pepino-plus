@@ -108,6 +108,7 @@ fun TracksPanel(
     sleepTimerRemainingMinutes: Int? = null,
     onCycleSleepTimer: () -> Unit = {},
     cardStyle: Boolean = false,
+    isEpisode: Boolean = false,
     onAudioSelected: (String?) -> Unit = {},
     onSubtitleSelected: (String?) -> Unit = {},
     onSubtitlesOff: () -> Unit = {},
@@ -229,7 +230,8 @@ fun TracksPanel(
             }
         }
         Text(
-            text = if (showExternal || showAppearance) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles) else localizedStringResource(StringsR.string.player_back_to_return_to_the_movie),
+            text = if (showExternal || showAppearance) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles) else if (isEpisode) localizedStringResource(StringsR.string.player_back_to_return_to_the_episode)
+                   else localizedStringResource(StringsR.string.player_back_to_return_to_the_movie),
             color = AppColors.TextTertiary,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),

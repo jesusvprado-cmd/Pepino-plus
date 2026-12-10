@@ -512,6 +512,7 @@ fun PlayerScreen(
                     videoFit = videoFit,
                     onCycleVideoFit = viewModel::cycleVideoFit,
                     cardStyle = tracksPanelCard,
+                    isEpisode = viewModel.isEpisode,
                     onCycleSpeed = viewModel::cyclePlaybackSpeed,
                     sleepTimer = sleepTimer,
                     sleepTimerRemainingMinutes = sleepTimerRemainingMinutes,
