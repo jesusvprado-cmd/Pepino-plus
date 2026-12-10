@@ -506,10 +506,11 @@ internal fun RowsBrowser(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    // 200 dp: la fila enfocada cabe entera (título, carátulas y su texto) y por abajo asoma la siguiente,
+                    // 212 dp: la fila enfocada cabe entera (título, carátulas y su texto) y por abajo asoma la siguiente,
                     // para que se note que hay más. El nombre de la categoría ya no va aquí, sino junto al de la fila.
-                    .height(200.dp)
-                    .padding(start = ContentStart, top = 8.dp, end = 320.dp, bottom = 12.dp),
+                    .height(212.dp)
+                    // 24 dp arriba: con 8 el título quedaba demasiado pegado al borde de la pantalla.
+                    .padding(start = ContentStart, top = 24.dp, end = 320.dp, bottom = 12.dp),
                 // Arriba, no abajo: el título queda siempre en el mismo sitio al pasar de una película a otra, tenga la
                 // sinopsis una, dos o tres líneas (antes subía o bajaba con ella).
                 verticalArrangement = Arrangement.Top,

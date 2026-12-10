@@ -1,5 +1,6 @@
 package com.shieldstream.tv.details
 
+import com.shieldstream.tv.strings.localizedPluralResource
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -312,13 +313,15 @@ private fun DetailsContent(
             }
 
             val interactive = !panelOpen && !actionsOpen && episodeMenu == null
-            state.collection?.let { saga ->
+            // La colección enseña solo las otras películas de la saga: la que estás viendo ya está en la ficha (antes salía
+            // también, marcada con una raya blanca debajo).
+            val otherParts = state.collection?.parts.orEmpty().filter { it.id != item.id }
+            state.collection?.takeIf { otherParts.isNotEmpty() }?.let { saga ->
                 Spacer(Modifier.height(28.dp))
                 SectionTitle(localizedStringResource(StringsR.string.details_collection, saga.name))
                 PosterStrip(
-                    items = saga.parts,
-                    highlightId = item.id,
-                    onItem = { if (interactive && it.id != item.id) onOpenItem(it) },
+                    items = otherParts,
+                    onItem = { if (interactive) onOpenItem(it) },
                 )
             }
             val people = if (state.showCast) state.details.directors + state.details.cast else emptyList()
@@ -1369,27 +1372,16 @@ private fun SourcesStatus(state: DetailsUiState.Content) {
                 sources.isEmpty() && s.sources.isNotEmpty() && !state.sourceExclusions.isEmpty ->
                     Text(localizedStringResource(StringsR.string.details_no_sources_match_exclusions), color = Grey, style = MaterialTheme.typography.bodyMedium)
                 sources.isEmpty() -> Text(localizedStringResource(StringsR.string.details_no_sources_for, scope), color = Grey, style = MaterialTheme.typography.bodyMedium)
-                else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        AppIcons.List,
-                        contentDescription = localizedStringResource(StringsR.string.details_sources),
-                        tint = Grey,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(sources.size.toString(), color = Grey, style = MaterialTheme.typography.bodyMedium)
+                else -> {
+                    // En palabras («36 fuentes · 24 al instante»): los iconos ≡ y ⚡ con números sueltos no se entendían.
                     val cached = sources.count { it.isCached }
-                    if (cached > 0) {
-                        Spacer(Modifier.width(14.dp))
-                        Icon(
-                            AppIcons.Bolt,
-                            contentDescription = localizedStringResource(StringsR.string.details_cached),
-                            tint = Grey,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(cached.toString(), color = Grey, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    val total = localizedPluralResource(StringsR.plurals.details_source_count, sources.size, sources.size)
+                    val instant = if (cached > 0) localizedPluralResource(StringsR.plurals.details_instant_count, cached, cached) else null
+                    Text(
+                        listOfNotNull(total, instant).joinToString(" · "),
+                        color = Grey,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }

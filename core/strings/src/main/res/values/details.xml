@@ -93,4 +93,13 @@
     <string name="details_more_series">Show</string>
     <string name="details_plays_on_play">▶ PLAYS WHEN YOU PRESS PLAY</string>
     <string name="details_picked_source_failed">That source doesn\'t work: %1$s Pick another one.</string>
+    <!-- Bajo los botones de la ficha: cuántas fuentes hay y cuántas empiezan al momento (en la caché del debrid). -->
+    <plurals name="details_source_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="details_instant_count">
+        <item quantity="one">%d instant</item>
+        <item quantity="other">%d instant</item>
+    </plurals>
 </resources>

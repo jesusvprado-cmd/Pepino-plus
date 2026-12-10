@@ -49,10 +49,13 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `PosterCaption`). The caption moves down by what the poster grows, so the focused poster never covers it. TMDB
   lists only carry genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`,
   `genres.xml`) names them in the app language.
-- Rows header (`RowsBrowser`, Inicio and categories): 200 dp, title first («★»-line and up to 3 synopsis lines, 2 when
+- Rows header (`RowsBrowser`, Inicio and categories): 212 dp with 24 dp above the title, title first («★»-line and up to 3 synopsis lines, 2 when
   the title takes two), so the focused row fits whole and the next one peeks in below. The text is top-aligned: the
   title stays in the same place whatever the synopsis length. In a category its name goes
   with each row title («Españolas · Lo más popular»), not above the film title.
+- Details: under the buttons, sources in words («36 fuentes · 24 al instante», plurals `details_source_count` /
+  `details_instant_count`), not ≡/⚡ icons with bare numbers. The collection row shows only the other films of the saga
+  (no current film, no white marker bar).
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
   short (non-looping) row never sends the cursor to another row.

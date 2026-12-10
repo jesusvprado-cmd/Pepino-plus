@@ -181,7 +181,6 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
 internal fun PosterStrip(
     items: List<CatalogItem>,
     onItem: (CatalogItem) -> Unit,
-    highlightId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     ProvidePivotScroll(leading = 56.dp) {
@@ -191,19 +190,7 @@ internal fun PosterStrip(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(items, key = { it.key }) { item ->
-                Column {
-                    PosterCard(item = item, onClick = { onItem(item) }, showCaption = true)
-                    if (item.id == highlightId) {
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            Modifier
-                                .width(36.dp)
-                                .height(3.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                        )
-                    }
-                }
+                PosterCard(item = item, onClick = { onItem(item) }, showCaption = true)
             }
         }
     }
