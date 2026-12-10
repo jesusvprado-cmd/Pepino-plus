@@ -285,7 +285,8 @@ class PlayerViewModel @Inject constructor(
         val source = event.source
         Log.i("PlayerVM", "Fuente ${event.index + 1}/${queueSnapshot.size}: ${(source.fileName ?: source.title).take(120)}")
         playingFileName = source.fileName ?: source.title
-        currentSourceId = source.id
+        // Se guarda la fuente entera (archivo, título, tamaño), no solo su id, que en algunos addons cambia cada vez.
+        currentSourceId = com.shieldstream.tv.model.SourcePick.encode(source)
         val resumeAt = savedResumePosition()
         trackSelectionToRestore = null // Es otra fuente: las pistas de la anterior no aplican.
         launchPlayer(event.url, startPositionMs = resumeAt)

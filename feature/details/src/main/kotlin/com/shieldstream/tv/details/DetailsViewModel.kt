@@ -28,6 +28,7 @@ import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.model.PlaybackMedia
 import com.shieldstream.tv.model.SourceExclusions
 import com.shieldstream.tv.model.StreamSource
+import com.shieldstream.tv.model.SourcePick
 import com.shieldstream.tv.model.WatchProgress
 import com.shieldstream.tv.strings.Texts
 import com.shieldstream.tv.strings.episodeCode
@@ -563,7 +564,7 @@ class DetailsViewModel @Inject constructor(
         }
         if (playDownloaded(c, episode = null, fromStart = fromStart)) return
         when (val s = c.sources) {
-            is SourcesState.Ready -> if (c.eligibleSources(s.sources).isEmpty() && s.pending.isNotEmpty()) {
+            is SourcesState.Ready -> if ((c.eligibleSources(s.sources).isEmpty() && s.pending.isNotEmpty()) || waitingForSavedSource(c, s)) {
                 pendingFromStart = fromStart
                 updateContent { it.copy(pendingPlay = true) }
             } else {
@@ -587,7 +588,7 @@ class DetailsViewModel @Inject constructor(
         val sameEpisode = c.selectedEpisode == episode
         val ready = c.sources as? SourcesState.Ready
         if (sameEpisode && ready != null) {
-            if (c.eligibleSources(ready.sources).isEmpty() && ready.pending.isNotEmpty()) {
+            if ((c.eligibleSources(ready.sources).isEmpty() && ready.pending.isNotEmpty()) || waitingForSavedSource(c, ready)) {
                 updateContent { it.copy(pendingPlay = true) }
                 return
             }
@@ -646,9 +647,8 @@ class DetailsViewModel @Inject constructor(
         val c = content() ?: return null
         val ready = c.sources as? SourcesState.Ready ?: return null
         val key = downloadKey(c, c.selectedEpisode?.takeIf { c.isSeries }) ?: return null
-        val savedId = watchProgress.get(key)?.sourceId
         val eligible = c.eligibleSources(ready.sources)
-        return eligible.firstOrNull { it.id == savedId } ?: eligible.firstOrNull()
+        return SourcePick.find(watchProgress.get(key)?.sourceId, eligible) ?: eligible.firstOrNull()
     }
 
     fun consumeMessage() = updateContent { it.copy(message = null) }
@@ -763,8 +763,21 @@ class DetailsViewModel @Inject constructor(
         val ready = c.sources as? SourcesState.Ready ?: return
         val enoughCached = c.eligibleSources(ready.sources).count { it.isCached } >= MIN_CACHED_TO_START
         if (!enoughCached && ready.pending.isNotEmpty()) return
+        if (waitingForSavedSource(c, ready)) return
         updateContent { it.copy(pendingPlay = false) }
         startPlayback(ready.sources, startIndex = 0, fromStart = pendingFromStart)
+    }
+
+    /**
+     * Al reanudar, la fuente con la que estabas puede venir de un addon que tarda más: mientras falten buscadores por
+     * responder y no haya llegado, se espera en vez de arrancar con la primera de la lista.
+     */
+    private fun waitingForSavedSource(c: DetailsUiState.Content, ready: SourcesState.Ready): Boolean {
+        if (ready.pending.isEmpty()) return false
+        val episode = c.selectedEpisode?.takeIf { c.isSeries }
+        val key = downloadKey(c, episode) ?: return false
+        val saved = watchProgress.get(key)?.sourceId ?: return false
+        return SourcePick.indexIn(saved, ready.sources) < 0
     }
 
     private fun startPlayback(
@@ -783,7 +796,7 @@ class DetailsViewModel @Inject constructor(
             WatchProgress.movieKey(item.id)
         }
         val savedSourceId = if (useSavedSource) watchProgress.get(key)?.sourceId else null
-        val savedIndex = sorted.indexOfFirst { it.id == savedSourceId }
+        val savedIndex = SourcePick.indexIn(savedSourceId, sorted)
         val ordered = if (savedIndex > 0) {
             listOf(sorted[savedIndex]) + sorted.filterIndexed { index, _ -> index != savedIndex }
         } else {

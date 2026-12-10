@@ -150,6 +150,10 @@ The setup has four numbered steps: catalog, debrid, extra subtitles, then langua
 
 `SelectedContentHolder` carries the selected item, optional episode target, playback queue, and one-shot autoplay state. Continue Watching uses Details as an autoplay handoff so source resolution, Spanish-source policy, and resume-position behavior stay centralized. Do not build a second playback-resolution path in Home.
 
+Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
+(id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
+Details waits for it while providers are still pending (`waitingForSavedSource`) instead of starting the first one.
+
 Continue Watching opens directly on the resumable item. OK resumes playback; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 
 ### Episode tracking
