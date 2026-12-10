@@ -99,7 +99,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.shieldstream.tv.ui.component.PosterFocus
 import com.shieldstream.tv.ui.component.LocalPosterFocus
 import com.shieldstream.tv.ui.component.ProvideCenterScroll
-import com.shieldstream.tv.ui.component.Top10Card
 import com.shieldstream.tv.ui.component.TvButton
 import com.shieldstream.tv.ui.component.LabeledPosterCard
 import com.shieldstream.tv.ui.component.firstVirtualIndex
@@ -647,7 +646,6 @@ private fun CatalogRowView(
                     horizontalArrangement = Arrangement.spacedBy(
                         when {
                             centeredFocus -> CenteredRowSpacing
-                            row.style == RowStyle.TOP10 -> 6.dp
                             else -> 12.dp
                         },
                     ),
@@ -655,7 +653,8 @@ private fun CatalogRowView(
                     loopingItems(row.items) { virtual, index, item ->
                         val itemModifier = if (keyOf(row, virtual) == focusKey) Modifier.focusRequester(restoreRequester) else Modifier
                         when (row.style) {
-                            RowStyle.POSTER -> CatalogPosterCard(
+                            // El Top 10 va como el resto, sin los números grandes (lo pidió el dueño); solo trae 10.
+                            RowStyle.POSTER, RowStyle.TOP10 -> CatalogPosterCard(
                                 item = item,
                                 onClick = { onItemClick(item) },
                                 onFocused = { onFocused(virtual) },
@@ -747,14 +746,6 @@ private fun CatalogRowView(
                                     )
                                 }
                             }
-                            RowStyle.TOP10 -> Top10Card(
-                                rank = index + 1,
-                                item = item,
-                                onClick = { onItemClick(item) },
-                                onFocused = { onFocused(virtual) },
-                                newEpisodeCount = row.newEpisodeCounts[item.key] ?: 0,
-                                modifier = itemModifier,
-                            )
                         }
                     }
                 }

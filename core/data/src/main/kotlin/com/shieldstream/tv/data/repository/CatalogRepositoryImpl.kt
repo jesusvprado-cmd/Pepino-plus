@@ -200,7 +200,7 @@ class CatalogRepositoryImpl @Inject constructor(
         // Películas y Series ya no tienen piso de abajo, y el perfil infantil no ve estos apartados.
         if (kids || filter != HomeFilter.ALL) return emptyList()
         val pages = ((maxItems + TMDB_PAGE_SIZE - 1) / TMDB_PAGE_SIZE).coerceIn(1, MAX_HOME_PAGES)
-        return cachedRows("home2_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
+        return cachedRows("home3_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
     }
 
     private suspend fun loadHome(specs: List<RowSpec>, pages: Int): List<CatalogRow> = coroutineScope {
@@ -248,6 +248,8 @@ class CatalogRepositoryImpl @Inject constructor(
                     mapOf(
                         "with_release_type" to "4|5",
                         "release_date.gte" to since,
+                        // Sin esto se colaban reediciones de películas antiguas («The Holiday», de 2006).
+                        "primary_release_date.gte" to today.minusYears(1).toString(),
                         "release_date.lte" to today.toString(),
                         "sort_by" to "popularity.desc",
                         "vote_count.gte" to "10",
@@ -263,7 +265,8 @@ class CatalogRepositoryImpl @Inject constructor(
                         "first_air_date.gte" to since,
                         "first_air_date.lte" to today.toString(),
                         "sort_by" to "popularity.desc",
-                        "vote_count.gte" to "5",
+                        // Con pocos votos salían series de fuera con el título sin traducir.
+                        "vote_count.gte" to "20",
                         "page" to page.toString(),
                     ),
                 ).results.map { it.toCatalogItem() }
