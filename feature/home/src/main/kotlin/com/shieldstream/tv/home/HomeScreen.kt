@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
@@ -465,17 +467,20 @@ private fun RowsPeek(row: CatalogRow) {
             maxLines = 1,
             modifier = Modifier.padding(start = ContentStart, top = 2.dp, bottom = 10.dp),
         )
+        // Las carátulas miden lo de siempre aunque solo se vea la parte de arriba: sin «unbounded» se encogían al hueco
+        // y, como en algunas teles se pierde el recorte de capa, la imagen recortada se salía y tapaba el título.
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(start = ContentStart),
+            modifier = Modifier
+                .padding(start = ContentStart)
+                .wrapContentHeight(Alignment.Top, unbounded = true),
         ) {
             row.items.take(PEEK_ITEMS).forEach { item ->
                 Box(
                     Modifier
-                        .width(PosterWidth)
-                        .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.06f)),
+                        .size(PosterWidth, PosterWidth * 1.5f)
+                        .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
+                        .clipToBoundsOnCanvas(),
                 ) {
                     if (item.posterUrl != null) {
                         AsyncImage(
