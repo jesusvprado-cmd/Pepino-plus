@@ -106,6 +106,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos 2026» (Películas), else the first
   entry; after that it remembers your last choice. Only Inicio asks TMDB for rows (`CatalogRepository.getHome`);
   the other tabs and kids profiles get none.
+- «Plataformas» (`Category.PLATFORMS`) is the first category in Películas and Series, not in Inicio (the owner did not
+  want movies and series mixed): one row per platform (Netflix, Prime Video, Max, Disney+, Apple TV+) with the most
+  popular titles included in the subscription in Spain (`watch_region=ES`, flatrate). Names only, no logos.
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered

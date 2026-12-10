@@ -13,6 +13,7 @@ val Category.titleResource: Int
         Category.ACCLAIMED -> R.string.category_acclaimed
         Category.CLASSICS -> R.string.category_classics
         Category.DRAMAS -> R.string.category_dramas
+        Category.PLATFORMS -> R.string.category_platforms
         Category.THRILLERS -> R.string.category_thrillers
         Category.HORROR -> R.string.category_horror
         Category.MOODS -> R.string.category_moods

@@ -258,6 +258,7 @@ class HomeExtrasSource @Inject constructor(
         Category.ASTROLOGY -> Spec(Query(keyword = "astrology"), Query(keyword = "astrology"))
         Category.STANDUP -> Spec(Query(keyword = "stand-up comedy"), Query(keyword = "stand-up comedy"))
         Category.MOODS -> Spec(null, null)
+        Category.PLATFORMS -> Spec(null, null)
         Category.HORROR -> Spec(Query("27"), Query(keyword = "horror"))
         Category.SPANISH -> Spec(Query(country = "ES"), Query(country = "ES"))
         Category.NEW_RELEASES -> Spec(Query(), null)
@@ -286,6 +287,7 @@ class HomeExtrasSource @Inject constructor(
             Category.ACCLAIMED -> acclaimedRows(filter, n)
             Category.CLASSICS -> classicRows(filter, n)
             Category.NEW_RELEASES -> newReleaseRows(filter, n)
+            Category.PLATFORMS -> platformRows(filter, n)
             else -> standardRows(category, filter, n)
         }
         loaders.mapIndexed { index, (title, load) ->
@@ -300,6 +302,26 @@ class HomeExtrasSource @Inject constructor(
 
     /** Páginas por fila: [single] si la fila es solo de películas o de series, [half] por lado si las mezcla. */
     private class Pages(val single: Int, val half: Int)
+
+    /**
+     * «Plataformas»: una fila por plataforma con lo más popular incluido en su suscripción en España (no alquiler ni
+     * compra). Varios id por plataforma porque TMDB tiene más de uno (Netflix con anuncios, HBO Max y Max…).
+     */
+    private fun platformRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> =
+        PLATFORMS.map { (name, ids) ->
+            val extra = POPULAR + mapOf(
+                "with_watch_providers" to ids,
+                "watch_region" to "ES",
+                "with_watch_monetization_types" to "flatrate",
+            )
+            name to suspend {
+                when (filter) {
+                    HomeFilter.MOVIES -> movies(Query(), extra, 1, 1, n.single)
+                    HomeFilter.TV -> series(Query(), extra, 1, 1, n.single)
+                    HomeFilter.ALL -> mix(movies(Query(), extra, 1, 1, n.half), series(Query(), extra, 1, 1, n.half))
+                }
+            }
+        }
 
     private fun acclaimedRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> = when (filter) {
         HomeFilter.ALL -> listOf(
@@ -517,6 +539,14 @@ class HomeExtrasSource @Inject constructor(
         const val PAGE_SIZE = 20
         /** 100 títulos por fila como mucho (Ajustes): 5 páginas de TMDB. */
         const val MAX_CATEGORY_PAGES = 5
+        /** Plataformas y sus id de TMDB en España. Los nombres son marcas: van tal cual en los dos idiomas. */
+        val PLATFORMS = listOf(
+            "Netflix" to "8|1796",
+            "Prime Video" to "119|9",
+            "Max" to "1899|384",
+            "Disney+" to "337",
+            "Apple TV+" to "350",
+        )
         val POPULAR = mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "30")
         val CLASSIC_MOVIES = mapOf(
             "sort_by" to "popularity.desc",
