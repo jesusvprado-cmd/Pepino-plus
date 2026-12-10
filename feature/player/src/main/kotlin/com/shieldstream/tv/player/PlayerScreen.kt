@@ -510,8 +510,8 @@ fun PlayerScreen(
                     sleepTimer = sleepTimer,
                     sleepTimerRemainingMinutes = sleepTimerRemainingMinutes,
                     onCycleSleepTimer = viewModel::cycleSleepTimer,
-                    onAudioSelected = viewModel::rememberAudioLanguage,
-                    onSubtitleSelected = viewModel::rememberSubtitleLanguage,
+                    onAudioSelected = viewModel::rememberAudio,
+                    onSubtitleSelected = viewModel::rememberSubtitle,
                     onSubtitlesOff = viewModel::rememberSubtitlesOff,
                 )
             }

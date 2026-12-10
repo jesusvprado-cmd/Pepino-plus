@@ -6,6 +6,8 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import com.shieldstream.tv.model.TrackChoice
+import com.shieldstream.tv.model.bestMatch
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.text.CuesWithTiming
@@ -59,10 +61,8 @@ internal class SubtitleCoordinator(
     private val notify: (String) -> Unit,
     private val referenceReader: EmbeddedReferenceReader,
     private val experimentalSyncEnabled: Boolean = true,
-    /** Pista de subtítulos recordada para este título (null = sin preferencia por serie). */
-    private val preferredSubtitle: () -> String? = { null },
-    /** El usuario apagó los subtítulos para este título. */
-    private val subtitlesOff: () -> Boolean = { false },
+    /** Subtítulo elegido a mano para este título: una pista del archivo, uno descargado o apagados. */
+    private val rememberedSubtitle: () -> TrackChoice? = { null },
 ) {
     private val _externalSubs = MutableStateFlow<ExternalSubsState>(ExternalSubsState.Idle)
     val externalSubs: StateFlow<ExternalSubsState> = _externalSubs.asStateFlow()
@@ -378,28 +378,34 @@ internal class SubtitleCoordinator(
             subtitleDefaultHandled = true
             return
         }
-        if (subtitlesOff()) {
-            subtitleDefaultHandled = true
-            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .build()
-            return
-        }
-        val remembered = preferredSubtitle()
-        if (remembered != null) {
-            val rememberedCandidate = bestSubtitleTrack(tracks) { language ->
-                language?.startsWith(remembered) == true
-            }
-            if (rememberedCandidate != null) {
+        when (val remembered = rememberedSubtitle()) {
+            TrackChoice.Off -> {
                 subtitleDefaultHandled = true
-                val (group, index) = rememberedCandidate
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                     .build()
                 return
             }
+            // Al reanudar se vuelve a bajar el mismo subtítulo de internet que tenías puesto.
+            is TrackChoice.External -> {
+                download(remembered.subtitle)
+                return
+            }
+            is TrackChoice.Embedded -> {
+                val options = tracks.supported(C.TRACK_TYPE_TEXT)
+                val best = remembered.bestMatch(options.candidates(C.TRACK_TYPE_TEXT))
+                if (best != null) {
+                    subtitleDefaultHandled = true
+                    val (group, index) = options[best]
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+                        .build()
+                    return
+                }
+            }
+            null -> Unit
         }
         if (subtitlePreference == SubtitlePreference.OFF) {
             subtitleDefaultHandled = true
@@ -449,15 +455,10 @@ internal class SubtitleCoordinator(
         .filter { (group, index) -> matches(group.getTrackFormat(index).language) }
         .minByOrNull { (group, index) ->
             val format = group.getTrackFormat(index)
-            (if (isForced(format)) 2 else 0) +
+            (if (isForcedSubtitle(format)) 2 else 0) +
                 (if (format.sampleMimeType == androidx.media3.common.MimeTypes.APPLICATION_PGS) 1 else 0)
         }
 
-    private fun isForced(f: Format): Boolean {
-        val label = f.label.orEmpty().lowercase()
-        return f.selectionFlags and C.SELECTION_FLAG_FORCED != 0 ||
-            "forced" in label || "forzad" in label || "forcé" in label
-    }
 
     private companion object {
         const val TAG = "SubSync"

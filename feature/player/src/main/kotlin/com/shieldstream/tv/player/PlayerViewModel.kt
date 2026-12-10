@@ -28,6 +28,8 @@ import com.shieldstream.tv.domain.SubtitleRepository
 import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.domain.ScrobbleAction
 import com.shieldstream.tv.domain.TrackMemoryRepository
+import com.shieldstream.tv.model.TrackChoice
+import com.shieldstream.tv.model.bestMatch
 import com.shieldstream.tv.domain.TraktRepository
 import com.shieldstream.tv.media.AudioOutputSwitch
 import com.shieldstream.tv.media.EncodedAudio
@@ -226,12 +228,7 @@ class PlayerViewModel @Inject constructor(
         notify = { _notice.value = it },
         referenceReader = Media3EmbeddedReferenceReader(media3Factory.dataSourceFactory),
         experimentalSyncEnabled = experimentalSubtitleSync,
-        preferredSubtitle = {
-            trackMemoryKey?.let(trackMemory::subtitle)?.takeUnless { it == TrackMemoryRepository.SUBTITLES_OFF }
-        },
-        subtitlesOff = {
-            trackMemoryKey?.let(trackMemory::subtitle) == TrackMemoryRepository.SUBTITLES_OFF
-        },
+        rememberedSubtitle = { trackMemoryKey?.let(trackMemory::subtitle)?.let(TrackChoice::decode) },
     )
     val externalSubs: StateFlow<ExternalSubsState> = subtitleCoordinator.externalSubs
     val activeExternal: StateFlow<ActiveExternalSubtitle?> = subtitleCoordinator.activeExternal
@@ -310,14 +307,15 @@ class PlayerViewModel @Inject constructor(
         texts.get(StringsR.string.player_castellano).takeIf { source.advertisesSpanishAudio },
     ).joinToString(" · ").ifBlank { source.title.take(40) }
 
-    fun rememberAudioLanguage(language: String?) {
+    /** Guarda la pista entera (idioma, nombre, formato), no solo el idioma: castellano y latino son los dos «es». */
+    fun rememberAudio(format: Format) {
         val key = trackMemoryKey ?: return
-        if (!language.isNullOrBlank()) trackMemory.saveAudio(key, language)
+        trackMemory.saveAudio(key, format.toTrackChoice(C.TRACK_TYPE_AUDIO, _player.value?.currentTracks).encode())
     }
 
-    fun rememberSubtitleLanguage(language: String?) {
+    fun rememberSubtitle(format: Format) {
         val key = trackMemoryKey ?: return
-        if (!language.isNullOrBlank()) trackMemory.saveSubtitle(key, language)
+        trackMemory.saveSubtitle(key, format.toTrackChoice(C.TRACK_TYPE_TEXT, _player.value?.currentTracks).encode())
     }
 
     fun rememberSubtitlesOff() {
@@ -443,7 +441,11 @@ class PlayerViewModel @Inject constructor(
 
     fun searchExternalSubtitles(language: String) = subtitleCoordinator.search(language)
 
-    fun downloadExternalSubtitle(item: ExternalSubtitle) = subtitleCoordinator.download(item)
+    fun downloadExternalSubtitle(item: ExternalSubtitle) {
+        // Un subtítulo descargado también se recuerda: al reanudar se vuelve a bajar el mismo.
+        trackMemoryKey?.let { trackMemory.saveSubtitle(it, TrackChoice.External(item).encode()) }
+        subtitleCoordinator.download(item)
+    }
 
     fun resetExternalSubtitles() = subtitleCoordinator.reset()
 
@@ -870,17 +872,10 @@ class PlayerViewModel @Inject constructor(
     private fun applyRememberedAudio(player: ExoPlayer, tracks: Tracks) {
         if (rememberedTracksApplied) return
         val key = trackMemoryKey ?: return
-        val language = trackMemory.audio(key) ?: return
-        val match = tracks.groups
-            .filter { it.type == C.TRACK_TYPE_AUDIO }
-            .firstNotNullOfOrNull { group ->
-                (0 until group.length)
-                    .firstOrNull { index ->
-                        group.isTrackSupported(index) &&
-                            group.getTrackFormat(index).language?.let { it == language || it.startsWith("$language-") } == true
-                    }
-                    ?.let { group to it }
-            } ?: return
+        val chosen = TrackChoice.decode(trackMemory.audio(key)) as? TrackChoice.Embedded ?: return
+        val options = tracks.supported(C.TRACK_TYPE_AUDIO)
+        val best = chosen.bestMatch(options.candidates(C.TRACK_TYPE_AUDIO)) ?: return
+        val match = options[best]
         rememberedTracksApplied = true
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setOverrideForType(TrackSelectionOverride(match.first.mediaTrackGroup, match.second))

@@ -109,8 +109,8 @@ fun TracksPanel(
     onCycleSleepTimer: () -> Unit = {},
     cardStyle: Boolean = false,
     isEpisode: Boolean = false,
-    onAudioSelected: (String?) -> Unit = {},
-    onSubtitleSelected: (String?) -> Unit = {},
+    onAudioSelected: (Format) -> Unit = {},
+    onSubtitleSelected: (Format) -> Unit = {},
     onSubtitlesOff: () -> Unit = {},
 ) {
     val texts = rememberTexts()
@@ -587,7 +587,7 @@ private fun audioOptions(
     tracks: Tracks,
     player: Player,
     texts: Texts,
-    onAudioSelected: (String?) -> Unit,
+    onAudioSelected: (Format) -> Unit,
 ): List<TrackOption> = buildList {
     tracks.groups.forEachIndexed { groupIndex, group ->
         if (group.type != C.TRACK_TYPE_AUDIO) return@forEachIndexed
@@ -605,7 +605,7 @@ private fun audioOptions(
                     ).distinct().joinToString(" · "),
                     selected = group.isTrackSelected(i),
                     onSelect = {
-                        onAudioSelected(f.language)
+                        onAudioSelected(f)
                         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
                             .build()
@@ -623,7 +623,7 @@ private fun textOptions(
     externalActive: Boolean,
     onExternalOff: () -> Unit,
     onManualSelection: () -> Unit,
-    onSubtitleSelected: (String?) -> Unit,
+    onSubtitleSelected: (Format) -> Unit,
     onSubtitlesOff: () -> Unit,
     texts: Texts,
 ): List<TrackOption> {
@@ -670,7 +670,7 @@ private fun textOptions(
                         onSelect = {
                             onManualSelection()
                             onExternalOff()
-                            onSubtitleSelected(f.language)
+                            onSubtitleSelected(f)
                             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                                 .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
