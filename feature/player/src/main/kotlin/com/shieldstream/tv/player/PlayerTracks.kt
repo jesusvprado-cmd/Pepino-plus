@@ -229,13 +229,18 @@ fun TracksPanel(
             TracksView(audio = audio, text = text, playback = playback, cardStyle = cardStyle)
             }
         }
-        Text(
-            text = if (showExternal || showAppearance) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles) else if (isEpisode) localizedStringResource(StringsR.string.player_back_to_return_to_the_episode)
-                   else localizedStringResource(StringsR.string.player_back_to_return_to_the_movie),
-            color = AppColors.TextTertiary,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
-        )
+        // Mientras se ajusta la apariencia no se pone el aviso de abajo: tapaba el subtítulo de ejemplo, y el panel de la
+        // izquierda ya explica cómo se maneja.
+        if (!showAppearance) {
+            Text(
+                text = if (showExternal) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles)
+                else if (isEpisode) localizedStringResource(StringsR.string.player_back_to_return_to_the_episode)
+                else localizedStringResource(StringsR.string.player_back_to_return_to_the_movie),
+                color = AppColors.TextTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            )
+        }
     }
 }
 
@@ -647,6 +652,7 @@ private fun textOptions(
             for (i in 0 until group.length) {
                 if (!group.isTrackSupported(i)) continue
                 val f = group.getTrackFormat(i)
+                if (!SubtitleLanguages.isWanted(f.language)) continue
                 val language = languageName(f.language)
                 val forced = f.selectionFlags and C.SELECTION_FLAG_FORCED != 0
                 val external = f.id?.contains("ext:") == true

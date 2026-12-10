@@ -426,12 +426,17 @@ fun PlayerScreen(
                         surface.scaleX = sx
                         surface.scaleY = sy
                     }
-                    val evaluating = (externalSubs as? ExternalSubsState.Results)?.evaluating == true
-                    view.subtitleView?.applySubtitleAppearance(subtitleAppearance)
-                    view.subtitleView?.visibility = if (activeExternal != null || evaluating) View.GONE else View.VISIBLE
+                    // Los subtítulos de la película no se pintan dentro del reproductor (solo ocupa la zona de la
+                    // imagen: en películas panorámicas salían más pequeños y por encima de la banda negra), sino en
+                    // EmbeddedSubtitleOverlay, a pantalla completa como el ejemplo de los ajustes.
+                    view.subtitleView?.visibility = View.GONE
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            val evaluatingExternal = (externalSubs as? ExternalSubsState.Results)?.evaluating == true
+            if (activeExternal == null && !evaluatingExternal) {
+                EmbeddedSubtitleOverlay(exoPlayer, subtitleAppearance)
+            }
             activeExternal?.let { ExternalSubtitleOverlay(exoPlayer, it, subtitleTiming, subtitleAppearance) }
         }
 

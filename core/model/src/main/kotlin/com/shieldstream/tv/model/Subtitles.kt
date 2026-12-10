@@ -35,5 +35,18 @@ data class SubtitleFile(
 )
 
 object SubtitleLanguages {
-    val all: List<String> = listOf("es", "en", "ca", "fr", "it", "pt", "de")
+    /** Solo español e inglés, a petición del dueño: el resto de idiomas no le interesan. */
+    val all: List<String> = listOf("es", "en")
+
+    private val wanted = setOf("es", "spa", "en", "eng")
+    private val unknown = setOf("", "und", "mul", "zxx")
+
+    /**
+     * Si un subtítulo de la película se ofrece en la lista: en español, en inglés o sin idioma marcado (a veces es
+     * español y el archivo no lo dice). «es-419», «en-US» o «spa» cuentan como su idioma.
+     */
+    fun isWanted(language: String?): Boolean {
+        val code = language?.trim()?.lowercase()?.substringBefore('-')?.substringBefore('_') ?: return true
+        return code in wanted || code in unknown
+    }
 }
