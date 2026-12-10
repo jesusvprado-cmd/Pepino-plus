@@ -1408,14 +1408,16 @@ private fun SeasonsAndEpisodes(
                 modifier = Modifier.padding(horizontal = 56.dp),
             ) {
                 ProvidePivotScroll(leading = 0.dp) {
+                    var seasonsFocused by remember { mutableStateOf(false) }
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).onFocusChanged { seasonsFocused = it.hasFocus },
                     ) {
                         items(seasons, key = { it.number }) { season ->
                             SeasonChip(
                                 label = localizedStringResource(StringsR.string.details_season_number, season.number),
                                 selected = season.number == state.selectedSeason,
+                                rowFocused = seasonsFocused,
                                 enabled = interactive,
                                 onClick = { onSeason(season.number) },
                             )
@@ -1511,27 +1513,25 @@ private fun SeasonsAndEpisodes(
 }
 
 @Composable
-private fun SeasonChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SeasonChip(label: String, selected: Boolean, rowFocused: Boolean, enabled: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    // Como los demás chips: tenue; la elegida en verde, como la pestaña activa; con el cursor, texto verde vivo.
-    val bg = when {
-        focused -> FocusStyle.Fill
-        selected -> AppColors.SelectedFill
-        else -> Color.White.copy(alpha = 0.08f)
-    }
+    // Como las pestañas de arriba: la temporada elegida, solo texto verde (sin velo ni negrita) mientras el cursor está
+    // en otra parte; con el cursor en las temporadas, solo la enfocada va en verde, sobre el velo. Antes la elegida
+    // llevaba velo verde siempre y se veían dos verdes a la vez.
+    val bg = if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.08f)
     Text(
         text = label,
         color = when {
             focused -> FocusStyle.Content
-            selected -> AppColors.Selected
+            selected && !rowFocused -> FocusStyle.Content
             else -> AppColors.TextSecondary
         },
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
         modifier = Modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(20.dp))
             .background(bg)
-            .then(if (!focused && !selected) Modifier.border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(20.dp)) else Modifier)
+            .then(if (!focused) Modifier.border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(20.dp)) else Modifier)
             .tvClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 7.dp),
     )

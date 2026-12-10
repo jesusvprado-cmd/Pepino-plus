@@ -56,6 +56,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Details: under the buttons, sources in words («36 fuentes · 24 al instante», plurals `details_source_count` /
   `details_instant_count`), not ≡/⚡ icons with bare numbers. The collection row shows only the other films of the saga
   (no current film, no white marker bar).
+- Details season chips follow the tabs rule: the chosen season is green text only (no veil, no bold) while the cursor
+  is elsewhere; with the cursor in the season row only the focused chip is green, on the veil.
 - Player track panel (audio, subtitles, playback): the chosen option only carries the green ✓; the veil and green
   text belong to the cursor (no green frame or fill on the selected option).
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
