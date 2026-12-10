@@ -420,4 +420,4 @@ class MainDispatcherRule : TestWatcher() {
 
 
 /** La fuente se guarda entera (SourcePick); su id es el segundo campo. */
-private const val SOURCE_SEPARATOR = '001F'
+private const val SOURCE_SEPARATOR = '\u001F'
