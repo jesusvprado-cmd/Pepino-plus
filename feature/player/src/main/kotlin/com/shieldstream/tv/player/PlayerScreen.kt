@@ -173,6 +173,8 @@ fun PlayerScreen(
     }
 
     var scrubMs by remember { mutableStateOf<Long?>(null) }
+    /** Hora de la última pulsación de ◀ ▶ (o su repetición al mantener), para avanzar según el tiempo real. */
+    var lastSeekKeyAt by remember { mutableLongStateOf(0L) }
     var resumeAfterScrub by remember { mutableStateOf(false) }
 
     // Bandas negras grabadas dentro de un vídeo 16:9 (remux): el reproductor no las ve, así que se miden en unos
@@ -255,10 +257,18 @@ fun PlayerScreen(
         }
         val p = player ?: return false
 
+        // Cuánto se mueve con esta pulsación: 10 s al tocar; al mantener, un avance continuo que va acelerando.
+        fun seekStep(native: android.view.KeyEvent): Long {
+            val step = holdSeekStepMs(native.repeatCount, native.eventTime - native.downTime, native.eventTime - lastSeekKeyAt)
+            lastSeekKeyAt = native.eventTime
+            return step
+        }
+
         fun seekDirectly(stepMs: Long) {
             val duration = p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
             p.seekTo((p.currentPosition + stepMs).coerceIn(0L, duration))
-            seekFeedback = if (stepMs < 0) "« ${-stepMs / 1000} s" else "${stepMs / 1000} s »"
+            // Manteniendo, cada paso es de menos de un segundo: no se cambia el aviso para no enseñar «0 s».
+            if (kotlin.math.abs(stepMs) >= 1_000) seekFeedback = if (stepMs < 0) "« ${-stepMs / 1000} s" else "${stepMs / 1000} s »"
             showControls()
         }
 
@@ -290,8 +300,8 @@ fun PlayerScreen(
                 }
                 Key.MediaPlay -> { p.play(); true }
                 Key.MediaPause -> { p.pause(); true }
-                Key.MediaRewind -> { seekDirectly(-seekStepMs(event.nativeKeyEvent.repeatCount)); true }
-                Key.MediaFastForward -> { seekDirectly(seekStepMs(event.nativeKeyEvent.repeatCount)); true }
+                Key.MediaRewind -> { seekDirectly(-seekStep(event.nativeKeyEvent)); true }
+                Key.MediaFastForward -> { seekDirectly(seekStep(event.nativeKeyEvent)); true }
                 else -> false
             }
         }
@@ -304,15 +314,16 @@ fun PlayerScreen(
             viewModel.skipSegment()
             return true
         }
-        fun scrub(deltaMs: Long) {
+        fun scrub(deltaMs: Long, snap: Boolean) {
             val duration = p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
             val from = scrubMs ?: run {
                 resumeAfterScrub = p.isPlaying
                 p.pause()
                 p.currentPosition
             }
-            val snapped = Math.round((from + deltaMs).toDouble() / SCRUB_STEP_MS) * SCRUB_STEP_MS
-            scrubMs = snapped.coerceIn(0L, duration)
+            // Al tocar se va de 10 en 10 s exactos; manteniendo, sin redondear, para que el avance sea continuo.
+            val next = if (snap) Math.round((from + deltaMs).toDouble() / SCRUB_STEP_MS) * SCRUB_STEP_MS else from + deltaMs
+            scrubMs = next.coerceIn(0L, duration)
             showControls()
         }
         val target = scrubMs
@@ -339,18 +350,18 @@ fun PlayerScreen(
             Key.MediaPlay -> { p.play(); showControls(); true }
             Key.MediaPause -> { p.pause(); showControls(); true }
             Key.DirectionLeft, Key.MediaRewind -> {
-                val step = seekStepMs(event.nativeKeyEvent.repeatCount)
+                val step = seekStep(event.nativeKeyEvent)
                 if (thumbnailsEnabled) {
-                    scrub(-step)
+                    scrub(-step, snap = event.nativeKeyEvent.repeatCount == 0)
                 } else {
                     seekDirectly(-step)
                 }
                 true
             }
             Key.DirectionRight, Key.MediaFastForward -> {
-                val step = seekStepMs(event.nativeKeyEvent.repeatCount)
+                val step = seekStep(event.nativeKeyEvent)
                 if (thumbnailsEnabled) {
-                    scrub(step)
+                    scrub(step, snap = event.nativeKeyEvent.repeatCount == 0)
                 } else {
                     seekDirectly(step)
                 }
@@ -578,10 +589,20 @@ private fun PlayerPill(text: String, icon: ImageVector, fill: Float?, modifier: 
     }
 }
 
-private fun seekStepMs(repeatCount: Int): Long = when {
-    repeatCount > 20 -> 60_000L
-    repeatCount > 5 -> 30_000L
-    else -> 10_000L
+/**
+ * Paso de ◀ ▶. Al tocar, 10 s. Al mantener, avanza en continuo según el tiempo que llevas pulsando (no por
+ * repeticiones, que cada mando manda a su ritmo): 15 s de película por segundo los primeros 2 s, luego 40, 90 y, a
+ * partir de 8 s, 180. Antes cada repetición saltaba 10, 30 y 60 s y se iba muy lejos sin poder afinar.
+ */
+internal fun holdSeekStepMs(repeatCount: Int, heldMs: Long, sinceLastMs: Long): Long {
+    if (repeatCount == 0) return SCRUB_STEP_MS
+    val filmSecondsPerSecond = when {
+        heldMs < 2_000 -> 15L
+        heldMs < 4_500 -> 40L
+        heldMs < 8_000 -> 90L
+        else -> 180L
+    }
+    return filmSecondsPerSecond * sinceLastMs.coerceIn(16L, 250L)
 }
 
 @Stable

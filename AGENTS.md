@@ -61,7 +61,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor lands on the chosen season, not the first.
 - Player seeking shows no frame thumbnails (removed at the owner's request: they loaded slowly and made the app feel
   broken); ◀ ▶ pause and pick the point on the bar; 1.2 s after the last press it jumps there and plays on its own
-  (OK jumps at once). Do not bring thumbnails back.
+  (OK jumps at once). A tap moves 10 s; holding moves continuously by real time held (`holdSeekStepMs`: 15, 40, 90,
+  then 180 s of film per second), not by key repeats, so you can stop where you want. Do not bring thumbnails back.
 - Player subtitles: only Spanish, English or unlabelled tracks are listed, and external search offers only Spanish and
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance
