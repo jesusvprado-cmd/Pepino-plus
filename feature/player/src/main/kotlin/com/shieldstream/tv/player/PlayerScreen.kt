@@ -164,13 +164,6 @@ fun PlayerScreen(
     val playback = rememberPlaybackState(player)
     var controlsVisible by remember { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
-    var seekFeedback by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(seekFeedback) {
-        if (seekFeedback != null) {
-            delay(900)
-            seekFeedback = null
-        }
-    }
 
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     /** Hora de la última pulsación de ◀ ▶ (o su repetición al mantener), para avanzar según el tiempo real. */
@@ -267,8 +260,7 @@ fun PlayerScreen(
         fun seekDirectly(stepMs: Long) {
             val duration = p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
             p.seekTo((p.currentPosition + stepMs).coerceIn(0L, duration))
-            // Manteniendo, cada paso es de menos de un segundo: no se cambia el aviso para no enseñar «0 s».
-            if (kotlin.math.abs(stepMs) >= 1_000) seekFeedback = if (stepMs < 0) "« ${-stepMs / 1000} s" else "${stepMs / 1000} s »"
+            // Sin recuadro con los segundos (lo quitó el dueño): la barra ya enseña dónde estás.
             showControls()
         }
 
@@ -351,7 +343,9 @@ fun PlayerScreen(
             Key.MediaPause -> { p.pause(); showControls(); true }
             Key.DirectionLeft, Key.MediaRewind -> {
                 val step = seekStep(event.nativeKeyEvent)
-                if (thumbnailsEnabled) {
+                // Manteniendo pulsado siempre se mueve la barra y se salta al soltar: saltar de verdad varias veces
+                // por segundo daba tirones en la Mi Box.
+                if (thumbnailsEnabled || event.nativeKeyEvent.repeatCount > 0) {
                     scrub(-step, snap = event.nativeKeyEvent.repeatCount == 0)
                 } else {
                     seekDirectly(-step)
@@ -360,7 +354,7 @@ fun PlayerScreen(
             }
             Key.DirectionRight, Key.MediaFastForward -> {
                 val step = seekStep(event.nativeKeyEvent)
-                if (thumbnailsEnabled) {
+                if (thumbnailsEnabled || event.nativeKeyEvent.repeatCount > 0) {
                     scrub(step, snap = event.nativeKeyEvent.repeatCount == 0)
                 } else {
                     seekDirectly(step)
@@ -469,17 +463,6 @@ fun PlayerScreen(
                     playback = playback,
                     scrubMs = scrubMs,
                     thumbnailsEnabled = thumbnailsEnabled,
-                )
-            }
-            seekFeedback?.let {
-                Text(
-                    text = it,
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
             }
         }
@@ -591,16 +574,16 @@ private fun PlayerPill(text: String, icon: ImageVector, fill: Float?, modifier: 
 
 /**
  * Paso de ◀ ▶. Al tocar, 10 s. Al mantener, avanza en continuo según el tiempo que llevas pulsando (no por
- * repeticiones, que cada mando manda a su ritmo): 15 s de película por segundo los primeros 2 s, luego 40, 90 y, a
- * partir de 8 s, 180. Antes cada repetición saltaba 10, 30 y 60 s y se iba muy lejos sin poder afinar.
+ * repeticiones, que cada mando manda a su ritmo): 30 s de película por segundo el primer segundo y medio, luego 75,
+ * 150 y, a partir de 6 s, 300. Antes cada repetición saltaba 10, 30 y 60 s y se iba muy lejos sin poder afinar.
  */
 internal fun holdSeekStepMs(repeatCount: Int, heldMs: Long, sinceLastMs: Long): Long {
     if (repeatCount == 0) return SCRUB_STEP_MS
     val filmSecondsPerSecond = when {
-        heldMs < 2_000 -> 15L
-        heldMs < 4_500 -> 40L
-        heldMs < 8_000 -> 90L
-        else -> 180L
+        heldMs < 1_500 -> 30L
+        heldMs < 3_500 -> 75L
+        heldMs < 6_000 -> 150L
+        else -> 300L
     }
     return filmSecondsPerSecond * sinceLastMs.coerceIn(16L, 250L)
 }

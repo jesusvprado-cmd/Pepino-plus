@@ -14,8 +14,8 @@ class HoldSeekStepTest {
     fun `holding moves smoothly and speeds up with time`() {
         val early = holdSeekStepMs(repeatCount = 3, heldMs = 600, sinceLastMs = 50)
         val late = holdSeekStepMs(repeatCount = 200, heldMs = 10_000, sinceLastMs = 50)
-        assertEquals(750L, early) // 15 s de película por segundo
-        assertEquals(9_000L, late) // 180 s por segundo
-        assertTrue(early < 1_000L)
+        assertEquals(1_500L, early) // 30 s de película por segundo
+        assertEquals(15_000L, late) // 300 s por segundo
+        assertTrue(early < late)
     }
 }
