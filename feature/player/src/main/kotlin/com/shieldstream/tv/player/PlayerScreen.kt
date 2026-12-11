@@ -165,6 +165,14 @@ fun PlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
 
+    // Recuadro «10 s »» en el centro: solo al tocar ◀ ▶ una vez, no al mantener pulsado (lo pidió el dueño).
+    var seekFeedback by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(seekFeedback) {
+        if (seekFeedback != null) {
+            delay(900)
+            seekFeedback = null
+        }
+    }
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     /** Hora de la última pulsación de ◀ ▶ (o su repetición al mantener), para avanzar según el tiempo real. */
     var lastSeekKeyAt by remember { mutableLongStateOf(0L) }
@@ -251,16 +259,20 @@ fun PlayerScreen(
         val p = player ?: return false
 
         // Cuánto se mueve con esta pulsación: 10 s al tocar; al mantener, un avance continuo que va acelerando.
-        fun seekStep(native: android.view.KeyEvent): Long {
+        fun seekStep(native: android.view.KeyEvent, forward: Boolean): Long {
             val step = holdSeekStepMs(native.repeatCount, native.eventTime - native.downTime, native.eventTime - lastSeekKeyAt)
             lastSeekKeyAt = native.eventTime
+            seekFeedback = if (native.repeatCount == 0) {
+                if (forward) "${step / 1000} s »" else "« ${step / 1000} s"
+            } else {
+                null
+            }
             return step
         }
 
         fun seekDirectly(stepMs: Long) {
             val duration = p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
             p.seekTo((p.currentPosition + stepMs).coerceIn(0L, duration))
-            // Sin recuadro con los segundos (lo quitó el dueño): la barra ya enseña dónde estás.
             showControls()
         }
 
@@ -292,8 +304,8 @@ fun PlayerScreen(
                 }
                 Key.MediaPlay -> { p.play(); true }
                 Key.MediaPause -> { p.pause(); true }
-                Key.MediaRewind -> { seekDirectly(-seekStep(event.nativeKeyEvent)); true }
-                Key.MediaFastForward -> { seekDirectly(seekStep(event.nativeKeyEvent)); true }
+                Key.MediaRewind -> { seekDirectly(-seekStep(event.nativeKeyEvent, forward = false)); true }
+                Key.MediaFastForward -> { seekDirectly(seekStep(event.nativeKeyEvent, forward = true)); true }
                 else -> false
             }
         }
@@ -342,7 +354,7 @@ fun PlayerScreen(
             Key.MediaPlay -> { p.play(); showControls(); true }
             Key.MediaPause -> { p.pause(); showControls(); true }
             Key.DirectionLeft, Key.MediaRewind -> {
-                val step = seekStep(event.nativeKeyEvent)
+                val step = seekStep(event.nativeKeyEvent, forward = false)
                 // Manteniendo pulsado siempre se mueve la barra y se salta al soltar: saltar de verdad varias veces
                 // por segundo daba tirones en la Mi Box.
                 if (thumbnailsEnabled || event.nativeKeyEvent.repeatCount > 0) {
@@ -353,7 +365,7 @@ fun PlayerScreen(
                 true
             }
             Key.DirectionRight, Key.MediaFastForward -> {
-                val step = seekStep(event.nativeKeyEvent)
+                val step = seekStep(event.nativeKeyEvent, forward = true)
                 if (thumbnailsEnabled || event.nativeKeyEvent.repeatCount > 0) {
                     scrub(step, snap = event.nativeKeyEvent.repeatCount == 0)
                 } else {
@@ -463,6 +475,17 @@ fun PlayerScreen(
                     playback = playback,
                     scrubMs = scrubMs,
                     thumbnailsEnabled = thumbnailsEnabled,
+                )
+            }
+            seekFeedback?.let {
+                Text(
+                    text = it,
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
             }
         }
