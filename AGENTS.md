@@ -156,6 +156,11 @@ Resuming plays the same source as last time: the player saves it in `WatchProgre
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
 Details waits for it while providers are still pending (`waitingForSavedSource`) instead of starting the first one.
 
+A source you leave for another one picked by hand (within 6 h of watching that title with it: bad audio sync, cuts…)
+is remembered per profile and title (`SourceRejectionRepository`, series share it across episodes) and goes to the end
+of the list next time, in Play, the «will play» pick and the fallback queue. It is not hidden; picking it again by hand
+forgives it.
+
 Continue Watching opens directly on the resumable item. OK resumes playback; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 
 ### Episode tracking

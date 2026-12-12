@@ -35,6 +35,8 @@ import com.shieldstream.tv.domain.MyListRepository
 import com.shieldstream.tv.domain.RequestRepository
 import com.shieldstream.tv.domain.TrackMemoryRepository
 import com.shieldstream.tv.data.repository.TrackMemoryRepositoryImpl
+import com.shieldstream.tv.domain.SourceRejectionRepository
+import com.shieldstream.tv.data.repository.SourceRejectionRepositoryImpl
 import com.shieldstream.tv.data.repository.RequestRepositoryImpl
 import dagger.Binds
 import dagger.Module
@@ -125,6 +127,10 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindTrackMemoryRepository(impl: TrackMemoryRepositoryImpl): TrackMemoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSourceRejectionRepository(impl: SourceRejectionRepositoryImpl): SourceRejectionRepository
 
     @Binds
     @Singleton

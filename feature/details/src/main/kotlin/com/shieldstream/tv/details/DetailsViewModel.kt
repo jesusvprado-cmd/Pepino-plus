@@ -15,6 +15,7 @@ import com.shieldstream.tv.domain.RealDebridRepository
 import com.shieldstream.tv.domain.MyListRepository
 import com.shieldstream.tv.domain.NextEpisode
 import com.shieldstream.tv.domain.SelectedContentHolder
+import com.shieldstream.tv.domain.SourceRejectionRepository
 import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.domain.SettingsRepository
 import com.shieldstream.tv.domain.TraktRepository
@@ -149,6 +150,7 @@ class DetailsViewModel @Inject constructor(
     private val downloads: com.shieldstream.tv.domain.DownloadsRepository,
     private val planner: DownloadPlanner,
     private val debridCache: com.shieldstream.tv.domain.DebridCacheRepository,
+    private val rejections: com.shieldstream.tv.domain.SourceRejectionRepository,
 ) : ViewModel() {
 
     /** Descargas (para enseñar el estado en la ficha y reproducir lo descargado). */
@@ -622,10 +624,12 @@ class DetailsViewModel @Inject constructor(
             val rest = c.eligibleSources(ready.sources.filter { it.id != source.id })
                 .filter { it.isCached || it.directUrl != null }
                 .distinctBy { it.infoHash.lowercase().ifBlank { it.id } }
-            (listOf(source) + com.shieldstream.tv.model.SourceSimilarity.orderBySimilarity(source, rest)).take(MAX_QUEUE)
+            (listOf(source) + demoteRejected(key, com.shieldstream.tv.model.SourceSimilarity.orderBySimilarity(source, rest)))
+                .take(MAX_QUEUE)
         } else {
             listOf(source)
         }
+        rememberSwitch(key, source)
         updateContent { it.copy(pendingPlay = false) }
         handoff(c, episode, key, fromStart = false, queue = queue, manualPick = !switchIfFails)
     }
@@ -648,7 +652,7 @@ class DetailsViewModel @Inject constructor(
         val ready = c.sources as? SourcesState.Ready ?: return null
         val key = downloadKey(c, c.selectedEpisode?.takeIf { c.isSeries }) ?: return null
         val eligible = c.eligibleSources(ready.sources)
-        return SourcePick.find(watchProgress.get(key)?.sourceId, eligible) ?: eligible.firstOrNull()
+        return SourcePick.find(watchProgress.get(key)?.sourceId, eligible) ?: demoteRejected(key, eligible).firstOrNull()
     }
 
     fun consumeMessage() = updateContent { it.copy(message = null) }
@@ -796,11 +800,12 @@ class DetailsViewModel @Inject constructor(
             WatchProgress.movieKey(item.id)
         }
         val savedSourceId = if (useSavedSource) watchProgress.get(key)?.sourceId else null
-        val savedIndex = SourcePick.indexIn(savedSourceId, sorted)
+        val demoted = demoteRejected(key, sorted)
+        val savedIndex = SourcePick.indexIn(savedSourceId, demoted)
         val ordered = if (savedIndex > 0) {
-            listOf(sorted[savedIndex]) + sorted.filterIndexed { index, _ -> index != savedIndex }
+            listOf(demoted[savedIndex]) + demoted.filterIndexed { index, _ -> index != savedIndex }
         } else {
-            sorted
+            demoted
         }
         val queue = c.eligibleSources(ordered.drop(startIndex), includeExcluded)
             .distinctBy { it.infoHash.lowercase() }
@@ -845,6 +850,22 @@ class DetailsViewModel @Inject constructor(
         )
         handoff(c, episode, key, fromStart, listOf(local))
         return true
+    }
+
+    /** Las fuentes que dejaste por otra en este título van al final (no se ocultan). */
+    private fun demoteRejected(progressKey: String, sources: List<StreamSource>): List<StreamSource> =
+        SourcePick.demote(rejections.rejected(SourceRejectionRepository.titleKeyOf(progressKey)), sources)
+
+    /**
+     * Si eliges a mano otra fuente poco después de ver este título con una (en las últimas [SWITCH_WINDOW_MS]), la
+     * anterior no te convenció (audio desincronizado, cortes...): se apunta para no proponerla primero la próxima vez.
+     */
+    private fun rememberSwitch(progressKey: String, chosen: StreamSource) {
+        val previous = watchProgress.get(progressKey)?.takeIf { System.currentTimeMillis() - it.updatedAt < SWITCH_WINDOW_MS }
+            ?.sourceId?.takeIf { it.isNotBlank() } ?: return
+        if (SourcePick.matches(previous, chosen)) return
+        val titleKey = SourceRejectionRepository.titleKeyOf(progressKey)
+        rejections.setRejected(titleKey, SourcePick.afterSwitch(rejections.rejected(titleKey), previous, chosen))
     }
 
     private fun downloadKey(c: DetailsUiState.Content, episode: Episode?): String? {
@@ -926,6 +947,7 @@ class DetailsViewModel @Inject constructor(
     private companion object {
         const val STARTUP_TRACE_TAG = "StartupTrace"
         const val MAX_QUEUE = 30
+        const val SWITCH_WINDOW_MS = 6L * 60 * 60 * 1000
         const val MIN_CACHED_TO_START = 3
     }
 }

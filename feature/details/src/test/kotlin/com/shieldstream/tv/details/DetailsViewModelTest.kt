@@ -430,6 +430,11 @@ class DetailsViewModelTest {
                 )
             },
             holder = holder,
+            rejections = object : com.shieldstream.tv.domain.SourceRejectionRepository {
+                private val store = mutableMapOf<String, List<String>>()
+                override fun rejected(titleKey: String) = store[titleKey].orEmpty()
+                override fun setRejected(titleKey: String, picks: List<String>) { store[titleKey] = picks }
+            },
             watchProgress = watchProgress ?: mockk<WatchProgressRepository>(relaxed = true) {
                 every { progress } returns MutableStateFlow(emptyMap())
             },

@@ -18,6 +18,7 @@ class ProfileDataCleaner @Inject constructor(
             WatchProgressRepositoryImpl.prefsNameFor(profileId),
             MyListRepositoryImpl.prefsNameFor(profileId),
             EpisodeTrackingRepositoryImpl.prefsNameFor(profileId),
+            SourceRejectionRepositoryImpl.prefsNameFor(profileId),
         )) {
             // Mínimo Android 8: siempre se puede borrar el archivo entero.
             context.deleteSharedPreferences(name)

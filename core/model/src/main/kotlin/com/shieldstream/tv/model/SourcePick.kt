@@ -36,6 +36,28 @@ object SourcePick {
 
     fun find(saved: String?, sources: List<StreamSource>): StreamSource? = sources.getOrNull(indexIn(saved, sources))
 
+    /** True si [saved] es esta misma fuente (por id, archivo o título, como [indexIn]). */
+    fun matches(saved: String?, source: StreamSource): Boolean = indexIn(saved, listOf(source)) == 0
+
+    /**
+     * Fuentes que dejaste por otra en este título (audio desincronizado, cortes...): van al final, en el mismo orden,
+     * para no volver a proponerlas primero. No se ocultan.
+     */
+    fun demote(rejected: List<String>, sources: List<StreamSource>): List<StreamSource> {
+        if (rejected.isEmpty()) return sources
+        val (bad, good) = sources.partition { s -> rejected.any { matches(it, s) } }
+        return good + bad
+    }
+
+    /**
+     * Lista de descartadas tras cambiar a mano de [previous] a [chosen]: se añade la anterior y se perdona la elegida
+     * (si vuelves a una que habías dejado, deja de estar castigada). Solo las [MAX_REJECTED] últimas.
+     */
+    fun afterSwitch(current: List<String>, previous: String, chosen: StreamSource): List<String> =
+        (current.filterNot { matches(it, chosen) || it == previous } + previous).takeLast(MAX_REJECTED)
+
+    const val MAX_REJECTED = 20
+
     /** Sin tamaño conocido en alguno de los dos, vale el nombre. */
     private fun sameSize(a: Long, b: Long) = a <= 0L || b <= 0L || a == b
 }
