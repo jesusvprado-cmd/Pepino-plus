@@ -112,6 +112,8 @@ fun TracksPanel(
     onAudioSelected: (Format) -> Unit = {},
     onSubtitleSelected: (Format) -> Unit = {},
     onSubtitlesOff: () -> Unit = {},
+    sources: List<PlayerSourceOption> = emptyList(),
+    onPickSource: (Int) -> Unit = {},
 ) {
     val texts = rememberTexts()
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
@@ -127,14 +129,17 @@ fun TracksPanel(
 
     var showExternal by remember { mutableStateOf(false) }
     var showAppearance by remember { mutableStateOf(false) }
+    var showSources by remember { mutableStateOf(false) }
 
     Box(
         Modifier
             .fillMaxSize()
             // Editando subtítulos se deja ver el vídeo (en pausa) para ver el cambio sobre la imagen real.
             .background(if (showAppearance) Color.Transparent else Color.Black.copy(alpha = 0.85f))
-            .onBackKey(enabled = showExternal || showAppearance) {
-                if (showExternal) {
+            .onBackKey(enabled = showExternal || showAppearance || showSources) {
+                if (showSources) {
+                    showSources = false
+                } else if (showExternal) {
                     showExternal = false
                     onCloseExternal()
                 } else {
@@ -148,6 +153,7 @@ fun TracksPanel(
                 onSearch = onSearchExternal,
                 onPick = onPickExternal,
             )
+            showSources -> SourcesView(sources = sources, cardStyle = cardStyle, onPick = onPickSource)
             showAppearance -> LiveSubtitleEditor(
                 player = player,
                 appearance = appearance,
@@ -189,8 +195,16 @@ fun TracksPanel(
                     )
                 }
             }
-            val playback = remember(playbackSpeed, sleepTimer, sleepTimerRemainingMinutes, videoFit) {
-                listOf(
+            val currentSource = sources.firstOrNull { it.current }
+            val playback = remember(playbackSpeed, sleepTimer, sleepTimerRemainingMinutes, videoFit, currentSource, sources.size) {
+                listOfNotNull(
+                    TrackOption(
+                        key = "p_source",
+                        title = texts.get(StringsR.string.player_source) + " ›",
+                        detail = currentSource?.title.orEmpty(),
+                        selected = false,
+                        onSelect = { showSources = true },
+                    ).takeIf { sources.size > 1 },
                     TrackOption(
                         key = "p_speed",
                         title = texts.get(StringsR.string.player_speed),
@@ -233,7 +247,7 @@ fun TracksPanel(
         // izquierda ya explica cómo se maneja.
         if (!showAppearance) {
             Text(
-                text = if (showExternal) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles)
+                text = if (showExternal || showSources) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles)
                 else if (isEpisode) localizedStringResource(StringsR.string.player_back_to_return_to_the_episode)
                 else localizedStringResource(StringsR.string.player_back_to_return_to_the_movie),
                 color = AppColors.TextTertiary,
@@ -417,6 +431,46 @@ private fun ExternalSubtitlesView(
         }
     }
 }
+
+/** Lista de fuentes de la cola: la que suena lleva el ✓ y el cursor empieza en ella. */
+@Composable
+private fun SourcesView(sources: List<PlayerSourceOption>, cardStyle: Boolean, onPick: (Int) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
+    val options = sources.map { s ->
+        TrackOption(key = "src_${s.index}", title = s.title, detail = s.detail, selected = s.current, onSelect = { onPick(s.index) })
+    }
+    Box(Modifier.fillMaxSize().padding(bottom = 32.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(SourcesColumnWidth)
+                .height(TracksPanelHeight)
+                .then(if (cardStyle) Modifier.background(TracksPanelColor, RoundedCornerShape(18.dp)) else Modifier)
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+        ) {
+            Text(
+                text = localizedStringResource(StringsR.string.player_source_hint),
+                color = AppColors.TextTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 14.dp, bottom = 6.dp),
+            )
+            OptionColumn(
+                title = localizedStringResource(StringsR.string.player_source),
+                options = options,
+                emptyText = "",
+                onClick = { it.onSelect() },
+                focusIndex = options.indexOfFirst { it.selected }.coerceAtLeast(0),
+                focusRequester = focus,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+private val SourcesColumnWidth = 720.dp
 
 @Composable
 private fun StatusText(text: String) {

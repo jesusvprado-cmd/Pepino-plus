@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -62,6 +63,14 @@ sealed interface PlayerUiState {
     data class Resolving(val message: String, val attempt: Int, val total: Int) : PlayerUiState
     data object Playing : PlayerUiState
     data class Error(val message: String) : PlayerUiState
+}
+
+/** Una fuente de la cola en el panel del reproductor. */
+data class PlayerSourceOption(val index: Int, val title: String, val detail: String, val current: Boolean)
+
+internal fun formatSourceSize(bytes: Long): String {
+    val gb = bytes / (1024.0 * 1024.0 * 1024.0)
+    return if (gb >= 1) String.format(java.util.Locale.US, "%.1f GB", gb) else String.format(java.util.Locale.US, "%.0f MB", gb * 1024)
 }
 
 sealed interface SkipPromptUiState {
@@ -96,6 +105,7 @@ class PlayerViewModel @Inject constructor(
     private val skipSegmentsRepository: SkipSegmentsRepository,
     private val trackMemory: TrackMemoryRepository,
     private val texts: Texts,
+    private val rejections: com.shieldstream.tv.domain.SourceRejectionRepository,
 ) : ViewModel() {
 
     private val _player = MutableStateFlow<ExoPlayer?>(null)
@@ -197,6 +207,14 @@ class PlayerViewModel @Inject constructor(
     private var resolvedUrl: String? = null
     private var playingFileName: String? = null
     private var currentSourceId: String? = null
+    /** Cambio de fuente desde el panel: la nueva empieza en este punto exacto (no en el último progreso guardado). */
+    private var manualSwitchPositionMs: Long? = null
+    private val currentQueueIndex = MutableStateFlow(-1)
+
+    /** Fuentes de la cola para el panel (pestaña «Fuente»), con la que suena marcada. */
+    val sourceOptions: StateFlow<List<PlayerSourceOption>> = currentQueueIndex
+        .map { current -> queueSnapshot.mapIndexed { index, s -> s.toOption(index, current == index) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private var resumePositionMs = 0L
 
     private var playbackRetries = 0
@@ -287,7 +305,8 @@ class PlayerViewModel @Inject constructor(
         playingFileName = source.fileName ?: source.title
         // Se guarda la fuente entera (archivo, título, tamaño), no solo su id, que en algunos addons cambia cada vez.
         currentSourceId = com.shieldstream.tv.model.SourcePick.encode(source)
-        val resumeAt = savedResumePosition()
+        currentQueueIndex.value = event.index
+        val resumeAt = manualSwitchPositionMs?.also { manualSwitchPositionMs = null } ?: savedResumePosition()
         trackSelectionToRestore = null // Es otra fuente: las pistas de la anterior no aplican.
         launchPlayer(event.url, startPositionMs = resumeAt)
         if (resumeAt > 0) _notice.value = texts.get(StringsR.string.player_resume_from, formatTime(resumeAt))
@@ -297,6 +316,35 @@ class PlayerViewModel @Inject constructor(
         startProgressSaver()
         startSegmentsWatcher()
     }
+
+    /**
+     * Cambio de fuente a mano sin salir: sigue en el mismo minuto con la elegida (y tus pistas, que se reaplican). La
+     * que dejas se apunta como «no me convenció» para este título, igual que al cambiarla desde la ficha.
+     */
+    fun pickSource(index: Int) {
+        val p = _player.value ?: return
+        if (index == currentQueueIndex.value || index !in queueSnapshot.indices) return
+        val chosen = queueSnapshot[index]
+        val previous = currentSourceId
+        val key = progressKey
+        if (previous != null && key != null && !com.shieldstream.tv.model.SourcePick.matches(previous, chosen)) {
+            val titleKey = com.shieldstream.tv.domain.SourceRejectionRepository.titleKeyOf(key)
+            rejections.setRejected(titleKey, com.shieldstream.tv.model.SourcePick.afterSwitch(rejections.rejected(titleKey), previous, chosen))
+        }
+        manualSwitchPositionMs = p.currentPosition
+        switchSource(p, SourceFailoverAction.SwitchSource(index, texts.get(StringsR.string.player_switching_source)), savePosition = true)
+    }
+
+    private fun com.shieldstream.tv.model.StreamSource.toOption(index: Int, current: Boolean) = PlayerSourceOption(
+        index = index,
+        title = describeSource(this),
+        detail = listOfNotNull(
+            sizeBytes.takeIf { it > 0 }?.let(::formatSourceSize),
+            provider.takeIf { it.isNotBlank() },
+            texts.get(StringsR.string.player_source_instant).takeIf { isCached || directUrl != null },
+        ).joinToString(" · ").ifBlank { title.take(60) },
+        current = current,
+    )
 
     fun clearNotice() {
         _notice.value = null

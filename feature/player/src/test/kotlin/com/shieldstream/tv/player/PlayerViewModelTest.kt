@@ -322,6 +322,7 @@ class PlayerViewModelTest {
                 skipSegmentsRepository = mockk<SkipSegmentsRepository>(relaxed = true),
                 trackMemory = mockk(relaxed = true),
                 texts = mockk<Texts>(relaxed = true),
+                rejections = mockk(relaxed = true),
             ),
         )
     }

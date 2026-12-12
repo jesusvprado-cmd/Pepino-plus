@@ -84,6 +84,10 @@
     <string name="player_evaluating_candidates">Testing %1$d candidates · %2$d reference cues</string>
     <string name="player_track_number">Track %1$d</string>
     <string name="player_subtitle_number">Subtitle %1$d</string>
+    <string name="player_source">Source</string>
+    <string name="player_source_instant">Instant</string>
+    <string name="player_switching_source">Switching source…</string>
+    <string name="player_source_hint">Same minute: pick another one if this one has bad sync or cuts</string>
     <string name="player_playback">Playback</string>
     <string name="player_speed">Speed</string>
     <string name="player_speed_passthrough_note">Dolby/DTS audio switches to stereo</string>

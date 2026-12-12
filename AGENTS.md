@@ -161,6 +161,11 @@ is remembered per profile and title (`SourceRejectionRepository`, series share i
 of the list next time, in Play, the «will play» pick and the fallback queue. It is not hidden; picking it again by hand
 forgives it.
 
+The player panel (Reproducción column) has «Fuente ›» when the queue has more than one source: it lists the queue
+(quality · HDR · castellano, then size · provider · «Al instante») with the current one ticked, and picking one
+switches without leaving, at the same position (`PlayerViewModel.pickSource`), re-applying your tracks and recording
+the left source as rejected, like a switch from Details.
+
 Continue Watching opens directly on the resumable item. OK resumes playback; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 
 ### Episode tracking

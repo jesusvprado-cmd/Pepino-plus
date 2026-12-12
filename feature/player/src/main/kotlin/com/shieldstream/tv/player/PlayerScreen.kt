@@ -99,6 +99,7 @@ fun PlayerScreen(
 ) {
     val player by viewModel.player.collectAsStateWithLifecycle()
     val videoInfo by viewModel.videoInfo.collectAsStateWithLifecycle()
+    val sourceOptions by viewModel.sourceOptions.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val title by viewModel.title.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -540,6 +541,11 @@ fun PlayerScreen(
                     onAudioSelected = viewModel::rememberAudio,
                     onSubtitleSelected = viewModel::rememberSubtitle,
                     onSubtitlesOff = viewModel::rememberSubtitlesOff,
+                    sources = sourceOptions,
+                    onPickSource = { index ->
+                        tracksOpen = false
+                        viewModel.pickSource(index)
+                    },
                 )
             }
         }
