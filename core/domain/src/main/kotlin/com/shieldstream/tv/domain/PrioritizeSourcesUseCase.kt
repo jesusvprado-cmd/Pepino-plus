@@ -24,6 +24,7 @@ class PrioritizeSourcesUseCase {
         preferred: PreferredQuality = PreferredQuality.DV_4K,
     ): List<StreamSource> {
         val sorted = sources
+            .filterNot(com.shieldstream.tv.model.UnwantedSources::isUnwanted)
             .filterNot {
                 it.videoCodec == VideoCodec.AV1 && AV1_4K.containsMatchIn(it.title) &&
                     !it.title.contains("1080p", ignoreCase = true) && VideoCodec.AV1 !in hardwareVideoCodecs

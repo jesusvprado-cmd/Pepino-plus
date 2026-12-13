@@ -102,7 +102,7 @@ class PrioritizeSourcesUseCaseTest {
         ).map { it.id }
 
         // Castellano en caché (a igual calidad, 3 antes que 2), castellano sin caché y luego el resto por calidad.
-        assertEquals(listOf("cast", "spa", "cast-uncached", "en4k", "lat", "vose"), result)
+        assertEquals(listOf("cast", "spa", "cast-uncached", "en4k", "vose"), result) // solo latino: fuera
     }
 
     @Test

@@ -88,6 +88,16 @@ object SpanishAudio {
         Regex("""(?i)${L}subtitulad[oa]s?$R"""),
     )
 
+    /** Habla de latino y no de castellano: ni en el nombre ni con la bandera de España. */
+    fun isLatinoOnly(text: String, languages: List<String> = emptyList()): Boolean {
+        var audio = text
+        for (phrase in subtitlePhrases) audio = phrase.replace(audio, " ")
+        val saysLatino = latino.containsMatchIn(audio) || latUpper.containsMatchIn(audio) ||
+            ("LAT" in languages && "ES" !in languages)
+        val saysCastellano = castellano.containsMatchIn(audio) || castUpper.containsMatchIn(audio) || "ES" in languages
+        return saysLatino && !saysCastellano
+    }
+
     fun score(source: StreamSource): Int =
         score(source.title + " " + source.fileName.orEmpty(), source.languages)
 

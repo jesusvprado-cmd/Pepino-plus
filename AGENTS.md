@@ -152,6 +152,11 @@ The setup has four numbered steps: catalog, debrid, extra subtitles, then langua
 
 `SelectedContentHolder` carries the selected item, optional episode target, playback queue, and one-shot autoplay state. Continue Watching uses Details as an autoplay handoff so source resolution, Spanish-source policy, and resume-position behavior stay centralized. Do not build a second playback-resolution path in Home.
 
+Some sources are never offered (owner's request, `UnwantedSources`, applied in `PrioritizeSourcesUseCase`, so Details,
+Play, the player queue and downloads): cinema recordings (CAM, HDCAM, CAMRip, TS, HD-TS, TeleSync, HDTC, telecine;
+bare CAM/TS only in capitals, because «.ts» is a file extension) and Latin-American-only Spanish (says latino/LAT and
+nothing of castellano or the Spanish flag).
+
 Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
 Details waits for it while providers are still pending (`waitingForSavedSource`) instead of starting the first one.
