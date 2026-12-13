@@ -49,5 +49,13 @@ object UnwantedSources {
         return foreign && SpanishAudio.score(text) == 0 && !englishWords.containsMatchIn(text)
     }
 
-    fun isUnwanted(source: StreamSource): Boolean = isCinemaRip(source) || isLatinoOnly(source) || isOtherLanguage(source)
+    /**
+     * Nadie la comparte (0 semillas) y el debrid no la tiene: no llegaría a bajarse. Si ya está en el debrid («al
+     * instante») se queda, porque se reproduce igual aunque no tenga semillas. Sin dato de semillas, también se queda.
+     */
+    fun isDead(source: StreamSource): Boolean =
+        source.seeders == 0 && !source.isCached && source.directUrl == null && source.resolveUrl == null
+
+    fun isUnwanted(source: StreamSource): Boolean =
+        isCinemaRip(source) || isLatinoOnly(source) || isOtherLanguage(source) || isDead(source)
 }

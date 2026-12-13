@@ -58,4 +58,13 @@ class UnwantedSourcesTest {
         assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.ITA.ENG.WEB")))
         assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.FRENCH.Castellano")))
     }
+
+    @Test
+    fun `zero seeds go away unless the debrid already has it`() {
+        val base = source("Film.2025.1080p.WEB")
+        assertTrue(UnwantedSources.isDead(base.copy(seeders = 0, isCached = false)))
+        assertFalse(UnwantedSources.isDead(base.copy(seeders = 0, isCached = true)))
+        assertFalse(UnwantedSources.isDead(base.copy(seeders = 3, isCached = false)))
+        assertFalse(UnwantedSources.isDead(base.copy(seeders = null, isCached = false)))
+    }
 }

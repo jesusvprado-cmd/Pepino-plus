@@ -158,6 +158,7 @@ bare CAM/TS only in capitals, because «.ts» is a file extension) and Latin-Ame
 nothing of castellano or the Spanish flag), and other languages: with the addon's flags one must be ES or EN (or
 MULTI); without flags only a name that says another language (FRENCH, ITA, Dublado…) and nothing of Spanish or English
 is dropped, since unlabelled releases are usually English.
+Sources with 0 seeds are dropped too unless the debrid already has them («Al instante»), which play anyway.
 
 Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
