@@ -2,7 +2,8 @@ package com.shieldstream.tv.model
 
 /**
  * Fuentes que nunca se ofrecen (lo pidió el dueño): grabaciones de cine (CAM, TS, telecine), que aunque digan 1080p
- * se ven mal, y las que solo traen español latino (sin castellano).
+ * se ven mal, las que solo traen español latino (sin castellano) y las que vienen en otros idiomas (solo se quieren
+ * las que traen español o inglés, o ambos).
  */
 object UnwantedSources {
     private const val L = """(?<![\p{L}\p{N}])"""
@@ -26,5 +27,27 @@ object UnwantedSources {
     fun isLatinoOnly(source: StreamSource): Boolean =
         SpanishAudio.isLatinoOnly(source.title + " " + source.fileName.orEmpty(), source.languages)
 
-    fun isUnwanted(source: StreamSource): Boolean = isCinemaRip(source) || isLatinoOnly(source)
+    /** Palabras de otros idiomas en el nombre (en mayúsculas los códigos cortos, para no confundirlos con palabras). */
+    private val otherLanguageWords = Regex(
+        """(?i)$L(french|truefrench|vff|vfq|vf2|vostfr|italian|italiano|german|deutsch|russian|hindi|tamil|telugu|""" +
+            """portugu[eê]s\w*|dublado|legendado|japanese|korean|chinese|mandarin|cantonese|turkish|polish|dutch|""" +
+            """arabic|thai|vietnamese|ukrainian|czech|hungarian|swedish|danish|norwegian|finnish)$R""",
+    )
+    private val otherLanguageCodes = Regex("""$L(ITA|GER|RUS|FRE|FRA|POR|JAP|JPN|KOR|CHI|HIN|TUR|POL|UKR)$R""")
+    private val englishWords = Regex("""(?i)$L(eng|english|ingl[eé]s)$R""")
+
+    /**
+     * Viene en otro idioma y no trae ni español ni inglés. Con banderas (idiomas que da el addon): alguna tiene que ser
+     * España o inglés. Sin banderas, solo se quita si el nombre dice otro idioma y nada de español ni de inglés (las
+     * releases sin idioma suelen ser en inglés y se quedan).
+     */
+    fun isOtherLanguage(source: StreamSource): Boolean {
+        val langs = source.languages.map { it.uppercase() }
+        if (langs.isNotEmpty()) return langs.none { it == "ES" || it == "EN" || it == "MULTI" }
+        val text = source.title + " " + source.fileName.orEmpty()
+        val foreign = otherLanguageWords.containsMatchIn(text) || otherLanguageCodes.containsMatchIn(text)
+        return foreign && SpanishAudio.score(text) == 0 && !englishWords.containsMatchIn(text)
+    }
+
+    fun isUnwanted(source: StreamSource): Boolean = isCinemaRip(source) || isLatinoOnly(source) || isOtherLanguage(source)
 }

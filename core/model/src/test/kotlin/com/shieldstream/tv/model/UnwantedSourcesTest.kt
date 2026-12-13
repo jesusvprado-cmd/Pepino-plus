@@ -43,4 +43,19 @@ class UnwantedSourcesTest {
         assertFalse(UnwantedSources.isLatinoOnly(source("Pelicula 2025 1080p", languages = listOf("ES", "LAT"))))
         assertFalse(UnwantedSources.isLatinoOnly(source("Pelicula.2025.1080p.Castellano")))
     }
+
+    @Test
+    fun `only spanish or english sources stay`() {
+        assertTrue(UnwantedSources.isOtherLanguage(source("Film 2025 1080p", languages = listOf("FR"))))
+        assertTrue(UnwantedSources.isOtherLanguage(source("Film 2025 1080p", languages = listOf("IT", "DE"))))
+        assertTrue(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.TRUEFRENCH.WEB")))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.iTA.WEB"))) // «iTA» no es código en mayúsculas
+        assertTrue(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.ITA.WEB")))
+        assertTrue(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.Dublado")))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film 2025 1080p", languages = listOf("FR", "EN"))))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film 2025 1080p", languages = listOf("ES"))))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.WEB-DL")))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.ITA.ENG.WEB")))
+        assertFalse(UnwantedSources.isOtherLanguage(source("Film.2025.1080p.FRENCH.Castellano")))
+    }
 }
