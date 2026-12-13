@@ -112,6 +112,8 @@ fun ActionMenuDialog(
     onDismiss: () -> Unit,
     scrimAlpha: Float = 0.82f,
     consumeOpeningKeyRelease: Boolean = false,
+    /** Ancho fijo para menús cortos (salir): sin él, entre 380 y 560 dp según el texto. */
+    width: androidx.compose.ui.unit.Dp? = null,
 ) {
     val firstActionRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -129,7 +131,7 @@ fun ActionMenuDialog(
     ) {
         Column(
             Modifier
-                .widthIn(min = 380.dp, max = 560.dp)
+                .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 380.dp, max = 560.dp))
                 .background(AppColors.BackgroundRaised, RoundedCornerShape(18.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 24.dp, vertical = 22.dp),
