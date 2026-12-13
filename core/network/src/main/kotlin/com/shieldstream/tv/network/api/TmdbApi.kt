@@ -155,6 +155,12 @@ interface TmdbApi {
         @Query("append_to_response") append: String = "combined_credits",
     ): TmdbPersonDto
 
+    @GET("3/movie/{id}/release_dates")
+    suspend fun movieReleaseDates(
+        @Path("id") id: Int,
+        @Query("api_key") key: String,
+    ): com.shieldstream.tv.network.dto.TmdbReleaseDatesDto
+
     @GET("3/movie/{id}/external_ids")
     suspend fun movieExternalIds(
         @Path("id") id: Int,

@@ -73,6 +73,7 @@ data class TmdbReleaseCountryDto(
 data class TmdbReleaseDateDto(
     val certification: String = "",
     val type: Int = 0,
+    val release_date: String = "",
 )
 
 @Serializable

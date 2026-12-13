@@ -74,6 +74,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var profiles: ProfileRepository
 
+    @Inject
+    lateinit var releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrace.mark("Activity.onCreate")
         super.onCreate(savedInstanceState)
@@ -93,7 +96,11 @@ class MainActivity : ComponentActivity() {
             val lightweightUi by settings.lightweightUi.collectAsState(initial = settings.lightweightUiEnabled)
             val softBackdrops by settings.softBackdrops.collectAsState(initial = settings.softBackdropsEnabled)
             val highResBackdrops by settings.highResBackdrops.collectAsState(initial = settings.highResBackdropsEnabled)
+            // Se pasa el State (sin leerlo aquí): solo se recompone cada carátula cuyo dato cambia.
+            val releaseMap = releaseWindows.windows.collectAsState()
+            val releaseLookup = remember { com.shieldstream.tv.ui.component.ReleaseWindowLookup(releaseMap, releaseWindows::request) }
             CompositionLocalProvider(
+                com.shieldstream.tv.ui.component.LocalReleaseWindows provides releaseLookup,
                 LocalLightweightUi provides lightweightUi,
                 LocalSoftBackdrops provides softBackdrops,
                 LocalHighResBackdrops provides highResBackdrops,

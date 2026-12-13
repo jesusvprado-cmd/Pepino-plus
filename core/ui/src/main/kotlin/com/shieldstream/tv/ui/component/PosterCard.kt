@@ -65,6 +65,42 @@ data class PosterFocus(val scale: Float = FocusStyle.PosterScale)
 
 val LocalPosterFocus = staticCompositionLocalOf { PosterFocus() }
 
+/**
+ * Si las películas ya se pueden ver en casa ([windows] por id de TMDB) y cómo pedir el dato de una ([request]). Lo da
+ * la actividad; sin él, las carátulas se ven siempre normales.
+ */
+class ReleaseWindowLookup(
+    val windows: androidx.compose.runtime.State<Map<String, com.shieldstream.tv.model.ReleaseWindow>>,
+    val request: (String) -> Unit,
+)
+
+val LocalReleaseWindows = staticCompositionLocalOf<ReleaseWindowLookup?> { null }
+
+/** Películas aún sin fuentes (solo en cines o sin estrenar): carátula en blanco y negro y algo más oscura. */
+private val NoSourcesFilter = run {
+    val k = 0.55f
+    androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+        androidx.compose.ui.graphics.ColorMatrix(
+            floatArrayOf(
+                0.2126f * k, 0.7152f * k, 0.0722f * k, 0f, 0f,
+                0.2126f * k, 0.7152f * k, 0.0722f * k, 0f, 0f,
+                0.2126f * k, 0.7152f * k, 0.0722f * k, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
+}
+
+/** En qué punto está esta película (null si no es película o aún no se sabe); pide el dato la primera vez. */
+@Composable
+private fun releaseWindowOf(item: CatalogItem): com.shieldstream.tv.model.ReleaseWindow? {
+    val lookup = LocalReleaseWindows.current ?: return null
+    if (item.type != com.shieldstream.tv.model.MediaType.MOVIE) return null
+    androidx.compose.runtime.LaunchedEffect(item.id) { lookup.request(item.id) }
+    val window by remember(item.id, lookup) { androidx.compose.runtime.derivedStateOf { lookup.windows.value[item.id] } }
+    return window
+}
+
 /** Escala al enfocar como en Bambi (animada, salvo con la interfaz ligera). */
 @Composable
 private fun focusScale(focused: Boolean, target: Float): Float =
@@ -94,6 +130,9 @@ fun PosterCard(
     var focused by remember { mutableStateOf(false) }
     val style = LocalPosterFocus.current
     val scale = focusScale(focused, style.scale)
+    val window = releaseWindowOf(item)
+    val noSources = window == com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS ||
+        window == com.shieldstream.tv.model.ReleaseWindow.UPCOMING
 
     val poster = @Composable { outer: Modifier ->
         Box(
@@ -120,6 +159,8 @@ fun PosterCard(
                     model = item.posterUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
+                    // Sin fuentes todavía: en gris; con el cursor encima recupera el color.
+                    colorFilter = if (noSources && !focused) NoSourcesFilter else null,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -147,7 +188,7 @@ fun PosterCard(
     } else {
         Column(Modifier.zIndex(if (focused) 1f else 0f).width(width)) {
             poster(modifier)
-            PosterCaption(item, focused, scale, width)
+            PosterCaption(item, focused, scale, width, window)
         }
     }
 }
@@ -157,14 +198,26 @@ fun PosterCard(
  * baja lo que crece la carátula, para que esta no lo tape.
  */
 @Composable
-internal fun PosterCaption(item: CatalogItem, focused: Boolean, scale: Float, width: Dp) {
+internal fun PosterCaption(
+    item: CatalogItem,
+    focused: Boolean,
+    scale: Float,
+    width: Dp,
+    window: com.shieldstream.tv.model.ReleaseWindow? = null,
+) {
     // Las listas de TMDB solo traen el número del género: se traduce aquí, al idioma de la app.
     val genreRes = remember(item.genres, item.genreIds) {
         if (item.genres.isEmpty()) item.genreIds.firstNotNullOfOrNull(::tmdbGenreResource) else null
     }
     val genre = item.genres.firstOrNull() ?: genreRes?.let { localizedStringResource(it) }
-    val details = remember(item.year, genre) {
-        listOfNotNull(item.year?.toString(), genre).joinToString(" · ")
+    val note = when (window) {
+        com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS -> localizedStringResource(R.string.poster_in_cinemas_only)
+        com.shieldstream.tv.model.ReleaseWindow.UPCOMING -> localizedStringResource(R.string.poster_coming_soon)
+        else -> null
+    }
+    // Sin fuentes todavía se dice por qué en lugar del género.
+    val details = remember(item.year, genre, note) {
+        note ?: listOfNotNull(item.year?.toString(), genre).joinToString(" · ")
     }
     Column(
         Modifier

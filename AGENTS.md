@@ -118,6 +118,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   want movies and series mixed): one row per platform (Netflix, Prime Video, Max, Disney+, Apple TV+) with the most
   popular titles included in the subscription in Spain (`watch_region=ES`, flatrate). Names only, no logos. Its row titles
   are just the platform name, without the «Plataformas ·» prefix other categories get.
+- Movie posters without sources yet (only in cinemas, or not released) are grey and a bit darker, and their caption says
+  «Solo en cines» / «Próximamente» instead of «year · genre»; with the cursor they get their colour back. Decided from
+  TMDB release dates (`ReleaseWindows.classify`: a digital/physical/TV date already past = available; cinema-only for
+  at most 180 days, since TMDB misses digital dates of old films), asked only for the posters on screen
+  (`ReleaseWindowRepository`, 3 at a time, saved; non-available rechecked after 12 h) and handed to `PosterCard` through
+  `LocalReleaseWindows`.
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered
