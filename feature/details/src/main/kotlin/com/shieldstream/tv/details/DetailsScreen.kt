@@ -329,15 +329,8 @@ private fun DetailsContent(
             if (people.isNotEmpty()) {
                 Spacer(Modifier.height(28.dp))
                 val shown = people.distinctBy { it.id }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    SectionTitle(localizedStringResource(StringsR.string.details_cast))
-                    Text(
-                        text = shown.size.toString(),
-                        color = Grey,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 10.dp, bottom = 5.dp),
-                    )
-                }
+                // Sin el número de personas al lado (a petición del dueño: no aporta nada).
+                SectionTitle(localizedStringResource(StringsR.string.details_cast))
                 PeopleRow(
                     people = shown,
                     enabled = interactive,
