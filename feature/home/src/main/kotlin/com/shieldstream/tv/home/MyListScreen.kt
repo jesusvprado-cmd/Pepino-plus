@@ -95,13 +95,10 @@ fun MyListScreen(
             is MyListUiState.Empty -> s.hideCompleted
             MyListUiState.Loading -> false
         }
+        // Una sola fila (a petición del dueño: antes había título, dos filas con siete botones y un aviso): el tipo a la
+        // izquierda y un botón de orden a la derecha, que con OK pasa al siguiente. Sin «Mi lista» (ya está en verde
+        // arriba) ni «Mantén OK para opciones». Las series terminadas van al final en vez de un botón para ocultarlas.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                localizedStringResource(StringsR.string.home_my_list),
-                color = Color.White,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-            Spacer(Modifier.width(24.dp))
             val current = when (val s = state) {
                 is MyListUiState.Content -> s.filter
                 is MyListUiState.Empty -> s.filter
@@ -116,25 +113,17 @@ fun MyListScreen(
                 Spacer(Modifier.width(8.dp))
             }
             Spacer(Modifier.weight(1f))
-            if (state is MyListUiState.Content) {
-                Text(localizedStringResource(StringsR.string.home_hold_ok_to_remove), color = AppColors.TextTertiary, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            listOf(
-                MyListSort.NEW_FIRST to localizedStringResource(StringsR.string.home_new_first),
-                MyListSort.RECENT to localizedStringResource(StringsR.string.home_recent),
-                MyListSort.TITLE to localizedStringResource(StringsR.string.home_a_z),
-            ).forEach { (value, label) ->
-                FilterChip(label = label, selected = value == currentSort, onClick = { viewModel.setSort(value) })
-                Spacer(Modifier.width(8.dp))
-            }
-            Spacer(Modifier.weight(1f))
+            val sortLabel = localizedStringResource(
+                when (currentSort) {
+                    MyListSort.NEW_FIRST -> StringsR.string.home_new_first
+                    MyListSort.RECENT -> StringsR.string.home_recent
+                    MyListSort.TITLE -> StringsR.string.home_a_z
+                },
+            )
             FilterChip(
-                label = localizedStringResource(StringsR.string.home_hide_completed),
-                selected = hidingCompleted,
-                onClick = viewModel::toggleHideCompleted,
+                label = localizedStringResource(StringsR.string.home_sort_label, sortLabel),
+                selected = false,
+                onClick = viewModel::nextSort,
             )
         }
         Spacer(Modifier.height(12.dp))

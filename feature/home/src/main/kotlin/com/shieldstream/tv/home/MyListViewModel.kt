@@ -112,17 +112,18 @@ class MyListViewModel @Inject constructor(
             val item = loaded[entry.key] ?: status?.item ?: withTimeoutOrNull(5_000) {
                 runCatching { catalogRepository.getItem(entry.type, entry.id) }.getOrNull()
             }?.also { loaded[entry.key] = it }
-            val complete = current.hideCompleted && entry.type == MediaType.TV &&
+            // Las series ya terminadas no se esconden: van al final de la lista.
+            val complete = entry.type == MediaType.TV &&
                 runCatching { episodeReleases.isComplete(entry.id) }.getOrDefault(false)
             item?.let { LoadedMyListItem(it, entry.addedAt, status?.availableEpisodes.orEmpty(), complete) }
-        }.filterNotNull().filterNot { it.complete }
+        }.filterNotNull()
         val sorted = when (current.sort) {
             MyListSort.NEW_FIRST -> result.sortedWith(
                 compareByDescending<LoadedMyListItem> { it.newEpisodes.size }.thenByDescending { it.addedAt },
             )
             MyListSort.RECENT -> result.sortedByDescending { it.addedAt }
             MyListSort.TITLE -> result.sortedBy { it.item.title.lowercase(Lang.locale) }
-        }
+        }.sortedBy { it.complete }
         if (sorted.isEmpty()) return MyListUiState.Empty(current.filter, current.sort, current.hideCompleted)
         return MyListUiState.Content(
             filter = current.filter,
@@ -135,7 +136,15 @@ class MyListViewModel @Inject constructor(
 
     fun setFilter(value: MyListFilter) { filter.value = value }
     fun setSort(value: MyListSort) { sort.value = value }
-    fun toggleHideCompleted() { hideCompleted.value = !hideCompleted.value }
+
+    /** El botón de orden pasa al siguiente: Recientes → Nuevos primero → A-Z. */
+    fun nextSort() {
+        sort.value = when (sort.value) {
+            MyListSort.RECENT -> MyListSort.NEW_FIRST
+            MyListSort.NEW_FIRST -> MyListSort.TITLE
+            MyListSort.TITLE -> MyListSort.RECENT
+        }
+    }
 
     fun remove(item: CatalogItem) = myList.remove(item.type, item.id)
 }

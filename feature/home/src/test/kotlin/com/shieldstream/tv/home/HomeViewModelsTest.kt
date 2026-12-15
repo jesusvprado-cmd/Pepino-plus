@@ -565,7 +565,7 @@ class HomeViewModelsTest {
     }
 
     @Test
-    fun `my list supports recent and title sorting filtering and completed hiding`() = runTest {
+    fun `my list supports recent and title sorting filtering and puts completed shows last`() = runTest {
         val tv = item("tv", MediaType.TV, "Zulu")
         val movie = item("movie", MediaType.MOVIE, "Alpha")
         val catalog = mockk<CatalogRepository>()
@@ -590,20 +590,22 @@ class HomeViewModelsTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
-        assertEquals(listOf("tv", "movie"), viewModel.content().items.map { it.id })
+        // La serie es la más reciente, pero está terminada: va al final.
+        assertEquals(listOf("movie", "tv"), viewModel.content().items.map { it.id })
         assertEquals(1, viewModel.content().newEpisodeCounts[tv.key])
+
+        viewModel.nextSort()
+        advanceUntilIdle()
+        assertEquals(MyListSort.NEW_FIRST, viewModel.content().sort)
 
         viewModel.setSort(MyListSort.TITLE)
         advanceUntilIdle()
         assertEquals(listOf("movie", "tv"), viewModel.content().items.map { it.id })
 
+        // Terminada no es oculta: con el filtro de series sigue saliendo.
         viewModel.setFilter(MyListFilter.TV)
         advanceUntilIdle()
         assertEquals(listOf("tv"), viewModel.content().items.map { it.id })
-
-        viewModel.toggleHideCompleted()
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value is MyListUiState.Empty)
     }
 
     @Test

@@ -9,6 +9,7 @@
     <string name="home_tv_shows">TV Shows</string>
     <string name="home_movies">Movies</string>
     <string name="home_hold_ok_to_remove">Hold OK for options</string>
+    <string name="home_sort_label">Sort: %1$s</string>
     <string name="home_new_first">New first</string>
     <string name="home_recent">Recent</string>
     <string name="home_a_z">A–Z</string>

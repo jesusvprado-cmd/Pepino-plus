@@ -46,6 +46,11 @@ class EpisodeReleaseRepositoryImpl @Inject constructor(
     override suspend fun isComplete(showId: String): Boolean {
         val airing = catalog.getShowAiring(showId) ?: return false
         if (airing.seasons.isEmpty()) return false
+        // Antes de pedir todas las temporadas: si falta por ver algún episodio de las anteriores a la última, no está
+        // completa. Así Mi lista puede mirarlo en cada serie sin lanzar decenas de peticiones.
+        val seen = watchProgress.progress.value.filterValues { it.isWatched }.keys
+        val previous = airing.seasons.sortedBy { it.number }.dropLast(1)
+        if (previous.any { s -> (1..s.episodeCount).any { WatchProgress.episodeKey(showId, s.number, it) !in seen } }) return false
         val today = NewEpisodes.dateWindow(System.currentTimeMillis()).second
         val seasonResults = airing.seasons.mapConcurrent(concurrency = 4) { season ->
             runCatching { catalog.getEpisodes(airing.item, season.number) }
