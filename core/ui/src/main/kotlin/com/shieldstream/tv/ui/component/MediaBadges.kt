@@ -21,24 +21,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shieldstream.tv.model.AudioCodec
 import com.shieldstream.tv.model.HdrType
 import com.shieldstream.tv.model.PlaybackVideoInfo
 import com.shieldstream.tv.model.Quality
 import com.shieldstream.tv.model.StreamSource
 
+/**
+ * Etiquetas de la fuente (1080p, DV, DD+…): solo texto, en blanco, con un borde fino y sin dibujo ni colores (a
+ * petición del dueño: juntas parecían un arcoíris). La única en color es «CPU» (descodifica por software: puede ir a
+ * tirones), que es un aviso.
+ */
 @Composable
 fun SourceMediaBadges(source: StreamSource, modifier: Modifier = Modifier, onLight: Boolean = false) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (source.quality != Quality.UNKNOWN) {
-            MediaBadge(source.quality.label, AppIcons.Movie, BadgeColors.Neutral, onLight)
-        }
-        if (source.hdrType != HdrType.SDR) {
-            MediaBadge(hdrLabel(source.hdrType), hdrIcon(source.hdrType), hdrColor(source.hdrType), onLight)
-        }
-        source.videoCodec?.let { MediaBadge(it.label, AppIcons.Memory, BadgeColors.Codec, onLight) }
-        bestAudioLabel(source.audioCodecs)?.let { MediaBadge(it, AppIcons.Audio, BadgeColors.Audio, onLight) }
-        if (source.softwareDecode) MediaBadge("CPU", AppIcons.Memory, BadgeColors.Software, onLight)
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (source.quality != Quality.UNKNOWN) MediaBadge(source.quality.label, onLight)
+        if (source.hdrType != HdrType.SDR) MediaBadge(hdrLabel(source.hdrType), onLight)
+        source.videoCodec?.let { MediaBadge(it.label, onLight) }
+        bestAudioLabel(source.audioCodecs)?.let { MediaBadge(it, onLight) }
+        if (source.softwareDecode) MediaBadge("CPU", onLight, warning = true)
     }
 }
 
@@ -56,55 +58,35 @@ private fun bestAudioLabel(codecs: Set<AudioCodec>): String? = when {
 
 @Composable
 fun PlaybackMediaBadges(info: PlaybackVideoInfo, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        info.resolutionLabel?.let { MediaBadge(it, AppIcons.Movie, BadgeColors.Neutral) }
-        if (info.hdrType != HdrType.SDR) {
-            MediaBadge(hdrLabel(info.hdrType), hdrIcon(info.hdrType), hdrColor(info.hdrType))
-        }
-        info.codec?.let { MediaBadge(it.label, AppIcons.Memory, BadgeColors.Codec) }
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        info.resolutionLabel?.let { MediaBadge(it) }
+        if (info.hdrType != HdrType.SDR) MediaBadge(hdrLabel(info.hdrType))
+        info.codec?.let { MediaBadge(it.label) }
         info.hardwareDecode?.let { hardware ->
-            if (hardware) MediaBadge("HW", AppIcons.Memory, BadgeColors.Hardware)
-            else MediaBadge("CPU", AppIcons.Memory, BadgeColors.Software)
+            if (hardware) MediaBadge("HW") else MediaBadge("CPU", warning = true)
         }
     }
 }
 
 @Composable
-private fun MediaBadge(text: String, icon: ImageVector, accent: Color, onLight: Boolean = false) {
-    // Sobre fondo blanco (fila enfocada) la etiqueta pasa a texto oscuro con el color de la etiqueta más intenso.
-    val ink = if (onLight) Color(0xFF111411) else Color.White
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .background(accent.copy(alpha = if (onLight) 0.35f else 0.20f), RoundedCornerShape(5.dp))
-            .border(1.dp, accent.copy(alpha = if (onLight) 0.9f else 0.58f), RoundedCornerShape(5.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = if (onLight) ink else accent, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = text,
-            color = ink,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            // Nunca en dos líneas: una etiqueta partida («Atm / os») no se lee.
-            maxLines = 1,
-            softWrap = false,
-        )
+private fun MediaBadge(text: String, onLight: Boolean = false, warning: Boolean = false) {
+    // Sobre fondo claro (fila enfocada) pasa a tinta oscura.
+    val ink = when {
+        warning -> AppColors.Warning
+        onLight -> Color(0xFF111411)
+        else -> Color.White
     }
+    Text(
+        text = text,
+        color = ink,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
+        // Nunca en dos líneas: una etiqueta partida («Atm / os») no se lee.
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .border(1.dp, ink.copy(alpha = if (onLight) 0.6f else 0.4f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 private fun hdrLabel(type: HdrType): String = if (type == HdrType.DOLBY_VISION) "DV" else type.label
-
-private fun hdrIcon(type: HdrType): ImageVector = if (type == HdrType.DOLBY_VISION) AppIcons.Star else AppIcons.Hdr
-
-private fun hdrColor(type: HdrType): Color = if (type == HdrType.DOLBY_VISION) BadgeColors.DolbyVision else BadgeColors.Hdr
-
-private object BadgeColors {
-    val Neutral = Color(0xFFB8BBC8)
-    val Hdr = Color(0xFF66B5FF)
-    val DolbyVision = Color(0xFFC49AFF)
-    val Codec = Color(0xFF65D8D0)
-    val Audio = Color(0xFFF2A65A)
-    val Hardware = Color(0xFF65D98A)
-    val Software = AppColors.Warning
-}
