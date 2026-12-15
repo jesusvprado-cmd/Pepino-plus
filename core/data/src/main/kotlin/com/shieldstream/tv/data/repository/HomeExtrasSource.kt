@@ -329,8 +329,8 @@ class HomeExtrasSource @Inject constructor(
             texts.get(StringsR.string.data_top_rated) to suspend {
                 mix(movies(Query(), acclaimed(500), 1, 3, n.half), series(Query(), acclaimed(150), 1, 3, n.half))
             },
-            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 2, 3, n.single) },
-            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 2, 3, n.single) },
+            texts.get(StringsR.string.data_movies) to suspend { movies(Query(), acclaimed(500), 2, 3, n.single) },
+            texts.get(StringsR.string.data_tv_shows) to suspend { series(Query(), acclaimed(150), 2, 3, n.single) },
             texts.get(StringsR.string.data_more_gems_to_discover) to suspend {
                 mix(movies(Query(), acclaimed(500), 3, 3, n.half), series(Query(), acclaimed(150), 3, 3, n.half))
             },
@@ -385,9 +385,9 @@ class HomeExtrasSource @Inject constructor(
     private fun classicRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
         return listOf(
-            texts.get(StringsR.string.data_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES, 1, 3, n.single) },
-            texts.get(StringsR.string.data_more_classic_movies) to suspend { movies(Query(), CLASSIC_MOVIES, 2, 3, n.single) },
-            texts.get(StringsR.string.data_classics_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 3, 3, n.single) },
+            texts.get(StringsR.string.data_most_popular) to suspend { movies(Query(), CLASSIC_MOVIES, 1, 3, n.single) },
+            texts.get(StringsR.string.data_more_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 2, 3, n.single) },
+            texts.get(StringsR.string.data_gems_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 3, 3, n.single) },
         )
     }
 
@@ -398,17 +398,18 @@ class HomeExtrasSource @Inject constructor(
         val today = isoDate(Date())
         val base = mapOf("primary_release_year" to year, "primary_release_date.lte" to today)
         val en = com.shieldstream.tv.model.Lang.isEnglish
+        // Sin repetir «Estrenos 2026» en cada fila: ese nombre ya va delante («Estrenos 2026 · Más vistos»).
         return listOf(
-            (if (en) "Most watched $year releases" else "Estrenos de $year más vistos") to suspend {
+            (if (en) "Most watched" else "Más vistos") to suspend {
                 movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"), 1, 2, n.single)
             },
-            (if (en) "Best rated of $year" else "Mejor valoradas de $year") to suspend {
+            (if (en) "Best rated" else "Mejor valorados") to suspend {
                 movies(Query(), base + mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "100"), 1, 1, n.single)
             },
-            (if (en) "Just released" else "Recién estrenadas") to suspend {
+            (if (en) "Just released" else "Recién estrenados") to suspend {
                 movies(Query(), base + mapOf("sort_by" to "primary_release_date.desc", "vote_count.gte" to "10"), 1, 1, n.single)
             },
-            (if (en) "More $year releases" else "Más estrenos de $year") to suspend {
+            texts.get(StringsR.string.data_more_to_discover) to suspend {
                 movies(Query(), base + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "20"), 2, 2, n.single)
             },
         )
