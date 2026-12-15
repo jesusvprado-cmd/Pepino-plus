@@ -165,6 +165,9 @@ nothing of castellano or the Spanish flag), and other languages: with the addon'
 MULTI); without flags only a name that says another language (FRENCH, ITA, Dublado…) and nothing of Spanish or English
 is dropped, since unlabelled releases are usually English.
 Sources with 0 seeds are dropped too unless the debrid already has them («Al instante»), which play anyway.
+Stremio addons that say things their own way are read too: `behaviorHints.cached` counts as «Al instante» (the Play
+fallback queue only keeps addon sources that are), `behaviorHints.videoSize` is the size, «1,5 GB» has a decimal
+comma, and a «🗣 Castellano · Japonés» line gives the languages (Nebula), since the title becomes the file name.
 
 Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and

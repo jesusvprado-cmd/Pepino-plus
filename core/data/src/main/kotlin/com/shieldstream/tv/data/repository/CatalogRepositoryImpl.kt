@@ -922,7 +922,7 @@ class CatalogRepositoryImpl @Inject constructor(
             s.copy(infoHash = hash).toStreamSource(item)?.copy(
                 resolveUrl = link,
                 debrid = label,
-                isCached = s.name.contains("⚡") || s.name.contains("+]"),
+                isCached = s.name.contains("⚡") || s.name.contains("+]") || s.behaviorHints?.cached == true,
             )
         }
     }
@@ -1008,11 +1008,11 @@ class CatalogRepositoryImpl @Inject constructor(
             magnet = magnet,
             quality = Quality.fromName("$name $text"),
             hdrType = HdrType.fromName("$name $text"),
-            sizeBytes = parseSize(text),
+            sizeBytes = behaviorHints?.videoSize?.takeIf { it > 0 } ?: parseSize(text),
             seeders = availability ?: parseSeeders(text),
             isCached = false,
             fileName = fileName,
-            languages = parseLanguages("$name\n$text"),
+            languages = (parseLanguages("$name\n$text") + spokenLanguages(text)).distinct(),
             videoCodec = if (isAv1) VideoCodec.AV1 else null,
             audioCodecs = AudioCodec.parse("$name $text ${fileName.orEmpty()}"),
             softwareDecode = isAv1,
@@ -1044,9 +1044,19 @@ class CatalogRepositoryImpl @Inject constructor(
         return result.distinct()
     }
 
+    /**
+     * Idiomas escritos en palabras en la línea «🗣 Castellano · Japonés» (Nebula y otros): sin esto se perdían, porque
+     * el título de la fuente pasa a ser el nombre del archivo.
+     */
+    private fun spokenLanguages(text: String): List<String> {
+        val line = text.lineSequence().firstOrNull { it.contains("🗣") } ?: return emptyList()
+        return SPOKEN_WORD.findAll(line).mapNotNull { SPOKEN_LANGUAGES[it.value.lowercase()] }.toList()
+    }
+
     private fun parseSize(text: String): Long {
         val match = SIZE_REGEX.find(text) ?: return 0L
-        val value = match.groupValues[1].toDoubleOrNull() ?: return 0L
+        // «1,5 GB» con coma decimal (addons en español): antes se leía «5 GB».
+        val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return 0L
         val unit = match.groupValues[2].lowercase()
         val multiplier = when {
             unit.contains("g") -> 1024L * 1024L * 1024L
@@ -1067,7 +1077,16 @@ class CatalogRepositoryImpl @Inject constructor(
         const val PROVIDER_TIMEOUT_MS = 25_000L
         const val BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
         val MAGNET = Regex("magnet:\\?xt=urn:btih:([a-fA-F0-9]{40})([^\"'<>\\s]*)")
-        val SIZE_REGEX = Regex("([\\d.]+)\\s*(GB|GiB|MB|MiB)", RegexOption.IGNORE_CASE)
+        val SIZE_REGEX = Regex("(\\d+(?:[.,]\\d+)?)\\s*(GB|GiB|MB|MiB)", RegexOption.IGNORE_CASE)
+        val SPOKEN_WORD = Regex("\\p{L}+")
+        val SPOKEN_LANGUAGES = mapOf(
+            "castellano" to "ES", "español" to "ES", "espanol" to "ES", "spanish" to "ES",
+            "latino" to "LAT", "inglés" to "EN", "ingles" to "EN", "english" to "EN",
+            "japonés" to "JA", "japones" to "JA", "japanese" to "JA",
+            "francés" to "FR", "frances" to "FR", "french" to "FR", "italiano" to "IT", "italian" to "IT",
+            "alemán" to "DE", "aleman" to "DE", "german" to "DE", "portugués" to "PT", "portugues" to "PT",
+            "coreano" to "KO", "korean" to "KO", "catalán" to "CA", "catalan" to "CA",
+        )
         val SEEDERS_REGEX = Regex("👤\\s*(\\d+)")
         /** Webs españolas de Torrentio: las busca por título, no por id de IMDb. */
         val SPANISH_SITE = Regex("⚙️\\s*(MejorTorrent|Wolfmax4k|Cinecalidad)", RegexOption.IGNORE_CASE)

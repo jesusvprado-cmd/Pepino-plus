@@ -23,6 +23,10 @@ data class TorrentioStreamDto(
 data class TorrentioBehaviorHintsDto(
     val filename: String? = null,
     val bingeGroup: String? = null,
+    /** Algunos addons (Nebula) dicen así que el debrid ya lo tiene listo, en lugar de con ⚡ en el nombre. */
+    val cached: Boolean? = null,
+    /** Tamaño exacto en bytes, cuando el addon lo da. */
+    val videoSize: Long? = null,
 )
 
 @Serializable
