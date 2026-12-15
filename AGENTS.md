@@ -150,6 +150,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   request).
 - Settings texts are short: most options have no grey line at all (`OnOffCard`/`CyclingSettingCard` skip a blank
   summary); at most one line of 6–8 plain words, only when the name is not enough (a warning, a non-obvious effect);
+  each Settings page shows only its name on top (no description sentence, no section title repeating it);
   no explanation paragraphs, no «Activado: … Desactivado: …», no jargon (caché, códecs, demux). Longer help goes on the
   screen the option opens.
 - Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered

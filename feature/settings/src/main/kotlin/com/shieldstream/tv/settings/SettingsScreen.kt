@@ -319,10 +319,9 @@ private fun SettingsList(
                 .focusGroup(),
         ) {
             item {
+                // Solo el nombre del apartado: la frase que lo explicaba debajo sobraba (a petición del dueño).
                 Column(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
                     Text(section.title(), style = SettingsTitle, color = Color.White)
-                    Spacer(Modifier.height(6.dp))
-                    Text(section.description(), style = MaterialTheme.typography.bodyLarge, color = Muted)
                 }
             }
             if (section == SettingsSection.SERVICES) {
@@ -455,7 +454,7 @@ private fun SettingsList(
             item { LanguageCard(current = state.language, onApply = onLanguage) }
             }
             if (section == SettingsSection.PLAYBACK) {
-            item { SectionTitle(localizedStringResource(StringsR.string.settings_playback)) }
+            // Sin un segundo «Reproducción» debajo del título del apartado: era el mismo nombre repetido.
             item { PlaybackPriorityCard() }
             item { PreferredQualityCard() }
             item { SwitchPickedSourceCard() }
