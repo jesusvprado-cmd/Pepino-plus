@@ -44,6 +44,8 @@
     <string name="data_1_season">1 temporada</string>
     <string name="data_more_gems_to_discover">Más joyas por descubrir</string>
     <string name="data_more_acclaimed_movies">Más películas aclamadas</string>
+    <string name="data_acclaimed_all_time">De todos los tiempos</string>
+    <string name="data_acclaimed_recent">De los últimos años</string>
     <string name="data_gems_to_discover">Joyas por descubrir</string>
     <string name="data_more_acclaimed_tv_shows">Más series aclamadas</string>
     <string name="data_most_popular">Lo más popular</string>

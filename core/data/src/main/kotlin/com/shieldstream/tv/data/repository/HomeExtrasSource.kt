@@ -22,6 +22,7 @@ import com.shieldstream.tv.domain.mapConcurrent
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -334,16 +335,51 @@ class HomeExtrasSource @Inject constructor(
                 mix(movies(Query(), acclaimed(500), 3, 3, n.half), series(Query(), acclaimed(150), 3, 3, n.half))
             },
         )
-        HomeFilter.MOVIES -> listOf(
-            texts.get(StringsR.string.data_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 1, 3, n.single) },
-            texts.get(StringsR.string.data_more_acclaimed_movies) to suspend { movies(Query(), acclaimed(500), 2, 3, n.single) },
-            texts.get(StringsR.string.data_gems_to_discover) to suspend { movies(Query(), acclaimed(500), 3, 3, n.single) },
+        // Películas y Series: tres filas que de verdad son distintas (antes eran la misma lista partida en tres, «Series
+        // aclamadas», «Más series aclamadas»…): lo mejor de siempre, lo mejor de los últimos 5 años y joyas con pocos
+        // votos. Cada fila quita lo que ya salió en las de arriba.
+        HomeFilter.MOVIES -> acclaimedTriple(n) { extra, pages -> movies(Query(), extra, 1, 1, pages) }
+            .withRecent("primary_release_date", allTimeVotes = 3000, recentVotes = 300, gemVotes = 200..1500)
+        HomeFilter.TV -> acclaimedTriple(n) { extra, pages -> series(Query(), extra, 1, 1, pages) }
+            .withRecent("first_air_date", allTimeVotes = 1000, recentVotes = 100, gemVotes = 60..400)
+    }
+
+    private class AcclaimedTriple(val n: Pages, val load: suspend (Map<String, String>, Int) -> List<CatalogItem>)
+
+    private fun acclaimedTriple(n: Pages, load: suspend (Map<String, String>, Int) -> List<CatalogItem>) = AcclaimedTriple(n, load)
+
+    private fun AcclaimedTriple.withRecent(
+        dateField: String,
+        allTimeVotes: Int,
+        recentVotes: Int,
+        gemVotes: IntRange,
+    ): List<Pair<String, suspend () -> List<CatalogItem>>> {
+        val since = Calendar.getInstance().apply { add(Calendar.YEAR, -5) }.let { isoDate(it.time) }
+        val today = isoDate(Date())
+        val allTime = SharedRow { load(acclaimed(allTimeVotes), n.single) }
+        val recent = SharedRow {
+            val shown = allTime.get().map { it.key }.toSet()
+            // Una página más: se quitan las que ya están en «De todos los tiempos».
+            load(acclaimed(recentVotes) + mapOf("$dateField.gte" to since, "$dateField.lte" to today), n.single + 1)
+                .filter { it.key !in shown }
+        }
+        val gems = suspend {
+            val shown = (allTime.get() + recent.get()).map { it.key }.toSet()
+            load(acclaimed(gemVotes.first) + ("vote_count.lte" to gemVotes.last.toString()), n.single + 1)
+                .filter { it.key !in shown }
+        }
+        return listOf(
+            texts.get(StringsR.string.data_acclaimed_all_time) to suspend { allTime.get() },
+            texts.get(StringsR.string.data_acclaimed_recent) to suspend { recent.get() },
+            texts.get(StringsR.string.data_gems_to_discover) to gems,
         )
-        HomeFilter.TV -> listOf(
-            texts.get(StringsR.string.data_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 1, 3, n.single) },
-            texts.get(StringsR.string.data_more_acclaimed_tv_shows) to suspend { series(Query(), acclaimed(150), 2, 3, n.single) },
-            texts.get(StringsR.string.data_gems_to_discover) to suspend { series(Query(), acclaimed(150), 3, 3, n.single) },
-        )
+    }
+
+    /** Una fila que otras necesitan para no repetir títulos: se pide una sola vez aunque la lean varias. */
+    private class SharedRow(private val load: suspend () -> List<CatalogItem>) {
+        private val mutex = kotlinx.coroutines.sync.Mutex()
+        private var value: List<CatalogItem>? = null
+        suspend fun get(): List<CatalogItem> = mutex.withLock { value ?: runCatching { load() }.getOrDefault(emptyList()).also { value = it } }
     }
 
     private fun classicRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
