@@ -98,6 +98,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import com.shieldstream.tv.ui.component.PosterFocus
 import com.shieldstream.tv.ui.component.LocalPosterFocus
+import com.shieldstream.tv.ui.component.releaseWindowOf
+import com.shieldstream.tv.strings.tmdbGenreResource
 import com.shieldstream.tv.ui.component.ProvideCenterScroll
 import com.shieldstream.tv.ui.component.TvButton
 import com.shieldstream.tv.ui.component.LabeledPosterCard
@@ -460,6 +462,8 @@ internal fun RowsBrowser(
             ) {
                 HeroInfo(item = hero)
             }
+            // Sin texto bajo las carátulas: el de la enfocada ya está en grande arriba.
+            CompositionLocalProvider(LocalPosterFocus provides LocalPosterFocus.current.copy(captions = false)) {
             ProvidePivotScroll(leading = 51.dp) {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -495,6 +499,7 @@ internal fun RowsBrowser(
                         )
                     }
                 }
+            }
             }
         }
         continueMenu?.let { menu ->
@@ -833,11 +838,26 @@ private fun HeroInfo(item: CatalogItem) {
 }
 
 @Composable
-private fun metaLine(item: CatalogItem): String = buildList {
-    add(if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie))
-    item.year?.let { add(it.toString()) }
-    item.rating?.takeIf { it > 0f }?.let { add("★ " + String.format(Lang.locale, "%.1f", it)) }
-}.joinToString("  ·  ")
+private fun metaLine(item: CatalogItem): String {
+    // Los géneros (dos como mucho) y si solo está en cines o aún no se ha estrenado suben aquí desde debajo de las
+    // carátulas, que en las filas ya no llevan texto.
+    val genreIds = remember(item.genres, item.genreIds) {
+        if (item.genres.isEmpty()) item.genreIds.mapNotNull(::tmdbGenreResource).take(2) else emptyList()
+    }
+    val genres = item.genres.take(2).ifEmpty { genreIds.map { localizedStringResource(it) } }
+    val note = when (releaseWindowOf(item)) {
+        com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS -> localizedStringResource(StringsR.string.poster_in_cinemas_only)
+        com.shieldstream.tv.model.ReleaseWindow.UPCOMING -> localizedStringResource(StringsR.string.poster_coming_soon)
+        else -> null
+    }
+    return buildList {
+        add(if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie))
+        item.year?.let { add(it.toString()) }
+        item.rating?.takeIf { it > 0f }?.let { add("★ " + String.format(Lang.locale, "%.1f", it)) }
+        if (genres.isNotEmpty()) add(genres.joinToString(", "))
+        note?.let { add(it) }
+    }.joinToString("  ·  ")
+}
 
 // Parte de arriba del Inicio (menú y portada): el mismo fondo liso que las filas. Antes era un degradado de gris
 // verdoso a negro y el menú se veía más claro que el resto.
@@ -999,7 +1019,7 @@ private val CenteredRowVerticalPadding = 26.dp
 private fun RowScrollStyle(centered: Boolean, leading: Dp, content: @Composable () -> Unit) {
     if (centered) {
         ProvideCenterScroll {
-            CompositionLocalProvider(LocalPosterFocus provides PosterFocus(scale = CenteredPosterScale), content = content)
+            CompositionLocalProvider(LocalPosterFocus provides LocalPosterFocus.current.copy(scale = CenteredPosterScale), content = content)
         }
     } else {
         ProvidePivotScroll(leading = leading, content = content)

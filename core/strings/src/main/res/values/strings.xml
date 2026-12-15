@@ -90,7 +90,8 @@
     <string name="common_settings">Settings</string>
     <string name="common_my_list">My list</string>
     <string name="topbar_switch_profile">Switch profile</string>
-    <string name="topbar_exit_app">Exit Pepino+</string>
+    <string name="topbar_profiles">Profiles</string>
+    <string name="topbar_exit_app">Exit</string>
     <string name="episode_code">S%1$d:E%2$d</string>
     <string name="coming_soon">COMING SOON</string>
     <string name="poster_in_cinemas_only">In cinemas only</string>

@@ -44,11 +44,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `FocusStyle.PosterScale` (1.12×) and their title, if they have one, turns `FocusStyle.Content`. Poster corners are
   8 dp. In category screens (roulette → a category) the focused poster is also centred horizontally in its row and
   grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`).
-- Under every poster (Inicio and category rows, Top 10, Search, Mi lista, a Details collection) go the title (white,
-  `FocusStyle.Content` with the cursor, one line) and «year · first genre» (`PosterCard(showCaption = true)`,
-  `PosterCaption`). The caption moves down by what the poster grows, so the focused poster never covers it. TMDB
-  lists only carry genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`,
-  `genres.xml`) names them in the app language.
+- Posters in the Inicio and category rows (`RowsBrowser`) have nothing under them (`PosterFocus(captions = false)`),
+  like Netflix: the focused title, «Película · year · ★ rating · up to two genres» and «Solo en cines» /
+  «Próximamente» are in the header above. Search, Mi lista and a Details collection have no header, so their posters
+  keep the title (white, `FocusStyle.Content` with the cursor, one line) and «year · first genre» under them
+  (`PosterCard(showCaption = true)`, `PosterCaption`), moved down by what the poster grows. TMDB lists only carry
+  genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`, `genres.xml`) names them.
 - Rows header (`RowsBrowser`, Inicio and categories): 212 dp with 24 dp above the title, title first («★»-line and up to 3 synopsis lines, 2 when
   the title takes two), so the focused row fits whole and the next one peeks in below. The text is top-aligned: the
   title stays in the same place whatever the synopsis length. In a category its name goes
@@ -117,7 +118,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre with Search last;
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
-  it) (current profile → "¿Quién está viendo?", other profiles with PIN, Settings, Exit); Settings
+  it) (the other profiles with PIN, then «Perfiles» → "¿Quién está viendo?" to add or manage them, Settings and «Salir»; the current profile is not listed, it shows top left; the box is 85 % opaque, no blur); Settings
   lives there (not in the exit dialog), not as a gear in the bar. Settings asks for the management
   PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor

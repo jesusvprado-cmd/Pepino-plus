@@ -333,38 +333,24 @@ private fun ProfileMenu(
     Column(
         modifier
             .width(MenuWidth)
-            .background(AppColors.BackgroundRaised.copy(alpha = 0.97f), MenuShape)
+            // Algo transparente (antes 0,97) para que se integre con la imagen de detrás sin perder la lectura.
+            .background(AppColors.BackgroundRaised.copy(alpha = 0.85f), MenuShape)
             .border(1.dp, Color.White.copy(alpha = 0.08f), MenuShape)
             .padding(vertical = 6.dp)
             .onBackKey(enabled = true, onBack = close),
     ) {
-        val switchLabel = localizedStringResource(StringsR.string.topbar_switch_profile)
-        // El perfil en uso: abre «¿Quién está viendo?».
-        MenuEntry(
-            title = active?.name?.takeIf { it.isNotBlank() } ?: switchLabel,
-            subtitle = if (active?.name.isNullOrBlank()) null else switchLabel,
-            first = true,
-            last = false,
-            closeRequester = closeRequester,
-            onClick = onSwitchProfile,
-            modifier = Modifier.focusRequester(firstRequester),
-        ) {
-            ProfileAvatar(
-                initial = active?.initial ?: activeInitial,
-                avatar = active?.avatar ?: activeAvatar,
-                size = MenuIconSize,
-                image = active?.avatarImage ?: activeImage,
-            )
-        }
+        // Tu perfil ya no sale aquí (se ve arriba a la izquierda): primero los demás, para cambiar directamente, y
+        // «¿Quién está viendo?» (añadir y administrar perfiles) pasa a la opción «Perfiles» de abajo.
         // Los demás perfiles: se cambia directamente (con PIN si lo tienen).
-        others.forEach { profile ->
+        others.forEachIndexed { index, profile ->
             MenuEntry(
                 title = profile.name,
                 locked = profile.locked,
-                first = false,
+                first = index == 0,
                 last = false,
                 closeRequester = closeRequester,
                 onClick = { onPickProfile(profile) },
+                modifier = if (index == 0) Modifier.focusRequester(firstRequester) else Modifier,
             ) {
                 ProfileAvatar(
                     initial = profile.initial,
@@ -374,13 +360,23 @@ private fun ProfileMenu(
                 )
             }
         }
-        Box(
-            Modifier
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.10f)),
-        )
+        if (others.isNotEmpty()) {
+            Box(
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.10f)),
+            )
+        }
+        MenuEntry(
+            title = localizedStringResource(StringsR.string.topbar_profiles),
+            first = others.isEmpty(),
+            last = false,
+            closeRequester = closeRequester,
+            onClick = onSwitchProfile,
+            modifier = if (others.isEmpty()) Modifier.focusRequester(firstRequester) else Modifier,
+        ) { tint -> MenuIcon(LineIcons.Profile, tint) }
         if (showSettings) {
             MenuEntry(
                 title = localizedStringResource(StringsR.string.common_settings),

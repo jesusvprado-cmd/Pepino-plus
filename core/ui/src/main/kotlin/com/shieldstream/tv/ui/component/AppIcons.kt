@@ -138,6 +138,10 @@ object LineIcons {
     val Download = line("line_download", "M12,4V15M7,10L12,15L17,10M5,20H19")
     val Exit = line("line_exit", "M10,5H5V19H10M14,8L18,12L14,16M18,12H9")
     val Bookmark = line("line_bookmark", "M7,4H17a1,1 0,0 1,1,1V20L12,16L6,20V5a1,1 0,0 1,1,-1Z")
+    val Profile = line(
+        "line_profile",
+        "M15.5,8A3.5,3.5 0,1 1,8.5,8A3.5,3.5 0,1 1,15.5,8Z M5,20C5,16.5 8,14.5 12,14.5C16,14.5 19,16.5 19,20",
+    )
     val Audio = line(
         "line_audio",
         "M4,9.5H7.5L12,5.5V18.5L7.5,14.5H4Z M15.5,9.5A3.5,3.5 0,0 1,15.5,14.5 M18,7A7,7 0,0 1,18,17",

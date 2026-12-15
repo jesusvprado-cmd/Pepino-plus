@@ -61,7 +61,14 @@ private val CardShape = RoundedCornerShape(8.dp)
  * Cuánto crece la carátula con el cursor (nunca lleva marco). Por defecto, [FocusStyle.PosterScale]; las categorías
  * la hacen crecer aún más, centrada en la fila.
  */
-data class PosterFocus(val scale: Float = FocusStyle.PosterScale)
+data class PosterFocus(
+    val scale: Float = FocusStyle.PosterScale,
+    /**
+     * Texto bajo la carátula (título y «año · género»). Las filas de Inicio y de las categorías lo quitan: el título,
+     * el año y el género de la enfocada ya salen en grande arriba, como en Netflix.
+     */
+    val captions: Boolean = true,
+)
 
 val LocalPosterFocus = staticCompositionLocalOf { PosterFocus() }
 
@@ -93,7 +100,7 @@ private val NoSourcesFilter = run {
 
 /** En qué punto está esta película (null si no es película o aún no se sabe); pide el dato la primera vez. */
 @Composable
-private fun releaseWindowOf(item: CatalogItem): com.shieldstream.tv.model.ReleaseWindow? {
+fun releaseWindowOf(item: CatalogItem): com.shieldstream.tv.model.ReleaseWindow? {
     val lookup = LocalReleaseWindows.current ?: return null
     if (item.type != com.shieldstream.tv.model.MediaType.MOVIE) return null
     androidx.compose.runtime.LaunchedEffect(item.id) { lookup.request(item.id) }
@@ -183,7 +190,7 @@ fun PosterCard(
         }
     }
 
-    if (!showCaption) {
+    if (!showCaption || !style.captions) {
         poster(modifier)
     } else {
         Column(Modifier.zIndex(if (focused) 1f else 0f).width(width)) {
