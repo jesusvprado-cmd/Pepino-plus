@@ -318,12 +318,8 @@ private fun SettingsList(
                 .focusRequester(contentRequester)
                 .focusGroup(),
         ) {
-            item {
-                // Solo el nombre del apartado: la frase que lo explicaba debajo sobraba (a petición del dueño).
-                Column(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
-                    Text(section.title(), style = SettingsTitle, color = Color.White)
-                }
-            }
+            // Sin título arriba: el apartado ya se ve en verde en el menú de la izquierda (a petición del dueño; antes
+            // iban su nombre en grande y una frase que lo explicaba).
             if (section == SettingsSection.SERVICES) {
             item { SectionTitle(localizedStringResource(StringsR.string.settings_debrid_service)) }
             item {
@@ -454,7 +450,6 @@ private fun SettingsList(
             item { LanguageCard(current = state.language, onApply = onLanguage) }
             }
             if (section == SettingsSection.PLAYBACK) {
-            // Sin un segundo «Reproducción» debajo del título del apartado: era el mismo nombre repetido.
             item { PlaybackPriorityCard() }
             item { PreferredQualityCard() }
             item { SwitchPickedSourceCard() }
