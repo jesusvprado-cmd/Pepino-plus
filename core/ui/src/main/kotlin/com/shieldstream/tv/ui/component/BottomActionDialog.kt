@@ -107,6 +107,7 @@ data class ActionMenuItem(
  * Standard bottom action menu. [consumeOpeningKeyRelease] is only for menus opened by long-press;
  * normal-click menus must deliver their first intentional OK press.
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun ActionMenuDialog(
     title: String,
