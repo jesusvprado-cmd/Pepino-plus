@@ -408,6 +408,10 @@ private fun DetailsContent(
                         viewModel.toggleEpisodeWatched(episode)
                         actionsOpen = false
                     },
+                    onClearProgress = { key ->
+                        viewModel.clearProgress(key)
+                        actionsOpen = false
+                    },
                     onToggleMyList = {
                         viewModel.toggleMyList()
                         actionsOpen = false
@@ -680,6 +684,7 @@ private fun DetailsActions(
     onToggleSeasonWatched: () -> Unit,
     onToggleMovieWatched: () -> Unit,
     onToggleEpisodeWatched: (Episode) -> Unit,
+    onClearProgress: (String) -> Unit,
     onToggleMyList: () -> Unit,
     onToggleFollowing: () -> Unit,
     onRate: (TraktRatingTarget) -> Unit,
@@ -718,6 +723,10 @@ private fun DetailsActions(
                     onClick = { onToggleEpisodeWatched(episode) },
                     modifier = first(),
                 )
+                // A medias: se puede volver a empezar sin rastro (sale también de «Seguir viendo»).
+                if (state.progressOf(episode)?.isResumable == true) {
+                    MoreRow(localizedStringResource(StringsR.string.details_clear_progress), LineIcons.Close, { onClearProgress(key) })
+                }
                 // La descarga de ESTE episodio siempre va aquí: descargarlo, o pausar/borrar si ya está. Varios episodios
                 // o la temporada van en la sección de la serie ("Descargar varios…").
                 if (download == null || download.status == DownloadStatus.FAILED) {
@@ -775,6 +784,9 @@ private fun DetailsActions(
                 onClick = onToggleMovieWatched,
                 modifier = first(),
             )
+            if (state.mainProgress?.isResumable == true) {
+                MoreRow(localizedStringResource(StringsR.string.details_clear_progress), LineIcons.Close, { onClearProgress(key) })
+            }
             MoreRow(
                 text = if (state.inMyList) localizedStringResource(StringsR.string.details_in_my_list) else localizedStringResource(StringsR.string.details_my_list),
                 icon = if (state.inMyList) AppIcons.Check else AppIcons.Add,
@@ -1029,8 +1041,8 @@ private fun MoreRow(
             }
             progress?.let { p ->
                 Spacer(Modifier.height(4.dp))
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(fg.copy(alpha = 0.2f))) {
-                    Box(Modifier.fillMaxWidth(p).height(3.dp).background(if (focused) FocusStyle.Content else AppColors.Accent))
+                Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(fg.copy(alpha = 0.2f))) {
+                    Box(Modifier.fillMaxWidth(p).height(2.dp).background(if (focused) FocusStyle.Content else AppColors.Accent))
                 }
             }
         }
@@ -2046,8 +2058,8 @@ private fun CachedPill() {
 private fun WatchBar(fraction: Float, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .height(5.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .height(3.dp)
+            .clip(RoundedCornerShape(2.dp))
             .background(Color.White.copy(alpha = 0.3f)),
     ) {
         Box(

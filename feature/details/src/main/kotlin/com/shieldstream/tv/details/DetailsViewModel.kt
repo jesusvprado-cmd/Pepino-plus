@@ -353,6 +353,12 @@ class DetailsViewModel @Inject constructor(
         setWatched(listOf(key to episode.runtimeMinutes?.toLong()), watched = c.progressOf(episode)?.isWatched != true)
     }
 
+    /** «Borrar progreso» (Más): olvida por dónde ibas en esta película o episodio; lo ya visto no se toca. */
+    fun clearProgress(key: String) {
+        if (watchProgress.get(key)?.isWatched == true) return
+        watchProgress.clear(key)
+    }
+
     fun toggleSeasonWatched() {
         val c = _uiState.value as? DetailsUiState.Content ?: return
         val episodes = (c.episodes as? EpisodesState.Ready)?.episodes.orEmpty()

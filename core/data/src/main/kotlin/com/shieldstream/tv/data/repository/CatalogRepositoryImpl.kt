@@ -697,12 +697,20 @@ class CatalogRepositoryImpl @Inject constructor(
      * Torrentio acierta la serie por su id de IMDb salvo en las webs españolas (MejorTorrent, Wolfmax4k…), que busca
      * por título: en "Juego de tronos" colaba "El juego de la pirámide". Solo se filtran las de esas webs.
      */
-    private suspend fun List<TorrentioStreamDto>.withoutOtherShows(item: CatalogItem): List<TorrentioStreamDto> {
+    private suspend fun List<TorrentioStreamDto>.withoutOtherShows(
+        item: CatalogItem,
+        checkRecentMovies: Boolean = true,
+    ): List<TorrentioStreamDto> {
         fun TorrentioStreamDto.text() = title.ifBlank { description.orEmpty() }
-        if (none { SPANISH_SITE.containsMatchIn(it.text()) }) return this
+        // Películas recientes (este año o el anterior): Torrentio les cuelga a veces otras que no son ("El gato con
+        // sombrero" de 2026 traía «Chlapec / The Child» y «Cat Cam»), así que ahí se mira el título en todas.
+        // Los addons con formato propio (Nebula: «💾 1,5 GB» en la primera línea) no llevan ahí el nombre: se saltan.
+        val recentMovie = checkRecentMovies && item.type != MediaType.TV &&
+            (item.year ?: 0) >= java.time.LocalDate.now().year - 1
+        if (!recentMovie && none { SPANISH_SITE.containsMatchIn(it.text()) }) return this
         val titles = showTitlesFor(item)
         return filter { dto ->
-            !SPANISH_SITE.containsMatchIn(dto.text()) ||
+            (!recentMovie && !SPANISH_SITE.containsMatchIn(dto.text())) ||
                 ShowNameFilter.matches(
                     dto.text().lineSequence().firstOrNull { it.isNotBlank() }.orEmpty(),
                     titles,
@@ -914,7 +922,7 @@ class CatalogRepositoryImpl @Inject constructor(
         else base.removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore('.')
 
     private suspend fun aioStreams(base: String, item: CatalogItem, type: String, streamId: String, label: String = texts.get(StringsR.string.data_the_stremio_addon)): List<StreamSource> {
-        val streams = torrentio.streamsAt("$base/stream/$type/$streamId.json").streams.withoutOtherShows(item)
+        val streams = torrentio.streamsAt("$base/stream/$type/$streamId.json").streams.withoutOtherShows(item, checkRecentMovies = false)
         streams.firstOrNull { it.isDebridError() }?.let { error(debridErrorMessage(it.title, label, texts)) }
         return streams.mapNotNull { s ->
             val link = s.url?.takeIf { it.startsWith("http") } ?: return@mapNotNull s.toStreamSource(item)
@@ -937,7 +945,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 language != null -> torrentio.streamsWithConfig(language, type, streamId)
                 else -> torrentio.streams(type, streamId)
             }
-            return streams.streams.withoutOtherShows(item).mapNotNull { it.toStreamSource(item) }
+            return streams.streams.withoutOtherShows(item, checkRecentMovies = p == SourceProvider.TORRENTIO).mapNotNull { it.toStreamSource(item) }
         }
         if (p == SourceProvider.PEERFLIX) {
             val key = store.getSecret(TokenStore.keyNameFor(debrid.apiService))?.takeIf { it.isNotBlank() }

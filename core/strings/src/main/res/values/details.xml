@@ -7,6 +7,7 @@
     <string name="details_sources">Sources</string>
     <string name="details_cached">Cached</string>
     <string name="details_watched">Watched</string>
+    <string name="details_clear_progress">Clear progress</string>
     <string name="details_mark_watched">Mark watched</string>
     <string name="details_read_full_synopsis">▲ Read more</string>
     <string name="details_in_my_list">In my list</string>

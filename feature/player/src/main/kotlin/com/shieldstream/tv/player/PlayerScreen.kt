@@ -739,14 +739,15 @@ private fun SeekBar(playback: PlaybackState, positionMs: Long) {
     val played = seekFraction(positionMs, playback.durationMs)
     val buffered = seekFraction(playback.bufferedMs, playback.durationMs)
     BoxWithConstraints(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f)))
+        // Barra fina; lo visto en blanco y solo el punto en verde (el punto es lo que mueves).
+        Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.2f)))
         if (played != null && buffered != null) {
-            Box(Modifier.fillMaxWidth(buffered).height(4.dp).clip(RoundedCornerShape(2.dp)).background(AppColors.TextTertiary))
-            Box(Modifier.fillMaxWidth(played).height(4.dp).clip(RoundedCornerShape(2.dp)).background(AppColors.Accent))
+            Box(Modifier.fillMaxWidth(buffered).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.35f)))
+            Box(Modifier.fillMaxWidth(played).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.9f)))
             Box(
                 Modifier
-                    .offset(x = maxWidth * played - 7.dp)
-                    .size(14.dp)
+                    .offset(x = maxWidth * played - 6.dp)
+                    .size(12.dp)
                     .clip(CircleShape)
                     .background(AppColors.Accent),
             )

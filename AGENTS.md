@@ -64,6 +64,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   (OK jumps at once). A tap moves 10 s; holding moves continuously by real time held (`holdSeekStepMs`: 30, 75, 150,
   then 300 s of film per second), not by key repeats, so you can stop where you want. Holding always moves the bar
   and jumps on release, even with «Elegir punto» off. The «10 s» box in the middle shows only for a tap, never while holding. Do not bring thumbnails back.
+- Progress bars are thin: 2 dp on posters, cards and episode rows, 3 dp in Details and the player. In the player the
+  watched part is white and only the 12 dp dot is green (the dot is what you move); elsewhere there is no dot, so the
+  fill stays green.
 - Player subtitles: only Spanish, English or unlabelled tracks are listed, and external search offers only Spanish and
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance
@@ -182,6 +185,13 @@ The player panel (Reproducción column) has «Fuente ›» when the queue has mo
 (quality · HDR · castellano, then size · provider · «Al instante») with the current one ticked, and picking one
 switches without leaving, at the same position (`PlayerViewModel.pickSource`), re-applying your tracks and recording
 the left source as rejected, like a switch from Details.
+
+Details «Más» offers «Borrar progreso» for a half-watched movie or the selected episode (`DetailsViewModel.clearProgress`);
+it never touches something already watched («Marcar como no visto» is for that).
+
+Recent movies (this year or last) get the title check (`ShowNameFilter`) on every Torrentio result, not just the
+Spanish sites: Torrentio hangs other films on new ids («El gato con sombrero» 2026 brought «Chlapec / The Child»,
+«Cat Cam»). Addons with their own format (Nebula) skip it, since their first line is not a release name.
 
 Continue Watching opens directly on the resumable item. OK resumes playback; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 

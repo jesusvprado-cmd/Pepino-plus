@@ -308,8 +308,9 @@ private fun BoxScope.BottomLabel(label: String, fraction: Float?) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    // Fina, a petición del dueño: se lee igual y no pesa sobre la carátula.
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(1.dp))
                     .background(Color.White.copy(alpha = 0.3f)),
             ) {
                 Box(
