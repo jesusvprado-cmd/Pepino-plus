@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -121,7 +122,7 @@ fun ProfilePickerScreen(
             Text(
                 if (manage) localizedStringResource(StringsR.string.settings_manage_profiles) else localizedStringResource(StringsR.string.settings_who_s_watching),
                 color = Color.White,
-                fontSize = 32.sp, // antes 40: se veía demasiado grande
+                fontSize = 26.sp, // antes 40 y 32: se veía demasiado grande
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(36.dp))
@@ -216,7 +217,8 @@ fun ProfilePickerScreen(
 private enum class ManagementAction { MANAGE, ADD }
 
 // Recuadro de cada perfil (antes 128 dp: se veía demasiado grande).
-private val TileSize = 104.dp
+/** Avatares redondos y algo más pequeños (antes 104 dp y cuadrados), a petición del dueño. */
+private val TileSize = 88.dp
 
 @Composable
 private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -238,15 +240,15 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
                 }
                 .padding(6.dp),
         ) {
-            ProfileAvatar(initial = profile.initial, avatar = profile.avatar, size = TileSize, image = profile.avatarImage)
+            ProfileAvatar(initial = profile.initial, avatar = profile.avatar, size = TileSize, shape = CircleShape, image = profile.avatarImage)
             if (manage) {
                 Box(
                     Modifier
                         .size(TileSize)
-                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(TileSize * 0.14f)),
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+                    Icon(AppIcons.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
                 }
             }
         }
@@ -299,10 +301,10 @@ private fun AddTile(onClick: () -> Unit) {
             Box(
                 Modifier
                     .size(TileSize)
-                    .background(Color.White.copy(alpha = if (focused) 0.18f else 0.08f), RoundedCornerShape(TileSize * 0.14f)),
+                    .background(Color.White.copy(alpha = if (focused) 0.18f else 0.08f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(52.dp))
+                Icon(AppIcons.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
