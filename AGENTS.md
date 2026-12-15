@@ -43,7 +43,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Posters and cards (posters, Up Next cards, episode stills, cast cards): no frame; with the cursor they grow to
   `FocusStyle.PosterScale` (1.12×) and their title, if they have one, turns `FocusStyle.Content`. Poster corners are
   8 dp. In category screens (roulette → a category) the focused poster is also centred horizontally in its row and
-  grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`).
+  grows to 1.22× (`RowsBrowser(centeredFocus = true)` → `LocalPosterFocus`, `ProvideCenterScroll`); every Inicio section
+  does the same, Seguir viendo and Nuevos episodios included, so their posters never look smaller.
 - Posters in the Inicio and category rows (`RowsBrowser`) have nothing under them (`PosterFocus(captions = false)`),
   like Netflix: the focused title, «Película · year · ★ rating · up to two genres» and «Solo en cines» /
   «Próximamente» are in the header above. Search, Mi lista and a Details collection have no header, so their posters

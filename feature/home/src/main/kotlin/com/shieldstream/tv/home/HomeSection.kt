@@ -23,8 +23,11 @@ internal enum class HomeSection(val label: Int, private val matches: (CatalogRow
     /** Filas del apartado, en el orden en que llegan. */
     fun rows(all: List<CatalogRow>): List<CatalogRow> = all.filter { matches(it) && it.items.isNotEmpty() }
 
-    /** Las filas personales (Seguir viendo…) no centran la carátula con el cursor, como en las categorías. */
-    val centeredFocus: Boolean get() = this != CONTINUE && this != NEW_EPISODES
+    /**
+     * Todas como en las categorías: la carátula con el cursor centrada y a 1,22×. Seguir viendo y Nuevos episodios
+     * iban sin centrar y a 1,12×, y sus carátulas parecían más pequeñas que en el resto (lo notó el dueño).
+     */
+    val centeredFocus: Boolean get() = true
 
     companion object {
         /** Los apartados que tienen algo que enseñar, en el orden de la ruleta. */
