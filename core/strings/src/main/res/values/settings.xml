@@ -115,13 +115,13 @@
     <string name="settings_items_per_home_row">Items per home row</string>
     <string name="settings_items_per_home_row_explanation">Continue Watching always shows them all.</string>
     <string name="settings_experimental_subtitle_sync">Experimental subtitle sync</string>
-    <string name="settings_sync_demux_explanation">Lines up downloaded subtitles. Turn off if slow.</string>
+    <string name="settings_sync_demux_explanation">Turn off if slow.</string>
     <string name="settings_match_content_frame_rate">Match content frame rate</string>
-    <string name="settings_match_content_frame_rate_explanation">Less judder. May go black briefly at start.</string>
+    <string name="settings_match_content_frame_rate_explanation">May go black briefly at start.</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_about">About</string>
     <string name="settings_fluency_meter">Smoothness meter</string>
-    <string name="settings_fluency_meter_summary">Shows stutters bottom right.</string>
+    <string name="settings_fluency_meter_summary">Shows stutters on screen.</string>
     <string name="fluency_badge">%1$s %% slow · %2$d frames · worst %3$d ms</string>
     <string name="settings_in_use">In use</string>
     <string name="settings_required">Required</string>

@@ -344,20 +344,6 @@ private fun SettingsList(
                     modifier = Modifier.focusRequester(requesters.getValue(debridUi.service)),
                 )
             }
-            item {
-                Text(
-                    if (state.debrid.viaTorrentio && state.debrid.supportsDirectMagnetResolution) {
-                        localizedStringResource(StringsR.string.settings_native_debrid_explanation, state.debrid.title)
-                    } else if (state.debrid.viaTorrentio) {
-                        localizedStringResource(StringsR.string.settings_torrentio_debrid_explanation, state.debrid.title)
-                    } else {
-                        localizedStringResource(StringsR.string.settings_real_debrid_connects_directly_from_the_shield)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextTertiary,
-                    modifier = Modifier.padding(start = 6.dp, top = 2.dp),
-                )
-            }
             item { SectionTitle(localizedStringResource(StringsR.string.settings_other_services)) }
             items(otherServices, key = { it.service.name }) { ui ->
                 ServiceCard(
@@ -447,14 +433,6 @@ private fun SettingsList(
                     ),
                     expanded = audioExclusionsExpanded,
                     onClick = { audioExclusionsExpanded = !audioExclusionsExpanded },
-                )
-            }
-            item {
-                Text(
-                    localizedStringResource(StringsR.string.settings_audio_codec_exclusions_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextTertiary,
-                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
             if (audioExclusionsExpanded) {
@@ -1063,13 +1041,6 @@ internal fun DebridSelectorCard(active: DebridService, onChange: (DebridService)
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    if (active.viaTorrentio) localizedStringResource(StringsR.string.settings_sources_and_links_through_torrentio) else localizedStringResource(StringsR.string.settings_direct_connection_to_real_debrid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Spacer(Modifier.width(24.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1133,13 +1104,6 @@ private fun HomeRowLimitCard(viewModel: SettingsViewModel = hiltViewModel()) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_items_per_home_row_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Spacer(Modifier.width(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1191,7 +1155,7 @@ private fun SoftBackdropsCard(viewModel: SettingsViewModel = hiltViewModel()) {
     val enabled by viewModel.softBackdrops.collectAsStateWithLifecycle()
     OnOffCard(
         title = localizedStringResource(StringsR.string.settings_soft_backdrops),
-        summary = localizedStringResource(StringsR.string.settings_soft_backdrops_summary),
+        summary = "",
         enabled = enabled,
         onChange = viewModel::setSoftBackdrops,
     )
@@ -1215,7 +1179,7 @@ private fun HighResBackdropsCard(viewModel: SettingsViewModel = hiltViewModel())
     val enabled by viewModel.highResBackdrops.collectAsStateWithLifecycle()
     OnOffCard(
         title = localizedStringResource(StringsR.string.settings_high_res_backdrops),
-        summary = localizedStringResource(StringsR.string.settings_high_res_backdrops_summary),
+        summary = "",
         enabled = enabled,
         onChange = viewModel::setHighResBackdrops,
     )
@@ -1234,13 +1198,15 @@ private fun OnOffCard(title: String, summary: String, enabled: Boolean, onChange
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (summary.isNotBlank()) {
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                        maxLines = summaryMaxLines(),
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Spacer(Modifier.width(24.dp))
             SettingSwitch(enabled)
@@ -1260,13 +1226,6 @@ private fun AutoNextCard(viewModel: SettingsViewModel = hiltViewModel()) {
                     localizedStringResource(StringsR.string.settings_autoplay_next_episode),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
-                )
-                Text(
-                    localizedStringResource(StringsR.string.settings_shows_during_the_credits_next_episode_appears),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(24.dp))
@@ -1288,13 +1247,6 @@ private fun SwitchPickedSourceCard(viewModel: SettingsViewModel = hiltViewModel(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_switch_picked_source_detail),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Spacer(Modifier.width(24.dp))
             SettingSwitch(enabled)
@@ -1314,13 +1266,6 @@ private fun ShowCastCard(viewModel: SettingsViewModel = hiltViewModel()) {
                     localizedStringResource(StringsR.string.settings_show_cast),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
-                )
-                Text(
-                    localizedStringResource(StringsR.string.settings_show_cast_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(24.dp))
@@ -1350,13 +1295,6 @@ private fun TracksPanelStyleCard(viewModel: SettingsViewModel = hiltViewModel())
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_tracks_panel_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Spacer(Modifier.width(24.dp))
             Row(
@@ -1383,13 +1321,6 @@ private fun AutoSkipIntroCard(viewModel: SettingsViewModel = hiltViewModel()) {
                     localizedStringResource(StringsR.string.settings_auto_skip_intro),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
-                )
-                Text(
-                    localizedStringResource(StringsR.string.settings_auto_skip_intro_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(24.dp))
@@ -1856,13 +1787,6 @@ private fun AboutCard() {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_catalog_by_tmdb_sources_from_torrentio_playback),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Text(localizedStringResource(StringsR.string.settings_version, version), style = MaterialTheme.typography.titleMedium, color = Muted)
         }
@@ -2117,7 +2041,7 @@ private fun PlaybackPriorityCard(viewModel: SettingsViewModel = hiltViewModel())
     val all = com.shieldstream.tv.model.PlaybackPriority.entries
     CyclingSettingCard(
         title = localizedStringResource(StringsR.string.settings_play_priority),
-        hint = localizedStringResource(StringsR.string.settings_play_priority_hint),
+        hint = "",
         value = localizedStringResource(
             when (priority) {
                 com.shieldstream.tv.model.PlaybackPriority.QUALITY_FIRST -> StringsR.string.settings_play_priority_quality
@@ -2166,7 +2090,7 @@ private fun CyclingSettingCard(title: String, hint: String, value: String, onShi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = cardTitleColor())
-                Text(hint, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = summaryMaxLines(), overflow = TextOverflow.Ellipsis)
+                if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = summaryMaxLines(), overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(24.dp))
             ValueSelector(value)

@@ -115,13 +115,13 @@
     <string name="settings_items_per_home_row">Elementos por fila de Inicio</string>
     <string name="settings_items_per_home_row_explanation">«Seguir viendo» siempre los muestra todos.</string>
     <string name="settings_experimental_subtitle_sync">Sincronización experimental de subtítulos</string>
-    <string name="settings_sync_demux_explanation">Cuadra los subtítulos descargados. Apágalo si va lento.</string>
+    <string name="settings_sync_demux_explanation">Apágalo si va lento.</string>
     <string name="settings_match_content_frame_rate">Igualar frecuencia de imagen</string>
-    <string name="settings_match_content_frame_rate_explanation">Menos tirones. Puede verse negro un momento al empezar.</string>
+    <string name="settings_match_content_frame_rate_explanation">Puede verse negro un momento al empezar.</string>
     <string name="settings_playback">Reproducción</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_fluency_meter">Medidor de fluidez</string>
-    <string name="settings_fluency_meter_summary">Muestra los tirones abajo a la derecha.</string>
+    <string name="settings_fluency_meter_summary">Muestra los tirones en pantalla.</string>
     <string name="fluency_badge">%1$s %% lentas · %2$d imágenes · peor %3$d ms</string>
     <string name="settings_in_use">En uso</string>
     <string name="settings_required">Necesaria</string>
