@@ -84,9 +84,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.shieldstream.tv.ui.component.AppIcons
+import com.shieldstream.tv.ui.component.LineIcons
 import com.shieldstream.tv.ui.component.PlaybackMediaBadges
 import com.shieldstream.tv.ui.component.onBackKey
 import com.shieldstream.tv.ui.theme.AppColors
+import com.shieldstream.tv.ui.theme.FocusStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -229,6 +231,17 @@ fun PlayerScreen(
         interactions++
     }
 
+    // Iconos de abajo (audio, subtítulos, reproducción): null = el cursor no está en ellos.
+    var controlFocus by remember { mutableStateOf<Int?>(null) }
+    var tracksColumn by remember { mutableIntStateOf(1) }
+    LaunchedEffect(controlsVisible) { if (!controlsVisible) controlFocus = null }
+    fun openTracks(column: Int) {
+        tracksColumn = column
+        controlFocus = null
+        controlsVisible = false
+        tracksOpen = true
+    }
+
     LaunchedEffect(controlsVisible, interactions, playback.isPlaying) {
         if (controlsVisible && playback.isPlaying) {
             delay(4_000)
@@ -346,6 +359,16 @@ fun PlayerScreen(
                 else -> Unit
             }
         }
+        controlFocus?.let { focus ->
+            when (event.key) {
+                Key.DirectionLeft -> { controlFocus = (focus - 1).coerceAtLeast(0); showControls(); return true }
+                Key.DirectionRight -> { controlFocus = (focus + 1).coerceAtMost(CONTROL_ICONS - 1); showControls(); return true }
+                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { openTracks(focus); return true }
+                Key.DirectionUp -> { controlFocus = null; showControls(); return true }
+                Key.DirectionDown -> { showControls(); return true }
+                else -> Unit
+            }
+        }
         return when (event.key) {
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause, Key.Spacebar -> {
                 if (p.isPlaying) p.pause() else p.play()
@@ -374,15 +397,14 @@ fun PlayerScreen(
                 }
                 true
             }
-            Key.DirectionDown, Key.Menu, Key.Captions -> {
-                if (controlsVisible || event.key != Key.DirectionDown) {
-                    controlsVisible = false
-                    tracksOpen = true
-                } else {
-                    showControls()
-                }
+            // ▼ con los controles a la vista baja a los iconos, sobre Subtítulos (lo que más se cambia); OK abre el
+            // panel en esa columna. Menú o el botón de subtítulos del mando lo abren directamente.
+            Key.DirectionDown -> {
+                if (controlsVisible) controlFocus = 1
+                showControls()
                 true
             }
+            Key.Menu, Key.Captions -> { openTracks(1); true }
             Key.DirectionUp, Key.Info -> { showControls(); true }
             else -> false
         }
@@ -395,6 +417,10 @@ fun PlayerScreen(
             .onBackKey(enabled = scrubMs != null) {
                 scrubMs = null
                 if (resumeAfterScrub) player?.play()
+                showControls()
+            }
+            .onBackKey(enabled = controlFocus != null && !tracksOpen) {
+                controlFocus = null
                 showControls()
             }
             .onBackKey(enabled = tracksOpen) { tracksOpen = false }
@@ -462,10 +488,15 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxSize(),
             )
             val evaluatingExternal = (externalSubs as? ExternalSubsState.Results)?.evaluating == true
+            // Con los controles a la vista los subtítulos suben por encima de la barra: antes, al pausar, quedaba un
+            // texto encima de otro.
+            val subtitleLift = Modifier.padding(
+                bottom = if (controlsVisible && state == PlayerUiState.Playing && !tracksOpen) SUBTITLE_LIFT else 0.dp,
+            )
             if (activeExternal == null && !evaluatingExternal) {
-                EmbeddedSubtitleOverlay(exoPlayer, subtitleAppearance)
+                EmbeddedSubtitleOverlay(exoPlayer, subtitleAppearance, subtitleLift)
             }
-            activeExternal?.let { ExternalSubtitleOverlay(exoPlayer, it, subtitleTiming, subtitleAppearance) }
+            activeExternal?.let { ExternalSubtitleOverlay(exoPlayer, it, subtitleTiming, subtitleAppearance, subtitleLift) }
         }
 
         if (state == PlayerUiState.Playing) {
@@ -475,7 +506,7 @@ fun PlayerScreen(
                     videoInfo = videoInfo,
                     playback = playback,
                     scrubMs = scrubMs,
-                    thumbnailsEnabled = thumbnailsEnabled,
+                    controlFocus = controlFocus,
                 )
             }
             seekFeedback?.let {
@@ -542,6 +573,7 @@ fun PlayerScreen(
                     onSubtitleSelected = viewModel::rememberSubtitle,
                     onSubtitlesOff = viewModel::rememberSubtitlesOff,
                     sources = sourceOptions,
+                    initialColumn = tracksColumn,
                     onPickSource = { index ->
                         tracksOpen = false
                         viewModel.pickSource(index)
@@ -658,7 +690,7 @@ private fun ControlsOverlay(
     videoInfo: PlaybackVideoInfo?,
     playback: PlaybackState,
     scrubMs: Long?,
-    thumbnailsEnabled: Boolean,
+    controlFocus: Int?,
 ) {
     val shownMs = scrubMs ?: playback.positionMs
     Box(Modifier.fillMaxSize()) {
@@ -689,43 +721,68 @@ private fun ControlsOverlay(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f))))
-                .padding(start = 48.dp, end = 48.dp, top = 60.dp, bottom = 32.dp),
+                .padding(start = 48.dp, end = 48.dp, top = 60.dp, bottom = 28.dp),
         ) {
-            SeekBar(playback, shownMs)
-            Spacer(Modifier.height(14.dp))
+            // Tiempos a los lados de la barra: lo que llevas y lo que queda.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = formatTime(shownMs),
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.widthIn(min = 64.dp),
+                )
+                Spacer(Modifier.width(14.dp))
+                Box(Modifier.weight(1f)) { SeekBar(playback, shownMs) }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    text = if (playback.durationMs > 0) "-" + formatTime(playback.durationMs - shownMs) else "",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.widthIn(min = 64.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            // Debajo, sin textos de ayuda: el estado (play/pausa) y los iconos de audio, subtítulos y reproducción.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = if (playback.isPlaying) AppIcons.Pause else AppIcons.Play,
                     contentDescription = if (playback.isPlaying) localizedStringResource(StringsR.string.player_pause) else localizedStringResource(StringsR.string.player_play),
                     tint = Color.White,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(28.dp),
                 )
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    text = formatTime(shownMs),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = when {
-                        scrubMs != null -> localizedStringResource(StringsR.string.player_ok_jump_here_back_return)
-                        thumbnailsEnabled -> localizedStringResource(StringsR.string.player_ok_pause_seek_audio_subtitles)
-                        else -> localizedStringResource(StringsR.string.player_ok_pause_10_s_audio_subtitles)
-                    },
-                    color = AppColors.TextTertiary,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.width(24.dp))
-                Text(
-                    text = if (playback.durationMs > 0) "-" + formatTime(playback.durationMs - shownMs) else "",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Spacer(Modifier.width(28.dp))
+                ControlIcon(LineIcons.Audio, "Audio", controlFocus == 0)
+                Spacer(Modifier.width(10.dp))
+                ControlIcon(LineIcons.Subtitles, localizedStringResource(StringsR.string.player_subtitles), controlFocus == 1)
+                Spacer(Modifier.width(10.dp))
+                ControlIcon(LineIcons.Settings, localizedStringResource(StringsR.string.player_playback), controlFocus == 2)
             }
         }
     }
 }
+
+/** Icono de abajo: gris; con el cursor, verde sobre el velo, como el resto de la app. */
+@Composable
+private fun ControlIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, focused: Boolean) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
+/** Cuánto suben los subtítulos con los controles a la vista (barra, iconos y margen). */
+private val SUBTITLE_LIFT = 118.dp
+private const val CONTROL_ICONS = 3
 
 /**
  * Fraction of [durationMs] covered by [ms], or null while the duration is unknown (0 or less).

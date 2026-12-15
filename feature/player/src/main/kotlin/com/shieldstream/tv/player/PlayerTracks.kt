@@ -114,6 +114,8 @@ fun TracksPanel(
     onSubtitlesOff: () -> Unit = {},
     sources: List<PlayerSourceOption> = emptyList(),
     onPickSource: (Int) -> Unit = {},
+    /** Columna donde cae el cursor al abrir: 0 audio, 1 subtítulos, 2 reproducción (icono elegido abajo). */
+    initialColumn: Int = 0,
 ) {
     val texts = rememberTexts()
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
@@ -240,7 +242,7 @@ fun TracksPanel(
                     ),
                 )
             }
-            TracksView(audio = audio, text = text, playback = playback, cardStyle = cardStyle)
+            TracksView(audio = audio, text = text, playback = playback, cardStyle = cardStyle, initialColumn = initialColumn)
             }
         }
         // Mientras se ajusta la apariencia no se pone el aviso de abajo: tapaba el subtítulo de ejemplo, y el panel de la
@@ -262,13 +264,28 @@ private fun speedLabel(speed: Float): String =
     (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')) + "x"
 
 @Composable
-private fun TracksView(audio: List<TrackOption>, text: List<TrackOption>, playback: List<TrackOption>, cardStyle: Boolean) {
+private fun TracksView(
+    audio: List<TrackOption>,
+    text: List<TrackOption>,
+    playback: List<TrackOption>,
+    cardStyle: Boolean,
+    initialColumn: Int = 0,
+) {
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         withFrameNanos { }
         runCatching { initialFocus.requestFocus() }
     }
     val audioFocusIndex = audio.indexOfFirst { it.selected }.coerceAtLeast(0)
+    val textFocusIndex = text.indexOfFirst { it.selected }.coerceAtLeast(0)
+    // Sin pistas en la columna pedida, el cursor va a la primera que tenga algo.
+    val column = when {
+        initialColumn == 1 && text.isNotEmpty() -> 1
+        initialColumn == 2 && playback.isNotEmpty() -> 2
+        audio.isNotEmpty() -> 0
+        text.isNotEmpty() -> 1
+        else -> 2
+    }
 
     // Un único panel compacto en el centro, con las tres columnas juntas y separadas por una línea fina
     // (antes las columnas se repartían todo el ancho de la tele y quedaban muy lejos unas de otras).
@@ -285,8 +302,8 @@ private fun TracksView(audio: List<TrackOption>, text: List<TrackOption>, playba
             options = audio,
             emptyText = localizedStringResource(StringsR.string.player_no_audio_tracks),
             onClick = { it.onSelect() },
-            focusIndex = audioFocusIndex,
-            focusRequester = initialFocus,
+            focusIndex = if (column == 0) audioFocusIndex else -1,
+            focusRequester = if (column == 0) initialFocus else null,
             modifier = Modifier.width(TrackColumnWidth),
         )
         ColumnDivider()
@@ -295,8 +312,8 @@ private fun TracksView(audio: List<TrackOption>, text: List<TrackOption>, playba
             options = text,
             emptyText = "",
             onClick = { it.onSelect() },
-            focusIndex = -1,
-            focusRequester = null,
+            focusIndex = if (column == 1) textFocusIndex else -1,
+            focusRequester = if (column == 1) initialFocus else null,
             modifier = Modifier.width(TrackColumnWidth),
         )
         ColumnDivider()
@@ -305,8 +322,8 @@ private fun TracksView(audio: List<TrackOption>, text: List<TrackOption>, playba
             options = playback,
             emptyText = "",
             onClick = { it.onSelect() },
-            focusIndex = -1,
-            focusRequester = null,
+            focusIndex = if (column == 2) 0 else -1,
+            focusRequester = if (column == 2) initialFocus else null,
             modifier = Modifier.width(PlaybackColumnWidth),
         )
     }
