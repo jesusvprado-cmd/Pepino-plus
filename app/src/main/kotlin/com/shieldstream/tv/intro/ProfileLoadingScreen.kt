@@ -102,7 +102,7 @@ fun ProfileLoadingScreen(
                     style = Stroke(stroke, cap = StrokeCap.Round),
                 )
             }
-            ProfileAvatar(initial = initial, avatar = avatar, size = 140.dp, shape = RoundedCornerShape(12.dp), image = image)
+            ProfileAvatar(initial = initial, avatar = avatar, size = 140.dp, image = image)
         }
     }
 }

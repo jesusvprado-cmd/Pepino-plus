@@ -424,7 +424,7 @@ private fun AvatarButton(initial: String, avatar: Int, image: String?, onClick: 
     var focused by remember { mutableStateOf(false) }
     Box(
         Modifier
-            .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, RoundedCornerShape(26.dp))
+            .border(FocusStyle.Border, if (focused) FocusStyle.Frame else Color.Transparent, CircleShape)
             .padding(5.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick),

@@ -302,14 +302,14 @@ private fun ProfileButton(
                 width = 2.dp,
                 // Marco verde solo si el perfil coge el cursor (sin desplegable).
                 color = if (focused) FocusStyle.Frame else Color.Transparent,
-                shape = RoundedCornerShape(8.dp),
+                shape = CircleShape,
             )
             .padding(3.dp)
             .onFocusChanged { focused = it.isFocused }
             .focusProperties { canFocus = focusable }
             .tvClickable(onClick = onClick),
     ) {
-        ProfileAvatar(initial = initial, avatar = avatar, size = 36.dp, shape = RoundedCornerShape(7.dp), image = image)
+        ProfileAvatar(initial = initial, avatar = avatar, size = 36.dp, image = image)
     }
 }
 
@@ -353,7 +353,6 @@ private fun ProfileMenu(
                 initial = active?.initial ?: activeInitial,
                 avatar = active?.avatar ?: activeAvatar,
                 size = MenuIconSize,
-                shape = RoundedCornerShape(6.dp),
                 image = active?.avatarImage ?: activeImage,
             )
         }
@@ -371,7 +370,6 @@ private fun ProfileMenu(
                     initial = profile.initial,
                     avatar = profile.avatar,
                     size = MenuIconSize,
-                    shape = RoundedCornerShape(6.dp),
                     image = profile.avatarImage,
                 )
             }

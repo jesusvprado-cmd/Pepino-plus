@@ -3,6 +3,7 @@ package com.shieldstream.tv.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +25,8 @@ fun ProfileAvatar(
     avatar: Int,
     size: Dp,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(size * 0.14f),
+    /** Redondos en toda la app (a petición del dueño). */
+    shape: Shape = CircleShape,
     /** Icono elegido para el perfil; mientras carga (o si falla) se ve la inicial sobre el color. */
     image: String? = null,
 ) {
