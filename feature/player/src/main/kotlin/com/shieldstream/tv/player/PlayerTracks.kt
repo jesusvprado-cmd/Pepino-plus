@@ -311,18 +311,18 @@ private fun TracksView(
         else -> 2
     }
 
-    // Un panel pequeño por icono (audio, subtítulos o reproducción), abajo a la izquierda justo encima de su icono:
-    // antes los tres iconos abrían el mismo panel grande con las tres columnas.
+    // Un panel pequeño por icono (audio, subtítulos o reproducción), arriba a la izquierda (a petición del dueño; antes
+    // salía abajo, encima de su icono). Antes los tres iconos abrían el mismo panel grande con las tres columnas.
     val (title, options, focusIndex, width) = when (column) {
         0 -> PanelColumn("Audio", audio, audioFocusIndex, TrackColumnWidth)
         1 -> PanelColumn(localizedStringResource(StringsR.string.player_subtitles), text, textFocusIndex, TrackColumnWidth)
         else -> PanelColumn(localizedStringResource(StringsR.string.player_playback), playback, 0, PlaybackColumnWidth)
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
         // Dos estilos (Ajustes → Panel del reproductor): tarjeta oscura, o transparente sobre el vídeo atenuado.
         Box(
             Modifier
-                .padding(start = PanelStart + PanelStep * column, bottom = 72.dp)
+                .padding(start = 32.dp, top = 32.dp)
                 .heightIn(max = TracksPanelHeight)
                 .then(if (cardStyle) Modifier.background(TracksPanelColor, RoundedCornerShape(18.dp)) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 18.dp),
@@ -342,9 +342,6 @@ private fun TracksView(
 
 private data class PanelColumn(val title: String, val options: List<TrackOption>, val focusIndex: Int, val width: androidx.compose.ui.unit.Dp)
 
-/** Borde izquierdo del panel de cada icono, para que salga encima de él (los iconos van tras el de play/pausa). */
-private val PanelStart = 72.dp
-private val PanelStep = 54.dp
 
 @Composable
 private fun ExternalSubtitlesView(

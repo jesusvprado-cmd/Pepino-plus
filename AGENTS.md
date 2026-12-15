@@ -70,7 +70,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Player controls: the times sit at both ends of the bar (elapsed left, remaining right); below it, the play/pause
   state and three line icons (audio, subtitles, playback), no help text. ▼ with the controls showing moves the cursor
   to the icons (on Subtitles), ◄ ► pick one and OK opens that icon's own small panel (only audio, only subtitles or
-  only playback), bottom left just above the icon, over the lightly dimmed film (`TracksPanel(initialColumn)`), not
+  only playback), in the top left corner, over the lightly dimmed film (`TracksPanel(initialColumn)`), not
   one big panel with three columns. Menu/Captions open the subtitles one directly. While the controls show, subtitles
   glide up (`SUBTITLE_LIFT`, 220 ms) so they never overlap, as Netflix and Apple TV do.
 - Player header, like Prime Video: the title's TMDB logo (`PlaybackRequest.logoUrl`, from Details) with only the
