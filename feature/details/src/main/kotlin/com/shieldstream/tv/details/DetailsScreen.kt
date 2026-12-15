@@ -1385,17 +1385,8 @@ private fun SourcesStatus(state: DetailsUiState.Content) {
                 sources.isEmpty() && s.sources.isNotEmpty() && !state.sourceExclusions.isEmpty ->
                     Text(localizedStringResource(StringsR.string.details_no_sources_match_exclusions), color = Grey, style = MaterialTheme.typography.bodyMedium)
                 sources.isEmpty() -> Text(localizedStringResource(StringsR.string.details_no_sources_for, scope), color = Grey, style = MaterialTheme.typography.bodyMedium)
-                else -> {
-                    // En palabras («36 fuentes · 24 al instante»): los iconos ≡ y ⚡ con números sueltos no se entendían.
-                    val cached = sources.count { it.isCached }
-                    val total = localizedPluralResource(StringsR.plurals.details_source_count, sources.size, sources.size)
-                    val instant = if (cached > 0) localizedPluralResource(StringsR.plurals.details_instant_count, cached, cached) else null
-                    Text(
-                        listOfNotNull(total, instant).joinToString(" · "),
-                        color = Grey,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                // Con fuentes no se dice nada aquí (a petición del dueño): el recuento está en la sección Fuentes.
+                else -> Unit
             }
         }
     }

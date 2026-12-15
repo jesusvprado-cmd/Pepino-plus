@@ -53,8 +53,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the title takes two), so the focused row fits whole and the next one peeks in below. The text is top-aligned: the
   title stays in the same place whatever the synopsis length. In a category its name goes
   with each row title («Españolas · Lo más popular»), not above the film title.
-- Details: under the buttons, sources in words («36 fuentes · 24 al instante», plurals `details_source_count` /
-  `details_instant_count`), not ≡/⚡ icons with bare numbers. The collection row shows only the other films of the saga
+- Details: no source count under the buttons or the progress bar (removed at the owner's request; it is in the
+  Sources section). That line only shows «Buscando fuentes…» or why there are none. The collection row shows only the other films of the saga
   (no current film, no white marker bar).
 - Details season chips follow the tabs rule: the chosen season is green text only (no veil, no bold) while the cursor
   is elsewhere; with the cursor in the season row only the focused chip is green, on the veil. Going down into the row,
