@@ -1,0 +1,593 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+
+> Configure project :core:data
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+
+> Task :core:domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:compileKotlin FROM-CACHE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:model:jar
+> Task :core:domain:compileKotlin FROM-CACHE
+> Task :core:domain:compileJava NO-SOURCE
+> Task :core:domain:processResources NO-SOURCE
+> Task :core:domain:classes UP-TO-DATE
+> Task :core:domain:jar
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources FROM-CACHE
+> Task :app:packageDebugResources FROM-CACHE
+> Task :core:data:preBuild UP-TO-DATE
+> Task :core:data:preDebugBuild UP-TO-DATE
+> Task :core:data:processDebugNavigationResources FROM-CACHE
+> Task :core:media:preBuild UP-TO-DATE
+> Task :core:media:preDebugBuild UP-TO-DATE
+> Task :core:media:processDebugNavigationResources FROM-CACHE
+> Task :core:network:preBuild UP-TO-DATE
+> Task :core:network:preDebugBuild UP-TO-DATE
+> Task :core:network:processDebugNavigationResources FROM-CACHE
+> Task :core:strings:preBuild UP-TO-DATE
+> Task :core:strings:preDebugBuild UP-TO-DATE
+> Task :core:strings:processDebugNavigationResources
+> Task :core:ui:preBuild UP-TO-DATE
+> Task :core:ui:preDebugBuild UP-TO-DATE
+> Task :core:ui:processDebugNavigationResources FROM-CACHE
+> Task :feature:details:preBuild UP-TO-DATE
+> Task :feature:details:preDebugBuild UP-TO-DATE
+> Task :feature:details:processDebugNavigationResources FROM-CACHE
+> Task :feature:home:preBuild UP-TO-DATE
+> Task :feature:home:preDebugBuild UP-TO-DATE
+> Task :feature:home:processDebugNavigationResources FROM-CACHE
+> Task :feature:player:preBuild UP-TO-DATE
+> Task :feature:player:preDebugBuild UP-TO-DATE
+> Task :feature:player:processDebugNavigationResources FROM-CACHE
+> Task :feature:settings:preBuild UP-TO-DATE
+> Task :feature:settings:preDebugBuild UP-TO-DATE
+> Task :feature:settings:processDebugNavigationResources FROM-CACHE
+> Task :app:processDebugNavigationResources FROM-CACHE
+> Task :app:parseDebugLocalResources FROM-CACHE
+> Task :app:generateDebugRFile FROM-CACHE
+> Task :core:data:generateDebugResources FROM-CACHE
+> Task :core:data:packageDebugResources FROM-CACHE
+> Task :core:data:parseDebugLocalResources FROM-CACHE
+> Task :core:data:generateDebugRFile FROM-CACHE
+> Task :core:data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:network:generateDebugResources FROM-CACHE
+> Task :core:network:packageDebugResources FROM-CACHE
+> Task :core:network:parseDebugLocalResources FROM-CACHE
+> Task :core:network:generateDebugRFile FROM-CACHE
+> Task :core:network:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:network:kspDebugKotlin FROM-CACHE
+> Task :core:network:compileDebugKotlin FROM-CACHE
+> Task :core:network:javaPreCompileDebug FROM-CACHE
+> Task :core:network:compileDebugJavaWithJavac FROM-CACHE
+> Task :core:network:transformDebugClassesWithAsm FROM-CACHE
+> Task :core:strings:generateDebugResources
+> Task :core:network:bundleLibCompileToJarDebug
+> Task :core:strings:packageDebugResources
+> Task :core:strings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:strings:javaPreCompileDebug FROM-CACHE
+> Task :core:data:javaPreCompileDebug FROM-CACHE
+> Task :core:media:generateDebugResources FROM-CACHE
+> Task :core:media:packageDebugResources FROM-CACHE
+> Task :core:network:bundleLibRuntimeToJarDebug
+> Task :core:media:parseDebugLocalResources FROM-CACHE
+> Task :core:media:generateDebugRFile FROM-CACHE
+> Task :core:media:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:strings:parseDebugLocalResources
+> Task :core:media:kspDebugKotlin FROM-CACHE
+> Task :core:strings:generateDebugRFile
+> Task :core:media:compileDebugKotlin FROM-CACHE
+> Task :core:media:javaPreCompileDebug FROM-CACHE
+> Task :core:media:compileDebugJavaWithJavac FROM-CACHE
+> Task :core:media:transformDebugClassesWithAsm FROM-CACHE
+> Task :core:media:bundleLibCompileToJarDebug
+> Task :core:ui:generateDebugResources FROM-CACHE
+> Task :core:ui:packageDebugResources FROM-CACHE
+> Task :core:ui:parseDebugLocalResources FROM-CACHE
+> Task :core:ui:generateDebugRFile FROM-CACHE
+> Task :core:ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui:javaPreCompileDebug FROM-CACHE
+> Task :feature:details:generateDebugResources FROM-CACHE
+> Task :feature:details:packageDebugResources FROM-CACHE
+> Task :feature:details:parseDebugLocalResources FROM-CACHE
+> Task :feature:details:generateDebugRFile FROM-CACHE
+> Task :feature:details:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:details:javaPreCompileDebug FROM-CACHE
+> Task :core:media:bundleLibRuntimeToJarDebug
+> Task :feature:home:generateDebugResources FROM-CACHE
+> Task :feature:home:packageDebugResources FROM-CACHE
+> Task :feature:home:parseDebugLocalResources FROM-CACHE
+> Task :feature:home:generateDebugRFile FROM-CACHE
+> Task :feature:home:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:home:javaPreCompileDebug FROM-CACHE
+> Task :feature:player:generateDebugResources FROM-CACHE
+> Task :feature:player:packageDebugResources FROM-CACHE
+> Task :feature:player:parseDebugLocalResources FROM-CACHE
+> Task :feature:player:generateDebugRFile FROM-CACHE
+> Task :feature:player:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:player:javaPreCompileDebug FROM-CACHE
+> Task :feature:settings:generateDebugResources FROM-CACHE
+> Task :feature:settings:packageDebugResources FROM-CACHE
+> Task :feature:settings:parseDebugLocalResources FROM-CACHE
+> Task :feature:settings:generateDebugRFile FROM-CACHE
+> Task :feature:settings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:settings:javaPreCompileDebug FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :core:data:writeDebugAarMetadata
+> Task :core:media:writeDebugAarMetadata
+> Task :core:network:writeDebugAarMetadata
+> Task :core:strings:writeDebugAarMetadata
+> Task :core:ui:writeDebugAarMetadata
+> Task :feature:details:writeDebugAarMetadata
+> Task :feature:home:writeDebugAarMetadata
+> Task :feature:player:writeDebugAarMetadata
+> Task :feature:settings:writeDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :app:checkDebugAarMetadata
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :core:data:extractDeepLinksDebug FROM-CACHE
+> Task :core:data:processDebugManifest FROM-CACHE
+> Task :core:media:extractDeepLinksDebug FROM-CACHE
+> Task :core:media:processDebugManifest FROM-CACHE
+> Task :core:network:extractDeepLinksDebug FROM-CACHE
+> Task :core:network:processDebugManifest FROM-CACHE
+> Task :core:strings:extractDeepLinksDebug FROM-CACHE
+> Task :core:strings:processDebugManifest FROM-CACHE
+> Task :core:ui:extractDeepLinksDebug FROM-CACHE
+> Task :core:ui:processDebugManifest FROM-CACHE
+> Task :feature:details:extractDeepLinksDebug FROM-CACHE
+> Task :feature:details:processDebugManifest FROM-CACHE
+> Task :feature:home:extractDeepLinksDebug FROM-CACHE
+> Task :feature:home:processDebugManifest FROM-CACHE
+> Task :feature:player:extractDeepLinksDebug FROM-CACHE
+> Task :feature:player:processDebugManifest FROM-CACHE
+> Task :feature:settings:extractDeepLinksDebug FROM-CACHE
+> Task :feature:settings:processDebugManifest FROM-CACHE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :core:data:mapDebugSourceSetPaths
+> Task :core:data:compileDebugLibraryResources FROM-CACHE
+> Task :core:media:mapDebugSourceSetPaths
+> Task :core:media:compileDebugLibraryResources FROM-CACHE
+> Task :core:network:mapDebugSourceSetPaths
+> Task :app:mergeDebugResources
+> Task :core:network:compileDebugLibraryResources FROM-CACHE
+> Task :core:strings:mapDebugSourceSetPaths
+> Task :app:processDebugManifestForPackage
+> Task :core:strings:compileDebugLibraryResources
+> Task :core:ui:mapDebugSourceSetPaths
+> Task :core:ui:compileDebugLibraryResources FROM-CACHE
+> Task :feature:details:mapDebugSourceSetPaths
+> Task :feature:details:compileDebugLibraryResources FROM-CACHE
+> Task :feature:home:mapDebugSourceSetPaths
+> Task :feature:home:compileDebugLibraryResources FROM-CACHE
+> Task :feature:player:mapDebugSourceSetPaths
+> Task :feature:player:compileDebugLibraryResources FROM-CACHE
+> Task :feature:settings:mapDebugSourceSetPaths
+> Task :feature:settings:compileDebugLibraryResources FROM-CACHE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:media:compressDebugJavaRes FROM-CACHE
+> Task :core:network:compressDebugJavaRes FROM-CACHE
+> Task :core:data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:data:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:media:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:media:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :core:media:kspDebugUnitTestKotlin FROM-CACHE
+> Task :core:data:generateDebugUnitTestStubRFile
+> Task :core:media:compileDebugUnitTestKotlin FROM-CACHE
+> Task :core:media:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:media:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:media:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :core:media:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:media:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :core:media:extractDebugUnitTestJavaRes
+> Task :core:media:transformDebugUnitTestClassesWithAsm FROM-CACHE
+> Task :core:media:testDebugUnitTest FROM-CACHE
+> Task :core:network:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:network:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :core:network:kspDebugUnitTestKotlin NO-SOURCE
+> Task :core:network:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core:network:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:network:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugResources
+> Task :core:network:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :core:network:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:network:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :core:network:extractDebugUnitTestJavaRes
+> Task :core:network:transformDebugUnitTestClassesWithAsm FROM-CACHE
+> Task :core:network:testDebugUnitTest NO-SOURCE
+> Task :core:strings:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:strings:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:ui:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:strings:generateDebugUnitTestStubRFile
+> Task :core:ui:mapDebugUnitTestSourceSetPaths
+> Task :core:ui:checkDebugUnitTestAarMetadata
+> Task :core:ui:generateDebugUnitTestResources FROM-CACHE
+> Task :core:ui:mergeDebugUnitTestManifest
+> Task :core:ui:processDebugUnitTestManifest
+> Task :core:ui:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:strings:generateDebugAssets UP-TO-DATE
+> Task :core:strings:mergeDebugAssets
+> Task :core:ui:generateDebugUnitTestAssets UP-TO-DATE
+> Task :core:ui:generateDebugAssets UP-TO-DATE
+> Task :core:ui:mergeDebugAssets
+> Task :core:ui:mergeDebugUnitTestAssets
+> Task :feature:details:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:details:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:home:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:details:generateDebugUnitTestStubRFile
+> Task :feature:home:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:player:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:ui:mergeDebugUnitTestResources
+> Task :feature:home:generateDebugUnitTestStubRFile
+> Task :feature:player:generateDebugUnitTestStubRFile
+> Task :feature:player:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:settings:checkDebugUnitTestAarMetadata
+> Task :feature:settings:mapDebugUnitTestSourceSetPaths
+> Task :feature:settings:generateDebugUnitTestResources FROM-CACHE
+> Task :core:ui:processDebugUnitTestResources
+> Task :core:ui:packageDebugUnitTestForUnitTest
+> Task :feature:settings:mergeDebugUnitTestManifest
+> Task :feature:settings:processDebugUnitTestManifest
+> Task :feature:settings:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:media:generateDebugAssets UP-TO-DATE
+> Task :core:media:mergeDebugAssets
+> Task :feature:settings:generateDebugUnitTestAssets UP-TO-DATE
+> Task :feature:settings:generateDebugAssets UP-TO-DATE
+> Task :feature:settings:mergeDebugAssets
+> Task :feature:settings:mergeDebugUnitTestAssets
+> Task :core:model:compileTestKotlin FROM-CACHE
+> Task :core:model:compileTestJava NO-SOURCE
+> Task :core:model:processTestResources NO-SOURCE
+> Task :core:model:testClasses UP-TO-DATE
+> Task :core:model:test FROM-CACHE
+> Task :core:domain:compileTestKotlin FROM-CACHE
+> Task :core:domain:compileTestJava NO-SOURCE
+> Task :core:domain:processTestResources NO-SOURCE
+> Task :core:domain:testClasses UP-TO-DATE
+> Task :core:domain:test FROM-CACHE
+> Task :feature:settings:mergeDebugUnitTestResources
+> Task :feature:settings:processDebugUnitTestResources
+> Task :feature:settings:packageDebugUnitTestForUnitTest
+> Task :core:strings:kspDebugKotlin
+
+> Task :core:strings:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/strings/src/main/kotlin/com/shieldstream/tv/strings/Texts.kt:28:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :core:strings:compileDebugJavaWithJavac
+> Task :core:strings:transformDebugClassesWithAsm FROM-CACHE
+> Task :core:strings:bundleLibCompileToJarDebug
+> Task :core:strings:bundleLibRuntimeToJarDebug
+> Task :core:strings:compressDebugJavaRes FROM-CACHE
+> Task :core:strings:kspDebugUnitTestKotlin
+> Task :core:ui:kspDebugKotlin
+> Task :core:strings:compileDebugUnitTestKotlin
+> Task :core:strings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:strings:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :core:strings:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:strings:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :core:strings:extractDebugUnitTestJavaRes
+> Task :core:strings:transformDebugUnitTestClassesWithAsm FROM-CACHE
+> Task :core:strings:testDebugUnitTest
+> Task :core:data:kspDebugKotlin
+
+> Task :core:ui:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/ui/src/main/kotlin/com/shieldstream/tv/ui/component/BottomActionDialog.kt:146:36 'var exit: (FocusDirection) -> FocusRequester' is deprecated. Use onExit instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/ui/src/main/kotlin/com/shieldstream/tv/ui/component/RowEdges.kt:18:9 'var exit: (FocusDirection) -> FocusRequester' is deprecated. Use onExit instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/ui/src/main/kotlin/com/shieldstream/tv/ui/component/TopBar.kt:153:36 'var enter: (FocusDirection) -> FocusRequester' is deprecated. Use onEnter instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/ui/src/main/kotlin/com/shieldstream/tv/ui/component/TopBar.kt:254:40 Condition is always 'true'.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/ui/src/main/kotlin/com/shieldstream/tv/ui/component/TvFocus.kt:77:57 The corresponding parameter in the supertype 'BringIntoViewSpec' is named 'size'. This may cause problems when calling this function with named arguments.
+
+> Task :core:ui:compileDebugJavaWithJavac
+> Task :core:ui:transformDebugClassesWithAsm FROM-CACHE
+> Task :core:ui:bundleLibCompileToJarDebug
+> Task :core:ui:bundleLibRuntimeToJarDebug
+> Task :feature:details:kspDebugKotlin
+> Task :feature:player:kspDebugKotlin
+> Task :feature:home:kspDebugKotlin
+
+> Task :core:data:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/backup/ConfigBackupRepositoryImpl.kt:21:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/EpisodeTrackingRepositoryImpl.kt:22:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/MyListRepositoryImpl.kt:28:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/ProfileDataCleaner.kt:13:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/ProfileRepositoryImpl.kt:29:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/SourceRejectionRepositoryImpl.kt:12:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/TrackMemoryRepositoryImpl.kt:12:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/TraktRepositoryImpl.kt:51:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/repository/WatchProgressRepositoryImpl.kt:29:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/subtitles/SubtitleRepositoryImpl.kt:52:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/src/main/kotlin/com/shieldstream/tv/data/update/UpdateRepositoryImpl.kt:44:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :core:data:compileDebugJavaWithJavac
+> Task :core:data:transformDebugClassesWithAsm
+> Task :core:data:bundleLibCompileToJarDebug
+
+> Task :feature:details:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/details/src/main/kotlin/com/shieldstream/tv/details/DetailsScreen.kt:1421:33 'var enter: (FocusDirection) -> FocusRequester' is deprecated. Use onEnter instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/details/src/main/kotlin/com/shieldstream/tv/details/DetailsScreen.kt:1498:29 'var enter: (FocusDirection) -> FocusRequester' is deprecated. Use onEnter instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/details/src/main/kotlin/com/shieldstream/tv/details/DetailsScreen.kt:1504:29 'var exit: (FocusDirection) -> FocusRequester' is deprecated. Use onExit instead.
+
+> Task :feature:details:compileDebugJavaWithJavac
+> Task :feature:details:transformDebugClassesWithAsm FROM-CACHE
+> Task :feature:details:bundleLibCompileToJarDebug
+> Task :core:data:bundleLibRuntimeToJarDebug
+> Task :feature:details:bundleLibRuntimeToJarDebug
+> Task :core:data:compressDebugJavaRes FROM-CACHE
+> Task :core:ui:compressDebugJavaRes FROM-CACHE
+> Task :feature:details:compressDebugJavaRes FROM-CACHE
+> Task :core:data:kspDebugUnitTestKotlin
+> Task :feature:player:compileDebugKotlin
+
+> Task :feature:home:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/home/src/main/kotlin/com/shieldstream/tv/home/HomePreloader.kt:47:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/home/src/main/kotlin/com/shieldstream/tv/home/SearchScreen.kt:172:32 'var enter: (FocusDirection) -> FocusRequester' is deprecated. Use onEnter instead.
+
+> Task :feature:player:compileDebugJavaWithJavac
+warning: unknown enum constant Level.FULL
+  reason: class file for com.google.j2objc.annotations.ReflectionSupport$Level not found
+1 warning
+
+> Task :feature:settings:kspDebugKotlin
+> Task :feature:home:compileDebugJavaWithJavac
+> Task :feature:player:transformDebugClassesWithAsm FROM-CACHE
+> Task :feature:player:bundleLibCompileToJarDebug
+> Task :feature:home:transformDebugClassesWithAsm
+> Task :feature:player:bundleLibRuntimeToJarDebug
+> Task :feature:home:bundleLibCompileToJarDebug
+> Task :feature:home:bundleLibRuntimeToJarDebug
+> Task :feature:home:compressDebugJavaRes FROM-CACHE
+> Task :feature:player:compressDebugJavaRes FROM-CACHE
+> Task :core:data:compileDebugUnitTestKotlin
+> Task :core:data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:ui:kspDebugUnitTestKotlin
+> Task :core:data:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :core:data:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:data:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :core:data:extractDebugUnitTestJavaRes
+> Task :feature:details:kspDebugUnitTestKotlin
+> Task :core:data:transformDebugUnitTestClassesWithAsm
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :core:ui:compileDebugUnitTestKotlin
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :feature:settings:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/settings/src/main/kotlin/com/shieldstream/tv/settings/SettingsScreen.kt:581:17 'var enter: (FocusDirection) -> FocusRequester' is deprecated. Use onEnter instead.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/settings/src/main/kotlin/com/shieldstream/tv/settings/phoneconfig/PhoneConfigServer.kt:37:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/feature/settings/src/main/kotlin/com/shieldstream/tv/settings/transfer/ConfigTransfer.kt:45:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :core:data:testDebugUnitTest
+
+HomeExtrasSourceTest > classic category uses pre-2000 highly rated movie filters for every row FAILED
+    java.lang.AssertionError at HomeExtrasSourceTest.kt:28
+
+71 tests completed, 1 failed
+
+> Task :core:data:testDebugUnitTest FAILED
+> Task :feature:settings:compileDebugJavaWithJavac
+> Task :feature:settings:transformDebugClassesWithAsm FROM-CACHE
+> Task :feature:settings:compressDebugJavaRes FROM-CACHE
+> Task :core:ui:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:settings:bundleLibRuntimeToJarDebug
+> Task :feature:settings:bundleLibCompileToJarDebug
+> Task :core:ui:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :core:ui:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:ui:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :core:ui:extractDebugUnitTestJavaRes
+> Task :core:ui:generateDebugUnitTestConfig
+> Task :core:ui:transformDebugUnitTestClassesWithAsm
+> Task :feature:details:compileDebugUnitTestKotlin
+> Task :app:kspDebugKotlin
+> Task :core:ui:testDebugUnitTest
+> Task :feature:details:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:details:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :feature:details:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :feature:details:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :feature:details:extractDebugUnitTestJavaRes
+> Task :feature:details:transformDebugUnitTestClassesWithAsm FROM-CACHE
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :feature:details:testDebugUnitTest
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/app/src/main/kotlin/com/shieldstream/tv/downloads/DownloadsRepositoryImpl.kt:41:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/app/src/main/kotlin/com/shieldstream/tv/profileicons/ProfileIconWarmer.kt:34:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/app/src/main/kotlin/com/shieldstream/tv/watchnext/ContinueWatchingChannel.kt:28:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Pepino-plus/Pepino-plus/app/src/main/kotlin/com/shieldstream/tv/watchnext/WatchNextManager.kt:33:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature:home:kspDebugUnitTestKotlin
+> Task :feature:player:kspDebugUnitTestKotlin
+> Task :feature:settings:kspDebugUnitTestKotlin
+> Task :app:compileDebugJavaWithJavac
+> Task :app:hiltAggregateDepsDebug FROM-CACHE
+> Task :feature:home:compileDebugUnitTestKotlin
+> Task :app:hiltJavaCompileDebug
+> Task :app:compressDebugJavaRes FROM-CACHE
+> Task :feature:home:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :feature:home:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :app:transformDebugClassesWithAsm
+> Task :feature:home:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :feature:home:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :feature:home:extractDebugUnitTestJavaRes
+> Task :feature:home:transformDebugUnitTestClassesWithAsm
+> Task :app:kspDebugUnitTestKotlin
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :feature:settings:compileDebugUnitTestKotlin
+> Task :feature:player:compileDebugUnitTestKotlin
+> Task :feature:home:testDebugUnitTest
+> Task :feature:player:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:player:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :feature:player:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :feature:player:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :feature:player:extractDebugUnitTestJavaRes
+> Task :feature:player:transformDebugUnitTestClassesWithAsm FROM-CACHE
+> Task :app:compileDebugUnitTestKotlin
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :feature:player:testDebugUnitTest
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:hiltAggregateDepsDebugUnitTest FROM-CACHE
+> Task :app:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :app:extractDebugUnitTestJavaRes
+> Task :feature:settings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:transformDebugUnitTestClassesWithAsm
+> Task :feature:settings:hiltAggregateDepsDebugUnitTest FROM-CACHE
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :app:testDebugUnitTest
+> Task :feature:settings:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :feature:settings:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :feature:settings:extractDebugUnitTestJavaRes
+> Task :feature:settings:generateDebugUnitTestConfig
+> Task :feature:settings:transformDebugUnitTestClassesWithAsm
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :feature:settings:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797374922105.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Pepino-plus/Pepino-plus/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:data:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/Pepino-plus/Pepino-plus/core/data/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 25s
+303 actionable tasks: 149 executed, 154 from cache
