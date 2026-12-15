@@ -46,6 +46,9 @@
     <string name="data_more_acclaimed_movies">More acclaimed movies</string>
     <string name="data_acclaimed_all_time">All time</string>
     <string name="data_acclaimed_recent">From recent years</string>
+    <string name="data_classics_golden_age">Golden age</string>
+    <string name="data_classics_60s_70s">60s and 70s</string>
+    <string name="data_classics_80s_90s">80s and 90s</string>
     <string name="data_gems_to_discover">Gems to discover</string>
     <string name="data_more_acclaimed_tv_shows">More acclaimed TV shows</string>
     <string name="data_most_popular">Most popular</string>

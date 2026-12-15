@@ -46,6 +46,9 @@
     <string name="data_more_acclaimed_movies">Más películas aclamadas</string>
     <string name="data_acclaimed_all_time">De todos los tiempos</string>
     <string name="data_acclaimed_recent">De los últimos años</string>
+    <string name="data_classics_golden_age">Edad de oro</string>
+    <string name="data_classics_60s_70s">Años 60 y 70</string>
+    <string name="data_classics_80s_90s">Años 80 y 90</string>
     <string name="data_gems_to_discover">Joyas por descubrir</string>
     <string name="data_more_acclaimed_tv_shows">Más series aclamadas</string>
     <string name="data_most_popular">Lo más popular</string>

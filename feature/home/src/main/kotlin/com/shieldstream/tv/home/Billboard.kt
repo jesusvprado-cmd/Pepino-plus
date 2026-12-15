@@ -364,33 +364,21 @@ internal fun certificationColors(cert: String): Pair<Color, Color> {
     }
 }
 
+/**
+ * Etiqueta de la portada («Aclamada por la crítica», «Recién llegada»…): solo texto blanco sobre un fondo oscuro
+ * translúcido con borde fino, sin icono ni colores (a petición del dueño), como las etiquetas de calidad.
+ */
 @Composable
 private fun BadgeChip(badge: FeaturedBadge, modifier: Modifier = Modifier) {
-    val (icon, tint) = badgeIcon(badge)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Text(
+        text = badge.localizedLabel(),
+        color = Color.White,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = badge.localizedLabel(),
-            color = Color.White,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-        )
-    }
-}
-
-private fun badgeIcon(badge: FeaturedBadge): Pair<ImageVector, Color> = when (badge) {
-    FeaturedBadge.NEW -> AppIcons.Bolt to AppColors.Accent
-    FeaturedBadge.POPULAR -> AppIcons.Trending to Color(0xFFFF8A00)
-    FeaturedBadge.RISING -> AppIcons.Trending to Color(0xFFFF8A00)
-    FeaturedBadge.SERIES_NOW -> AppIcons.Tv to Color(0xFF4FA3FF)
-    FeaturedBadge.MOVIE_NOW -> AppIcons.Movie to Color(0xFF4FA3FF)
-    FeaturedBadge.ACCLAIMED -> AppIcons.Star to Color(0xFFFFC94A)
+            .background(Color.Black.copy(alpha = 0.38f), RoundedCornerShape(10.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 /**

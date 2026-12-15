@@ -384,10 +384,16 @@ class HomeExtrasSource @Inject constructor(
 
     private fun classicRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
+        // Por épocas (antes la misma lista partida en tres, con nombres que sonaban igual): cada película está en una
+        // sola fila.
+        fun era(from: String?, to: String) = CLASSIC_MOVIES + listOfNotNull(
+            from?.let { "primary_release_date.gte" to it },
+            "primary_release_date.lte" to to,
+        )
         return listOf(
-            texts.get(StringsR.string.data_most_popular) to suspend { movies(Query(), CLASSIC_MOVIES, 1, 3, n.single) },
-            texts.get(StringsR.string.data_more_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 2, 3, n.single) },
-            texts.get(StringsR.string.data_gems_to_discover) to suspend { movies(Query(), CLASSIC_MOVIES, 3, 3, n.single) },
+            texts.get(StringsR.string.data_classics_golden_age) to suspend { movies(Query(), era(null, "1959-12-31"), 1, 1, n.single) },
+            texts.get(StringsR.string.data_classics_60s_70s) to suspend { movies(Query(), era("1960-01-01", "1979-12-31"), 1, 1, n.single) },
+            texts.get(StringsR.string.data_classics_80s_90s) to suspend { movies(Query(), era("1980-01-01", "1999-12-31"), 1, 1, n.single) },
         )
     }
 
@@ -587,9 +593,8 @@ class HomeExtrasSource @Inject constructor(
         val POPULAR = mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "30")
         val CLASSIC_MOVIES = mapOf(
             "sort_by" to "popularity.desc",
-            "primary_release_date.lte" to "1999-12-31",
-            "vote_average.gte" to "8.0",
-            "vote_count.gte" to "500",
+            "vote_average.gte" to "7.5",
+            "vote_count.gte" to "300",
         )
     }
 }

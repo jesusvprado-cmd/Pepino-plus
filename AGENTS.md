@@ -96,6 +96,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   so titles do not repeat.
 - Genre names always come from the app's own table by TMDB id (`Texts.tmdbGenre`), because TMDB leaves some TV genres
   in English («Sci-Fi & Fantasy»).
+- Billboard badges («Aclamada por la crítica», «Recién llegada»…) are text only: white, medium weight, on a 38 %
+  black veil with a thin border; no icon, no colours.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,
   software decoding, is in `AppColors.Warning`). They never break into two lines; in the Details header they move together to the next
   line when they do not fit.
@@ -142,7 +144,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   tiempos» (≥ 7.5 with many votes), «De los últimos años» (≥ 7.5, released in the last 5 years) and «Joyas por
   descubrir» (≥ 7.5 with few votes); each row drops the titles of the rows above (`SharedRow`). Row names never repeat
   the category word («Aclamadas · Series aclamadas» was removed). The same goes for every category: the name goes in
-  front once («Estrenos 2026 · Más vistos», «Clásicas · Lo más popular»), never again in the row title.
+  front once («Estrenos 2026 · Más vistos»), never again in the row title. «Clásicas» goes by era (Edad de oro up to
+  1959, Años 60 y 70, Años 80 y 90; ≥ 7.5), so no film repeats.
 - «Plataformas» (`Category.PLATFORMS`) is the first category in Películas and Series, not in Inicio (the owner did not
   want movies and series mixed): one row per platform (Netflix, Prime Video, Max, Disney+, Apple TV+) with the most
   popular titles included in the subscription in Spain (`watch_region=ES`, flatrate). Names only, no logos. Its row titles
