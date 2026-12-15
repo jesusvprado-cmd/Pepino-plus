@@ -73,6 +73,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   only playback), bottom left just above the icon, over the lightly dimmed film (`TracksPanel(initialColumn)`), not
   one big panel with three columns. Menu/Captions open the subtitles one directly. While the controls show, subtitles
   glide up (`SUBTITLE_LIFT`, 220 ms) so they never overlap, as Netflix and Apple TV do.
+- Player header, like Prime Video: the title's TMDB logo (`PlaybackRequest.logoUrl`, from Details) with only the
+  episode («T1 E3 · Name») under it; the written title only when there is no logo or it fails to load. No technical
+  badges on screen: resolution, HDR, codec and HW/CPU are the «Vídeo» line in the Reproducción panel.
 - Player subtitles: only Spanish, English or unlabelled tracks are listed, and external search offers only Spanish and
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance

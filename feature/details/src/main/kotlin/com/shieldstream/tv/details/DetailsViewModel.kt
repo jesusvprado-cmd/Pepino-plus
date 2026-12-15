@@ -934,6 +934,7 @@ class DetailsViewModel @Inject constructor(
             next = episode?.let { nextEpisodeAfter(c, it) },
             requestedAtNs = requestedAtNs,
             manualPick = manualPick,
+            logoUrl = c.details.logoUrl,
         )
         _events.tryEmit(DetailsEvent.OpenPlayer)
     }

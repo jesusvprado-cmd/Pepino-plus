@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.coil.compose) // logo del título en la cabecera
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)

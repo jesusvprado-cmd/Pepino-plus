@@ -117,6 +117,8 @@ fun TracksPanel(
     onPickSource: (Int) -> Unit = {},
     /** Columna donde cae el cursor al abrir: 0 audio, 1 subtítulos, 2 reproducción (icono elegido abajo). */
     initialColumn: Int = 0,
+    /** Lo que se está reproduciendo (1080p · HDR10 · HEVC · HW): antes salía arriba en la pantalla. */
+    videoInfo: com.shieldstream.tv.model.PlaybackVideoInfo? = null,
 ) {
     val texts = rememberTexts()
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
@@ -250,7 +252,21 @@ fun TracksPanel(
                     ),
                 )
             }
-            TracksView(audio = audio, text = text, playback = playback, cardStyle = cardStyle, initialColumn = initialColumn)
+            val videoLine = videoInfo?.let { info ->
+                listOfNotNull(
+                    info.resolutionLabel,
+                    info.hdrType.takeIf { it != com.shieldstream.tv.model.HdrType.SDR }
+                        ?.let { if (it == com.shieldstream.tv.model.HdrType.DOLBY_VISION) "Dolby Vision" else it.label },
+                    info.codec?.label,
+                    info.hardwareDecode?.let { if (it) "HW" else "CPU" },
+                ).joinToString(" · ").takeIf { it.isNotBlank() }
+            }
+            val playbackWithInfo = playback + listOfNotNull(
+                videoLine?.let {
+                    TrackOption(key = "p_info", title = texts.get(StringsR.string.player_video_info), detail = it, selected = false, onSelect = {})
+                },
+            )
+            TracksView(audio = audio, text = text, playback = playbackWithInfo, cardStyle = cardStyle, initialColumn = initialColumn)
             }
         }
         // Mientras se ajusta la apariencia no se pone el aviso de abajo: tapaba el subtítulo de ejemplo, y el panel de la

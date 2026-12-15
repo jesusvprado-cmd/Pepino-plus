@@ -127,6 +127,14 @@ class PlayerViewModel @Inject constructor(
     val isEpisode: Boolean = mediaSnapshot?.episode != null
     val title: StateFlow<String> = MutableStateFlow(playbackSnapshot?.label.orEmpty()).asStateFlow()
 
+    /** Logo del título para la cabecera; debajo va solo el episodio («T1 E3 · Nombre»), si lo hay. */
+    val logoUrl: String? = playbackSnapshot?.logoUrl
+    val logoSubtitle: String = run {
+        val label = playbackSnapshot?.label.orEmpty()
+        val name = playbackSnapshot?.media?.title
+        if (name != null && label.startsWith("$name · ")) label.removePrefix("$name · ") else ""
+    }
+
     val seekThumbnails: StateFlow<Boolean> = combine(
         settings.deviceOptimization,
         settings.maxBufferSeconds,

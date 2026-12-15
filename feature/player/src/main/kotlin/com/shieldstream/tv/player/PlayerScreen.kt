@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -507,7 +508,8 @@ fun PlayerScreen(
             AnimatedVisibility(visible = controlsVisible && !syncOpen, enter = fadeIn(), exit = fadeOut()) {
                 ControlsOverlay(
                     title = title,
-                    videoInfo = videoInfo,
+                    logoUrl = viewModel.logoUrl,
+                    logoSubtitle = viewModel.logoSubtitle,
                     playback = playback,
                     scrubMs = scrubMs,
                     controlFocus = controlFocus,
@@ -568,6 +570,7 @@ fun PlayerScreen(
                     videoFit = videoFit,
                     onCycleVideoFit = viewModel::cycleVideoFit,
                     cardStyle = tracksPanelCard,
+                    videoInfo = videoInfo,
                     isEpisode = viewModel.isEpisode,
                     onCycleSpeed = viewModel::cyclePlaybackSpeed,
                     sleepTimer = sleepTimer,
@@ -691,7 +694,8 @@ private fun rememberPlaybackState(player: ExoPlayer?): PlaybackState {
 @Composable
 private fun ControlsOverlay(
     title: String,
-    videoInfo: PlaybackVideoInfo?,
+    logoUrl: String?,
+    logoSubtitle: String,
     playback: PlaybackState,
     scrubMs: Long?,
     controlFocus: Int?,
@@ -701,22 +705,42 @@ private fun ControlsOverlay(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(150.dp)
+                .height(170.dp)
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent))),
         )
         Column(
             Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 28.dp, end = 48.dp),
         ) {
-            Text(
-                text = title,
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            videoInfo?.let {
-                Spacer(Modifier.height(8.dp))
-                PlaybackMediaBadges(it)
+            // Como Prime: el logo del título en vez de texto, y debajo solo el episodio. Sin logo (o si no carga), el
+            // título escrito. La información técnica (1080p, HDR, HW…) está en el panel de Reproducción.
+            var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+            if (logoUrl != null && !logoFailed) {
+                coil.compose.AsyncImage(
+                    model = logoUrl,
+                    contentDescription = title,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    alignment = Alignment.CenterStart,
+                    onError = { logoFailed = true },
+                    modifier = Modifier.heightIn(max = 64.dp).widthIn(max = 300.dp),
+                )
+                if (logoSubtitle.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = logoSubtitle,
+                        color = AppColors.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 

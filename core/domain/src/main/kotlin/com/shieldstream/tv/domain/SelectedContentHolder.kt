@@ -28,6 +28,8 @@ data class PlaybackRequest(
     val requestedAtNs: Long = System.nanoTime(),
     /** Fuente elegida a mano sin cambio automático: si falla, el reproductor no prueba otra y vuelve a la lista. */
     val manualPick: Boolean = false,
+    /** Logo del título (TMDB) para la cabecera del reproductor, como en Prime; sin él se escribe el título. */
+    val logoUrl: String? = null,
 )
 
 class SelectedContentHolder {
@@ -76,7 +78,8 @@ class SelectedContentHolder {
         next: NextEpisode? = null,
         requestedAtNs: Long = System.nanoTime(),
         manualPick: Boolean = false,
+        logoUrl: String? = null,
     ) {
-        _playback.value = PlaybackRequest(sources, label, progressKey, fromStart, media, next, requestedAtNs, manualPick)
+        _playback.value = PlaybackRequest(sources, label, progressKey, fromStart, media, next, requestedAtNs, manualPick, logoUrl)
     }
 }
