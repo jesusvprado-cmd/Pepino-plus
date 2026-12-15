@@ -136,6 +136,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `LocalReleaseWindows`.
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
+- Settings texts are short: one line of 6–8 plain words under an option at most, only when its name is not enough;
+  no explanation paragraphs, no «Activado: … Desactivado: …», no jargon (caché, códecs, demux). Longer help goes on the
+  screen the option opens.
 - Type scale stays Pepino+'s own (`TypeScale`, a bit larger than Pepino IPTV's, for reading from the sofa). Lowered
   one step at the owner's request: body 16, secondary 14, section 22, screen title 28, cover 38, label 12 sp.
 
