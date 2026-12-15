@@ -1071,7 +1071,6 @@ private fun EpisodeActions(
         scrimAlpha = 0.88f,
         consumeOpeningKeyRelease = true,
         actions = listOf(
-            ActionMenuItem(localizedStringResource(StringsR.string.details_cancel), LineIcons.Close, onDismiss),
             ActionMenuItem(localizedStringResource(StringsR.string.details_episode_play), AppIcons.Play, onPlay),
             ActionMenuItem(
                 localizedStringResource(
@@ -1095,6 +1094,7 @@ private fun EpisodeActions(
                 icon = if (watched) AppIcons.Check else LineIcons.Eye,
                 onClick = onToggleWatched,
             ),
+            ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close, onDismiss),
         ),
     )
 }
@@ -1841,16 +1841,13 @@ private fun SourcesPanel(
             consumeOpeningKeyRelease = true,
             actions = listOf(
                 ActionMenuItem(
-                    localizedStringResource(StringsR.string.details_cancel),
-                    LineIcons.Close,
-                ) { brokenCandidate = null },
-                ActionMenuItem(
                     localizedStringResource(StringsR.string.details_mark_source_broken),
                     LineIcons.Delete,
                 ) {
                     onMarkBroken(source)
                     brokenCandidate = null
                 },
+                ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close) { brokenCandidate = null },
             ),
         )
     }

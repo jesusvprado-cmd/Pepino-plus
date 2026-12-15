@@ -217,12 +217,17 @@ internal fun MyListActions(
     title = item.title,
     onDismiss = onCancel,
     consumeOpeningKeyRelease = true,
+    scrimAlpha = PosterMenuScrim,
+    showTitle = false,
     actions = listOf(
-        ActionMenuItem(localizedStringResource(StringsR.string.home_cancel), LineIcons.Close, onCancel),
         ActionMenuItem(localizedStringResource(StringsR.string.home_view_details), AppIcons.List, onDetails),
         ActionMenuItem(localizedStringResource(StringsR.string.home_remove), LineIcons.Delete, onRemove),
+        ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close, onCancel),
     ),
 )
+
+/** Menús de una carátula: el fondo se oscurece menos para que se vea de qué título es (ya no lo repite el menú). */
+internal const val PosterMenuScrim = 0.5f
 
 @Composable
 private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {

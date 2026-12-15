@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -112,8 +114,10 @@ fun ActionMenuDialog(
     onDismiss: () -> Unit,
     scrimAlpha: Float = 0.82f,
     consumeOpeningKeyRelease: Boolean = false,
-    /** Ancho fijo para menús cortos (salir): sin él, entre 380 y 560 dp según el texto. */
+    /** Ancho fijo para menús cortos (salir): sin él, el justo para el texto (entre 260 y 560 dp). */
     width: androidx.compose.ui.unit.Dp? = null,
+    /** Sin título en los menús de una carátula: el título ya se ve detrás (con el fondo menos oscuro). */
+    showTitle: Boolean = true,
 ) {
     val firstActionRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -131,19 +135,29 @@ fun ActionMenuDialog(
     ) {
         Column(
             Modifier
-                .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 380.dp, max = 560.dp))
+                // Ajustado al texto: antes medía al menos 380 dp y las opciones lo estiraban hasta 560, y sobraba
+                // mucho hueco a la derecha.
+                .then(
+                    if (width != null) Modifier.width(width)
+                    else Modifier.widthIn(min = 260.dp, max = 560.dp).width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                )
+                // El cursor no sale del menú: antes ▼ podía caer en una carátula de detrás con el menú aún abierto.
+                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusGroup()
                 .background(AppColors.BackgroundRaised, RoundedCornerShape(18.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 24.dp, vertical = 22.dp),
         ) {
-            Text(
-                text = title,
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 14.dp, bottom = 12.dp),
-            )
+            if (showTitle) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 14.dp, bottom = 12.dp),
+                )
+            }
             actions.forEachIndexed { index, action ->
                 MenuOption(
                     text = action.text,
@@ -152,12 +166,6 @@ fun ActionMenuDialog(
                     modifier = if (index == 0) Modifier.focusRequester(firstActionRequester) else Modifier,
                 )
             }
-            Text(
-                text = if (com.shieldstream.tv.model.Lang.isEnglish) "Back to close" else "Atrás para cerrar",
-                color = AppColors.TextTertiary,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 14.dp, top = 12.dp),
-            )
         }
     }
 }

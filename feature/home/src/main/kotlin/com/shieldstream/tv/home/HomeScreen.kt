@@ -564,10 +564,12 @@ private fun ContinueActions(
     title = item.title,
     onDismiss = onCancel,
     consumeOpeningKeyRelease = true,
+    scrimAlpha = PosterMenuScrim,
+    showTitle = false,
     actions = listOf(
-        ActionMenuItem(localizedStringResource(StringsR.string.home_cancel), LineIcons.Close, onCancel),
         ActionMenuItem(localizedStringResource(StringsR.string.home_view_details), AppIcons.List, onDetails),
         ActionMenuItem(localizedStringResource(StringsR.string.home_remove), LineIcons.Delete, onRemove),
+        ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close, onCancel),
     ),
 )
 
@@ -582,11 +584,13 @@ private fun UpNextActions(
     title = item.title,
     onDismiss = onCancel,
     consumeOpeningKeyRelease = true,
+    scrimAlpha = PosterMenuScrim,
+    showTitle = false,
     actions = listOf(
-        ActionMenuItem(localizedStringResource(StringsR.string.home_cancel), LineIcons.Close, onCancel),
         ActionMenuItem(localizedStringResource(StringsR.string.home_view_details), AppIcons.List, onDetails),
         ActionMenuItem(localizedStringResource(StringsR.string.home_mark_watched), LineIcons.Eye, onMarkWatched),
         ActionMenuItem(localizedStringResource(StringsR.string.home_remove), LineIcons.Delete, onRemove),
+        ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close, onCancel),
     ),
 )
 

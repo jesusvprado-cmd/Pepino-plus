@@ -140,7 +140,36 @@ class UpdateRepositoryImpl @Inject constructor(
 
     // ------------------------------------------------------------------ GitHub
 
-    private fun fetchLatest(): AppUpdate? {
+    /**
+     * La API de GitHub solo admite 60 consultas por hora por conexión de casa, compartidas por todas las teles (y
+     * cualquier otro aparato): al agotarse respondía 403 y salía «No se pudo comprobar». Entonces se mira la página
+     * pública de la última versión, que no tiene ese límite, y el APK se baja de su dirección fija (sin notas).
+     */
+    private fun fetchLatest(): AppUpdate? =
+        try {
+            fetchLatestFromApi()
+        } catch (e: Exception) {
+            Log.w(TAG, "API de GitHub sin respuesta (${e.message}): se mira la página pública")
+            fetchLatestFromPage() ?: throw e
+        }
+
+    private fun fetchLatestFromPage(): AppUpdate? {
+        val noRedirects = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+        val request = Request.Builder()
+            .url("https://github.com/${version.updateRepo}/releases/latest")
+            .header("User-Agent", "Bambi/${version.name}")
+            .build()
+        val location = noRedirects.newCall(request).execute().use { it.header("Location") } ?: return null
+        val tag = location.substringAfterLast("/tag/", "").takeIf { it.isNotBlank() } ?: return null
+        return AppUpdate(
+            version = tag.removePrefix("v"),
+            notes = "",
+            apkUrl = "https://github.com/${version.updateRepo}/releases/download/$tag/$APK_NAME",
+            sizeBytes = 0L,
+        )
+    }
+
+    private fun fetchLatestFromApi(): AppUpdate? {
         val request = Request.Builder()
             .url("https://api.github.com/repos/${version.updateRepo}/releases/latest")
             .header("Accept", "application/vnd.github+json")

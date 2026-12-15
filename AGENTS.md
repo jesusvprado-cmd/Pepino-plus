@@ -102,6 +102,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   percentage.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
+- Option menus (`ActionMenuDialog`): the box fits its text (260–560 dp), the cursor cannot leave it (it used to fall
+  on a poster behind), no «Atrás para cerrar» hint, and «Cerrar» is the last option (no «Cancelar» first). Long-press
+  menus on a poster have no title and a lighter scrim (`PosterMenuScrim`, 0.5) so the title behind shows through.
+- The updater falls back to the public `github.com/…/releases/latest` redirect when the GitHub API refuses (60
+  requests an hour per home connection). Never poll the GitHub API in a tight loop from this network: it locks the
+  TVs out of updates.
 - Loading spinners are light cucumber green (`AppColors.Accent`), never white.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,

@@ -108,11 +108,11 @@ fun SearchScreen(
             title = item.title,
             onDismiss = { lockedPick = null },
             actions = listOf(
-                ActionMenuItem(localizedStringResource(StringsR.string.home_cancel), LineIcons.Close) { lockedPick = null },
                 ActionMenuItem(localizedStringResource(StringsR.string.home_ask_an_adult_action), AppIcons.Lock) {
                     viewModel.requestTitle(item)
                     lockedPick = null
                 },
+                ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close) { lockedPick = null },
             ),
         )
     }
