@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -137,7 +138,14 @@ fun TracksPanel(
         Modifier
             .fillMaxSize()
             // Editando subtítulos se deja ver el vídeo (en pausa) para ver el cambio sobre la imagen real.
-            .background(if (showAppearance) Color.Transparent else Color.Black.copy(alpha = 0.85f))
+            .background(
+                when {
+                    showAppearance -> Color.Transparent
+                    showExternal || showSources -> Color.Black.copy(alpha = 0.85f)
+                    // El panel pequeño de un icono deja ver la película detrás.
+                    else -> Color.Black.copy(alpha = 0.45f)
+                },
+            )
             .onBackKey(enabled = showExternal || showAppearance || showSources) {
                 if (showSources) {
                     showSources = false
@@ -247,7 +255,7 @@ fun TracksPanel(
         }
         // Mientras se ajusta la apariencia no se pone el aviso de abajo: tapaba el subtítulo de ejemplo, y el panel de la
         // izquierda ya explica cómo se maneja.
-        if (!showAppearance) {
+        if (showExternal || showSources) {
             Text(
                 text = if (showExternal || showSources) localizedStringResource(StringsR.string.player_back_to_return_to_audio_subtitles)
                 else if (isEpisode) localizedStringResource(StringsR.string.player_back_to_return_to_the_episode)
@@ -287,59 +295,40 @@ private fun TracksView(
         else -> 2
     }
 
-    // Un único panel compacto en el centro, con las tres columnas juntas y separadas por una línea fina
-    // (antes las columnas se repartían todo el ancho de la tele y quedaban muy lejos unas de otras).
-    Box(Modifier.fillMaxSize().padding(bottom = 32.dp), contentAlignment = Alignment.Center) {
-    // Dos estilos (Ajustes → Panel del reproductor): tarjeta oscura, o transparente sobre el vídeo atenuado, como antes.
-    Row(
-        Modifier
-            .height(TracksPanelHeight)
-            .then(if (cardStyle) Modifier.background(TracksPanelColor, RoundedCornerShape(18.dp)) else Modifier)
-            .padding(horizontal = 20.dp, vertical = 22.dp),
-    ) {
-        OptionColumn(
-            title = "Audio",
-            options = audio,
-            emptyText = localizedStringResource(StringsR.string.player_no_audio_tracks),
-            onClick = { it.onSelect() },
-            focusIndex = if (column == 0) audioFocusIndex else -1,
-            focusRequester = if (column == 0) initialFocus else null,
-            modifier = Modifier.width(TrackColumnWidth),
-        )
-        ColumnDivider()
-        OptionColumn(
-            title = localizedStringResource(StringsR.string.player_subtitles),
-            options = text,
-            emptyText = "",
-            onClick = { it.onSelect() },
-            focusIndex = if (column == 1) textFocusIndex else -1,
-            focusRequester = if (column == 1) initialFocus else null,
-            modifier = Modifier.width(TrackColumnWidth),
-        )
-        ColumnDivider()
-        OptionColumn(
-            title = localizedStringResource(StringsR.string.player_playback),
-            options = playback,
-            emptyText = "",
-            onClick = { it.onSelect() },
-            focusIndex = if (column == 2) 0 else -1,
-            focusRequester = if (column == 2) initialFocus else null,
-            modifier = Modifier.width(PlaybackColumnWidth),
-        )
+    // Un panel pequeño por icono (audio, subtítulos o reproducción), abajo a la izquierda justo encima de su icono:
+    // antes los tres iconos abrían el mismo panel grande con las tres columnas.
+    val (title, options, focusIndex, width) = when (column) {
+        0 -> PanelColumn("Audio", audio, audioFocusIndex, TrackColumnWidth)
+        1 -> PanelColumn(localizedStringResource(StringsR.string.player_subtitles), text, textFocusIndex, TrackColumnWidth)
+        else -> PanelColumn(localizedStringResource(StringsR.string.player_playback), playback, 0, PlaybackColumnWidth)
     }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+        // Dos estilos (Ajustes → Panel del reproductor): tarjeta oscura, o transparente sobre el vídeo atenuado.
+        Box(
+            Modifier
+                .padding(start = PanelStart + PanelStep * column, bottom = 72.dp)
+                .heightIn(max = TracksPanelHeight)
+                .then(if (cardStyle) Modifier.background(TracksPanelColor, RoundedCornerShape(18.dp)) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+        ) {
+            OptionColumn(
+                title = title,
+                options = options,
+                emptyText = if (column == 0) localizedStringResource(StringsR.string.player_no_audio_tracks) else "",
+                onClick = { it.onSelect() },
+                focusIndex = focusIndex,
+                focusRequester = initialFocus,
+                modifier = Modifier.width(width),
+            )
+        }
     }
 }
 
-@Composable
-private fun ColumnDivider() {
-    Box(
-        Modifier
-            .padding(horizontal = 14.dp, vertical = 4.dp)
-            .width(1.dp)
-            .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.10f)),
-    )
-}
+private data class PanelColumn(val title: String, val options: List<TrackOption>, val focusIndex: Int, val width: androidx.compose.ui.unit.Dp)
+
+/** Borde izquierdo del panel de cada icono, para que salga encima de él (los iconos van tras el de play/pausa). */
+private val PanelStart = 72.dp
+private val PanelStep = 54.dp
 
 @Composable
 private fun ExternalSubtitlesView(
@@ -518,7 +507,7 @@ private fun OptionColumn(
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(bottom = 8.dp),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
             ) {
                 itemsIndexed(options, key = { _, o -> o.key }) { index, option ->
                     OptionRow(
@@ -796,8 +785,8 @@ private fun subtitleTech(f: Format, texts: Texts): String? = when (f.codecs ?: f
     else -> null
 }
 
-private val TrackColumnWidth = 236.dp
-private val PlaybackColumnWidth = 214.dp
+private val TrackColumnWidth = 300.dp
+private val PlaybackColumnWidth = 260.dp
 private val TracksPanelHeight = 420.dp
 // Panel de pistas: casi negro con el toque verde de la app (antes era gris azulado).
 private val TracksPanelColor = Color(0xF20E1610)

@@ -69,8 +69,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   fill stays green.
 - Player controls: the times sit at both ends of the bar (elapsed left, remaining right); below it, the play/pause
   state and three line icons (audio, subtitles, playback), no help text. ▼ with the controls showing moves the cursor
-  to the icons (on Subtitles), ◄ ► pick one and OK opens the track panel on that column (`TracksPanel(initialColumn)`);
-  Menu/Captions open it directly. While the controls show, subtitles move up (`SUBTITLE_LIFT`) so they never overlap.
+  to the icons (on Subtitles), ◄ ► pick one and OK opens that icon's own small panel (only audio, only subtitles or
+  only playback), bottom left just above the icon, over the lightly dimmed film (`TracksPanel(initialColumn)`), not
+  one big panel with three columns. Menu/Captions open the subtitles one directly. While the controls show, subtitles
+  glide up (`SUBTITLE_LIFT`, 220 ms) so they never overlap, as Netflix and Apple TV do.
 - Player subtitles: only Spanish, English or unlabelled tracks are listed, and external search offers only Spanish and
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance

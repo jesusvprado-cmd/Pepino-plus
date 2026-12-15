@@ -490,9 +490,13 @@ fun PlayerScreen(
             val evaluatingExternal = (externalSubs as? ExternalSubsState.Results)?.evaluating == true
             // Con los controles a la vista los subtítulos suben por encima de la barra: antes, al pausar, quedaba un
             // texto encima de otro.
-            val subtitleLift = Modifier.padding(
-                bottom = if (controlsVisible && state == PlayerUiState.Playing && !tracksOpen) SUBTITLE_LIFT else 0.dp,
+            // Como Netflix o Apple TV: suben con una transición corta, no de golpe.
+            val lift by androidx.compose.animation.core.animateDpAsState(
+                if (controlsVisible && state == PlayerUiState.Playing && !tracksOpen) SUBTITLE_LIFT else 0.dp,
+                androidx.compose.animation.core.tween(220),
+                label = "subtitleLift",
             )
+            val subtitleLift = Modifier.padding(bottom = lift)
             if (activeExternal == null && !evaluatingExternal) {
                 EmbeddedSubtitleOverlay(exoPlayer, subtitleAppearance, subtitleLift)
             }
