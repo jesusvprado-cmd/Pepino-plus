@@ -140,7 +140,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre with Search last;
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
-  it) (the other profiles with PIN, then «Perfiles» → "¿Quién está viendo?" to add or manage them, Settings and «Salir»; the current profile is not listed, it shows top left; the box is 85 % opaque, no blur); Settings
+  it) (the other profiles with PIN, then «Perfiles» → "¿Quién está viendo?" to add or manage them, Settings and «Salir»; the current profile is not listed, it shows top left; no box or border: a soft dark veil grows from the avatar's corner and fades out right and down; only the other profiles carry their avatar, «Perfiles», «Ajustes» and «Salir» are text only, with the tabs' pill, like the exit prompt); Settings
   lives there (not in the exit dialog), not as a gear in the bar. Settings asks for the management
   PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor

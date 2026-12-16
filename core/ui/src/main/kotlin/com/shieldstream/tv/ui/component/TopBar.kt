@@ -37,6 +37,9 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -348,9 +351,24 @@ private fun ProfileMenu(
     Column(
         modifier
             .width(MenuWidth)
-            // Algo transparente (antes 0,97) para que se integre con la imagen de detrás sin perder la lectura.
-            .background(AppColors.BackgroundRaised.copy(alpha = 0.85f), MenuShape)
-            .border(1.dp, Color.White.copy(alpha = 0.08f), MenuShape)
+            // Sin caja ni borde, como la pantalla de salir (a petición del dueño: la caja quedaba cutre): un oscurecido
+            // suave que nace en la esquina del avatar y se desvanece hacia la derecha y hacia abajo, sin bordes.
+            .drawBehind {
+                val r = size.minDimension
+                scale(scaleX = size.width * 1.4f / r, scaleY = size.height * 1.4f / r, pivot = Offset.Zero) {
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to MenuVeil.copy(alpha = 0.92f),
+                            0.7f to MenuVeil.copy(alpha = 0.85f),
+                            1f to Color.Transparent,
+                            center = Offset.Zero,
+                            radius = r,
+                        ),
+                        radius = r,
+                        center = Offset.Zero,
+                    )
+                }
+            }
             .padding(vertical = 6.dp)
             .onBackKey(enabled = true, onBack = close),
     ) {
@@ -375,15 +393,8 @@ private fun ProfileMenu(
                 )
             }
         }
-        if (others.isNotEmpty()) {
-            Box(
-                Modifier
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.10f)),
-            )
-        }
+        // Un hueco en vez de la raya entre los perfiles y las opciones.
+        if (others.isNotEmpty()) Spacer(Modifier.height(10.dp))
         MenuEntry(
             title = localizedStringResource(StringsR.string.topbar_profiles),
             first = others.isEmpty(),
@@ -391,7 +402,7 @@ private fun ProfileMenu(
             closeRequester = closeRequester,
             onClick = onSwitchProfile,
             modifier = if (others.isEmpty()) Modifier.focusRequester(firstRequester) else Modifier,
-        ) { tint -> MenuIcon(LineIcons.Profile, tint) }
+        )
         if (showSettings) {
             MenuEntry(
                 title = localizedStringResource(StringsR.string.common_settings),
@@ -399,7 +410,7 @@ private fun ProfileMenu(
                 last = false,
                 closeRequester = closeRequester,
                 onClick = onSettings,
-            ) { tint -> MenuIcon(LineIcons.Settings, tint) }
+            )
         }
         MenuEntry(
             title = localizedStringResource(StringsR.string.topbar_exit_app),
@@ -407,14 +418,7 @@ private fun ProfileMenu(
             last = true,
             closeRequester = closeRequester,
             onClick = onExitApp,
-        ) { tint -> MenuIcon(LineIcons.Exit, tint) }
-    }
-}
-
-@Composable
-private fun MenuIcon(icon: ImageVector, tint: Color) {
-    Box(Modifier.size(MenuIconSize), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        )
     }
 }
 
@@ -429,7 +433,8 @@ private fun MenuEntry(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     locked: Boolean = false,
-    leading: @Composable (tint: Color) -> Unit,
+    /** Solo los perfiles llevan algo delante (su avatar); Perfiles, Ajustes y Salir van solo con texto. */
+    leading: (@Composable (tint: Color) -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val accent = FocusStyle.Content
@@ -437,7 +442,7 @@ private fun MenuEntry(
         modifier
             .padding(horizontal = 6.dp)
             .fillMaxWidth()
-            .background(if (focused) FocusStyle.Fill else Color.Transparent, EntryShape)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .focusProperties {
                 left = FocusRequester.Cancel
                 right = closeRequester
@@ -449,8 +454,10 @@ private fun MenuEntry(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading(if (focused) accent else FocusStyle.Idle)
-        Spacer(Modifier.width(12.dp))
+        if (leading != null) {
+            leading(if (focused) accent else FocusStyle.Idle)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f, fill = false)) {
             Text(
                 text = title,
@@ -481,8 +488,8 @@ private val ProfileButtonSize = 42.dp // avatar de 36 dp + 3 dp de margen a cada
 private val MenuGap = 10.dp
 private val MenuWidth = 250.dp
 private val MenuIconSize = 30.dp
-private val MenuShape = RoundedCornerShape(10.dp)
-private val EntryShape = RoundedCornerShape(8.dp)
+/** Color del oscurecido del desplegable: el fondo de la app. */
+private val MenuVeil = AppColors.Background
 
 /** Pestañas en el orden del menú: la lupa, la última. */
 private val TopBarTabs = listOf(TopTab.HOME, TopTab.TV, TopTab.MOVIES, TopTab.MY_LIST, TopTab.SEARCH)
