@@ -33,6 +33,7 @@
     <string name="home_remove">Quitar</string>
     <string name="home_cancel">Cancelar</string>
     <string name="home_exit_title">¿Salir de Pepino+?</string>
+    <string name="home_exit_back">Volver</string>
     <string name="home_exit_confirm">Salir</string>
     <string name="home_hold_ok_for_options">   Mantén OK para opciones</string>
     <string name="home_retry">Reintentar</string>

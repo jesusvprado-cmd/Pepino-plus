@@ -119,6 +119,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   percentage.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
+- The exit prompt (Back in the Inicio menu, `ExitConfirmationDialog`) is not a menu box: «¿Salir de Pepino+?» centred
+  over the dimmed screen and two text buttons in a row, «Volver» and «Salir», with the tabs' pill; no logo, no icons,
+  the cursor starts on «Volver» (owner's request: the list box looked cheap).
 - Option menus (`ActionMenuDialog`): the box fits its text (260–560 dp), the cursor cannot leave it (it used to fall
   on a poster behind), no «Atrás para cerrar» hint, and «Cerrar» is the last option (no «Cancelar» first). Long-press
   menus on a poster have no title and a lighter scrim (`PosterMenuScrim`, 0.5) so the title behind shows through.
