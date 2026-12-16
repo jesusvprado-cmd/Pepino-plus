@@ -232,6 +232,9 @@ private fun FeaturedSlide(featured: FeaturedItem) {
             ),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            // Pegada arriba: lo que sobra se recorta por abajo, que se funde con las categorías (centrada se cortaban
+            // las cabezas).
+            alignment = Alignment.TopCenter,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -246,7 +249,18 @@ private fun FeaturedSlide(featured: FeaturedItem) {
                 ),
             ),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.6f), 0.18f to Color.Transparent, 0.5f to Color.Transparent, 1f to page)))
+        // Arriba se funde con el menú (que va encima, para que las pestañas se lean) y abajo con las categorías.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to page.copy(alpha = 0.85f),
+                    0.1f to page.copy(alpha = 0.55f),
+                    0.24f to Color.Transparent,
+                    0.55f to Color.Transparent,
+                    1f to page,
+                ),
+            ),
+        )
 
         Column(
             Modifier

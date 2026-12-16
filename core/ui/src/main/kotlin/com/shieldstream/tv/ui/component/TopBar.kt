@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +80,12 @@ private val TopTab.labelResource: Int
         TopTab.MOVIES -> StringsR.string.common_movies
         TopTab.MY_LIST -> StringsR.string.common_my_list
     }
+
+/**
+ * Adónde va ▼ desde las pestañas. Hace falta cuando la pantalla sube por detrás del menú (la portada del Inicio): su
+ * borde de arriba coincide con el del menú y la búsqueda por posición no la ve «debajo» (saltaba a las categorías).
+ */
+val LocalTopBarDown = staticCompositionLocalOf<FocusRequester?> { null }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -166,6 +173,7 @@ fun TopBar(
         ) {
             // Pepino+: sin la pestaña «Episodios» (los nuevos episodios siguen en su fila del Inicio), y la lupa al
             // final: así, al ir hacia el perfil no se pasa por Buscar (se abría sola, con su teclado, al pasar).
+            val tabsDown = LocalTopBarDown.current
             TopBarTabs.forEach { tab ->
                 TopBarItem(
                     icon = if (tab == TopTab.SEARCH) AppIcons.Search else null,
@@ -176,6 +184,7 @@ fun TopBar(
                     badgeCount = if (tab == TopTab.EPISODES) newEpisodeCount else 0,
                     onClick = { onSelect(tab) },
                     modifier = (if (tab == selected) Modifier.focusRequester(selectedRequester) else Modifier)
+                        .then(if (tabsDown != null) Modifier.focusProperties { down = tabsDown } else Modifier)
                         .then(
                             if (profileMenuEnabled && tab == TopBarTabs.first()) {
                                 // ◀ desde la primera pestaña: abre el desplegable del perfil.

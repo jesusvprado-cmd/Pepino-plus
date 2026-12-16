@@ -102,6 +102,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   so titles do not repeat.
 - Genre names always come from the app's own table by TMDB id (`Texts.tmdbGenre`), because TMDB leaves some TV genres
   in English («Sci-Fi & Fantasy»).
+- Billboard image (Inicio, Películas, Series) starts at the top edge of the screen, behind the menu, like Netflix, and is
+  aligned to the top (`Alignment.TopCenter`), so the crop comes off the bottom: centred it cut heads. It fades into the
+  menu at the top (dark veil so the tabs read) and into the category row at the bottom. Because its top edge matches
+  the menu's, ▼ from the tabs is set by hand (`LocalTopBarDown`), or the geometric search skips it.
 - The billboard line under the title is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
   request; they are in Details and the rows header).
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing

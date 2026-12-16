@@ -52,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import com.shieldstream.tv.ui.component.LocalTopBarDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -362,24 +363,28 @@ private fun Billboard(
             .background(BillboardBackground)
             .onBackKey(enabled = !topBarFocused) { focusTopBar() },
     ) {
-        topBar(Modifier.onFocusChanged { topBarFocused = it.hasFocus })
-        if (featured.isNotEmpty()) {
-            FeaturedCarousel(
-                items = featured,
-                onOpen = onItemClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(heroRequester)
-                    // ▲ desde la portada → la pestaña activa del menú (no la más cercana).
-                    // ▼ → el botón de categoría recordado, no el "más cercano" geométricamente.
-                    .focusProperties {
-                        up = topBarRequester
-                        down = chipsRequester
-                    }
-                    .onFocusChanged { if (it.isFocused) onFocusChange(TopFocus.HERO) },
-            )
-        } else {
-            Spacer(Modifier.weight(1f))
+        // La portada sube por detrás del menú, desde el borde de arriba (como Netflix): el hueco gana altura y la
+        // imagen se recorta mucho menos (se cortaban cabezas). El menú va encima, sobre un fundido oscuro.
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (featured.isNotEmpty()) {
+                FeaturedCarousel(
+                    items = featured,
+                    onOpen = onItemClick,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusRequester(heroRequester)
+                        // ▲ desde la portada → la pestaña activa del menú (no la más cercana).
+                        // ▼ → el botón de categoría recordado, no el "más cercano" geométricamente.
+                        .focusProperties {
+                            up = topBarRequester
+                            down = chipsRequester
+                        }
+                        .onFocusChanged { if (it.isFocused) onFocusChange(TopFocus.HERO) },
+                )
+            }
+            CompositionLocalProvider(LocalTopBarDown provides if (featured.isNotEmpty()) heroRequester else chipsRequester) {
+                topBar(Modifier.align(Alignment.TopCenter).onFocusChanged { topBarFocused = it.hasFocus })
+            }
         }
         CategoryChips(
             sections = sections,
