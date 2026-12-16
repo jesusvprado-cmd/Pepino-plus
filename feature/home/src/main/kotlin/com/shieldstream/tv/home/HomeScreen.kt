@@ -232,6 +232,12 @@ fun HomeScreen(
 }
 
 private enum class TopFocus { HERO, CHIPS }
+
+/** Alto de la barra de arriba (`TopBar`): la portada empieza justo debajo. */
+private val TopBarHeight = 64.dp
+
+/** Alto de la fila de categorías con su margen (76 + 6 dp): la imagen sigue por detrás, el texto queda encima. */
+private val ChipsRowHeight = 82.dp
 private data class ItemMenu(val row: CatalogRow, val virtual: Int, val item: CatalogItem)
 private data class UpNextMenu(val row: CatalogRow, val virtual: Int, val item: CatalogItem, val episode: Episode)
 private data class PendingFocus(val rowId: String, val itemKey: String?, val fallbackKey: String)
@@ -363,15 +369,17 @@ private fun Billboard(
             .background(BillboardBackground)
             .onBackKey(enabled = !topBarFocused) { focusTopBar() },
     ) {
-        // La portada sube por detrás del menú, desde el borde de arriba (como Netflix): el hueco gana altura y la
-        // imagen se recorta mucho menos (se cortaban cabezas). El menú va encima, sobre un fundido oscuro.
+        // La portada empieza bajo el menú (detrás de las pestañas asomaban cabezas que distraían) y baja por detrás de
+        // la fila de categorías, fundida a negro arriba y abajo. El texto y los puntos quedan por encima de las categorías.
         Box(Modifier.fillMaxWidth().weight(1f)) {
             if (featured.isNotEmpty()) {
                 FeaturedCarousel(
                     items = featured,
                     onOpen = onItemClick,
+                    bottomInset = ChipsRowHeight,
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(top = TopBarHeight)
                         .focusRequester(heroRequester)
                         // ▲ desde la portada → la pestaña activa del menú (no la más cercana).
                         // ▼ → el botón de categoría recordado, no el "más cercano" geométricamente.
@@ -382,20 +390,23 @@ private fun Billboard(
                         .onFocusChanged { if (it.isFocused) onFocusChange(TopFocus.HERO) },
                 )
             }
-            CompositionLocalProvider(LocalTopBarDown provides if (featured.isNotEmpty()) heroRequester else chipsRequester) {
-                topBar(Modifier.align(Alignment.TopCenter).onFocusChanged { topBarFocused = it.hasFocus })
+            Column(Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalTopBarDown provides if (featured.isNotEmpty()) heroRequester else chipsRequester) {
+                    topBar(Modifier.onFocusChanged { topBarFocused = it.hasFocus })
+                }
+                Spacer(Modifier.weight(1f))
+                CategoryChips(
+                    sections = sections,
+                    onOpenSection = onOpenSection,
+                    categories = categories,
+                    onOpen = onOpenCategory,
+                    requester = chipsRequester,
+                    upRequester = if (featured.isNotEmpty()) heroRequester else topBarRequester,
+                    onFocused = { onFocusChange(TopFocus.CHIPS) },
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
             }
         }
-        CategoryChips(
-            sections = sections,
-            onOpenSection = onOpenSection,
-            categories = categories,
-            onOpen = onOpenCategory,
-            requester = chipsRequester,
-            upRequester = if (featured.isNotEmpty()) heroRequester else topBarRequester,
-            onFocused = { onFocusChange(TopFocus.CHIPS) },
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
     }
 }
 

@@ -103,6 +103,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -134,6 +135,8 @@ internal fun FeaturedCarousel(
     items: List<FeaturedItem>,
     onOpen: (CatalogItem) -> Unit,
     modifier: Modifier = Modifier,
+    /** Alto de lo que va encima por abajo (la fila de categorías): la imagen sigue por detrás; el texto y los puntos, no. */
+    bottomInset: Dp = 0.dp,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     if (index >= items.size) index = 0
@@ -176,7 +179,7 @@ internal fun FeaturedCarousel(
     ) {
         // Cambio inmediato, sin fundido: con el fundido se veían a la vez los datos de dos diapositivas.
         key(current.item.key) {
-            FeaturedSlide(current)
+            FeaturedSlide(current, bottomInset)
         }
         if (items.size > 1) {
             Row(
@@ -184,7 +187,7 @@ internal fun FeaturedCarousel(
                 verticalAlignment = Alignment.CenterVertically,
                 // Pegados al borde de abajo de la portada (antes, 12 dp más arriba): así no quedan apelmazados con la
                 // línea de la edad y la nota, y siguen lejos de las categorías de debajo.
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset),
             ) {
                 // Con el cursor en la portada: flechas verdes a los lados (se cambia de película con ◀ ▶). Sin cursor
                 // ocupan su sitio pero no se ven, para que los puntos no se muevan.
@@ -219,7 +222,7 @@ private fun CarouselArrow(symbol: String, visible: Boolean, modifier: Modifier =
 }
 
 @Composable
-private fun FeaturedSlide(featured: FeaturedItem) {
+private fun FeaturedSlide(featured: FeaturedItem, bottomInset: Dp) {
     val item = featured.item
     val page = AppColors.Background
     // Recorte en el lienzo: si se perdiera el de capa, la imagen recortada taparía el menú y las categorías.
@@ -249,14 +252,16 @@ private fun FeaturedSlide(featured: FeaturedItem) {
                 ),
             ),
         )
-        // Arriba se funde con el menú (que va encima, para que las pestañas se lean) y abajo con las categorías.
+        // Fundido a negro arriba (la imagen empieza bajo el menú, sin cabezas detrás de las pestañas) y abajo (por detrás
+        // de las categorías, que van encima del final de la imagen).
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to page.copy(alpha = 0.85f),
-                    0.1f to page.copy(alpha = 0.55f),
-                    0.24f to Color.Transparent,
-                    0.55f to Color.Transparent,
+                    0f to page,
+                    0.05f to page.copy(alpha = 0.7f),
+                    0.16f to Color.Transparent,
+                    0.5f to Color.Transparent,
+                    0.84f to page,
                     1f to page,
                 ),
             ),
@@ -266,7 +271,7 @@ private fun FeaturedSlide(featured: FeaturedItem) {
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth(0.6f)
-                .padding(start = 56.dp, bottom = 28.dp),
+                .padding(start = 56.dp, bottom = 28.dp + bottomInset),
         ) {
             if (featured.logoUrl != null) {
                 AsyncImage(
