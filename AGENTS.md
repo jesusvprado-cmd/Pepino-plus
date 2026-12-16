@@ -126,7 +126,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   TVs out of updates.
 - The start-up screen (`SplashOverlay`) shows only the mark and «Pepino+»: no «CINE · SERIES» line, no progress bar
   and no green glow, on the flat app background (removed at the owner's request).
-- The profile loading screen has no spinning ring: the avatar beats softly (1 → 1.05×, 800 ms each way).
+- The profile loading screen shows the avatar still: no spinning ring and no beat (both removed at the owner's request).
 - Loading spinners are light cucumber green (`AppColors.Accent`), never white.
 - Text fields: green border (`FocusStyle.Frame`) when focused.
 - One flat background everywhere (`AppColors.Background`): no grey-to-black gradients behind the top bar or screens,

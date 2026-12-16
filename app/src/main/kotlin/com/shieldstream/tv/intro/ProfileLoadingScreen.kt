@@ -3,11 +3,6 @@ package com.shieldstream.tv.intro
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,15 +48,7 @@ fun ProfileLoadingScreen(
         leave.animateTo(1f, tween(320, easing = Accelerate))
         onReady()
     }
-    // Latido suave del avatar mientras carga (a petición del dueño: el anillo verde girando se veía poco cuidado).
-    // Crece y decrece un 5 % cada 1,6 s; solo una escala, barata también en la Mi Box.
-    val beat = rememberInfiniteTransition(label = "beat")
-    val pulse by beat.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(tween(800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "pulse",
-    )
+    // El avatar queda fijo mientras carga (a petición del dueño: ni el anillo verde girando ni el latido de después).
     BackHandler { /* se espera a que cargue */ }
     Box(Modifier.fillMaxSize().background(AppColors.Background), contentAlignment = Alignment.Center) {
         Box(
@@ -81,10 +67,6 @@ fun ProfileLoadingScreen(
                 avatar = avatar,
                 size = 140.dp,
                 image = image,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = pulse
-                    scaleY = pulse
-                },
             )
         }
     }
