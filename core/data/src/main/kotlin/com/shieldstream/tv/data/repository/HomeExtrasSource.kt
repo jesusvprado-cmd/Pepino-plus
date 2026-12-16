@@ -99,11 +99,12 @@ class HomeExtrasSource @Inject constructor(
                 add(mm.next(), FeaturedBadge.MOVIE_NOW)
                 add(best.toMutableList().next(), FeaturedBadge.ACCLAIMED)
                 add(mm.next(), FeaturedBadge.RISING)
+                add(mm.next(), FeaturedBadge.RISING)
             }
             HomeFilter.TV -> {
                 add(ss.next(), FeaturedBadge.POPULAR)
                 add(ss.next(), FeaturedBadge.SERIES_NOW)
-                add(ss.next(), FeaturedBadge.RISING)
+                repeat(3) { add(ss.next(), FeaturedBadge.RISING) }
             }
         }
         picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
@@ -142,7 +143,8 @@ class HomeExtrasSource @Inject constructor(
                 add(unused { it.media_type == "tv" }, FeaturedBadge.SERIES_NOW)
                 add(unused { it.media_type == "movie" }, FeaturedBadge.MOVIE_NOW)
             }
-            else -> add(unused { true }, FeaturedBadge.RISING)
+            // Películas y Series también llevan 5 en la portada, como el Inicio (antes 4).
+            else -> repeat(2) { add(unused { true }, FeaturedBadge.RISING) }
         }
         add(
             trending.filter { it.media_type + it.id !in used && it.vote_count >= 300 }.maxByOrNull { it.vote_average },

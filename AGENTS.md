@@ -108,6 +108,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   background (black) at the top and at the bottom. ▼ from the tabs is set by hand (`LocalTopBarDown`).
 - The billboard line under the title is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
   request; they are in Details and the rows header).
+- The billboard carousel has 5 titles in Inicio, Películas and Series alike (`HomeExtrasSource.choosePicks`).
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing
   and cluttered the picture. `FeaturedBadge` still exists only to vary which titles the carousel picks.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,
