@@ -49,7 +49,6 @@ import com.shieldstream.tv.model.Lang
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.model.BackdropUrls
-import com.shieldstream.tv.strings.localizedLabel
 import com.shieldstream.tv.strings.localizedTitle
 import com.shieldstream.tv.ui.theme.LocalHighResBackdrops
 import com.shieldstream.tv.ui.theme.LocalLightweightUi
@@ -57,7 +56,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -295,10 +293,6 @@ private fun FeaturedSlide(featured: FeaturedItem) {
             Spacer(Modifier.height(14.dp))
             MetaLine(featured)
         }
-        BadgeChip(
-            badge = featured.badge,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 28.dp),
-        )
     }
 }
 
@@ -362,23 +356,6 @@ internal fun certificationColors(cert: String): Pair<Color, Color> {
         age >= 18 -> AppColors.RatingRed to Color.White
         else -> AppColors.RatingYellow to AppColors.OnRatingYellow
     }
-}
-
-/**
- * Etiqueta de la portada («Aclamada por la crítica», «Recién llegada»…): solo texto blanco sobre un fondo oscuro
- * translúcido con borde fino, sin icono ni colores (a petición del dueño), como las etiquetas de calidad.
- */
-@Composable
-private fun BadgeChip(badge: FeaturedBadge, modifier: Modifier = Modifier) {
-    Text(
-        text = badge.localizedLabel(),
-        color = Color.White,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.38f), RoundedCornerShape(10.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
 }
 
 /**
