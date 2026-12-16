@@ -120,8 +120,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - The updater falls back to the public `github.com/…/releases/latest` redirect when the GitHub API refuses (60
   requests an hour per home connection). Never poll the GitHub API in a tight loop from this network: it locks the
   TVs out of updates.
-- The start-up screen (`SplashOverlay`) shows only the mark and «Pepino+»: no «CINE · SERIES» line and no progress bar
-  (removed at the owner's request).
+- The start-up screen (`SplashOverlay`) shows only the mark and «Pepino+»: no «CINE · SERIES» line, no progress bar
+  and no green glow, on the flat app background (removed at the owner's request).
 - The profile loading screen has no spinning ring: the avatar beats softly (1 → 1.05×, 800 ms each way).
 - Loading spinners are light cucumber green (`AppColors.Accent`), never white.
 - Text fields: green border (`FocusStyle.Frame`) when focused.

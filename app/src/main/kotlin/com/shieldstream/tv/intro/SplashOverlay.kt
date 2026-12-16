@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,8 +75,9 @@ fun SplashOverlay() {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(com.shieldstream.tv.ui.theme.AppColors.Background)
-                .background(Brush.radialGradient(listOf(Color(0x66235C2B), Color.Transparent), radius = 900f)),
+                // Fondo liso de la app, sin el resplandor verde de antes (a petición del dueño): el Inicio aparece
+                // debajo sin salto.
+                .background(com.shieldstream.tv.ui.theme.AppColors.Background),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
