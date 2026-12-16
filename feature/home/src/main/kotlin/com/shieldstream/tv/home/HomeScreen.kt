@@ -168,6 +168,15 @@ fun HomeScreen(
         }
         is HomeUiState.Error -> Column(Modifier.fillMaxSize().background(BillboardBackground)) {
             topBar(Modifier)
+            // Con error no hay portada que devuelva el cursor al menú: se hace aquí, para que el globo de la pestaña no
+            // se quede puesto con el cursor en «Reintentar».
+            LaunchedEffect(Unit) {
+                if (preferTopBarFocus) {
+                    withFrameNanos { }
+                    focusTopBar()
+                    onTopBarFocusConsumed()
+                }
+            }
             HomeError(
                 s.message,
                 onRetry = { viewModel.load(filter, force = true) },

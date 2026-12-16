@@ -131,6 +131,9 @@ fun MainScreen(
                 }
             },
             onFocusTab = { hoveredTab = it },
+            // Al cambiar de pantalla desde el menú, la barra se rehace y el cursor tarda unas décimas en volver: el
+            // globo se queda en la pestaña mientras tanto (antes desaparecía y volvía, un parpadeo).
+            holdSelectedFocus = parkFocus || focusMenuAfterSwitch,
             onSettings = onOpenSettings,
             selectedRequester = topBarRequester,
             newEpisodeCount = (episodeState as? EpisodeCenterUiState.Content)?.newEpisodeCount ?: 0,

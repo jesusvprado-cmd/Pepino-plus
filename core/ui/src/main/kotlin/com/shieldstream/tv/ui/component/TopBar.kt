@@ -99,6 +99,11 @@ fun TopBar(
     onDownloads: () -> Unit = {},
     /** Pestaña que tiene el cursor (null si el cursor sale del menú): la pantalla cambia sola tras una pausa. */
     onFocusTab: (TopTab?) -> Unit = {},
+    /**
+     * El cursor va a volver a la pestaña abierta (se está cambiando de pantalla): mientras tanto lleva el globo, para que
+     * no parpadee al rehacerse la barra.
+     */
+    holdSelectedFocus: Boolean = false,
     /** Perfiles de la app, para el desplegable del perfil. */
     profiles: List<Profile> = emptyList(),
     activeProfileId: String? = null,
@@ -167,6 +172,7 @@ fun TopBar(
                     label = if (tab == TopTab.SEARCH) null else localizedStringResource(tab.labelResource),
                     selected = tab == selected,
                     menuFocused = menuFocused,
+                    holdFocus = holdSelectedFocus && tab == selected && !menuFocused,
                     badgeCount = if (tab == TopTab.EPISODES) newEpisodeCount else 0,
                     onClick = { onSelect(tab) },
                     modifier = (if (tab == selected) Modifier.focusRequester(selectedRequester) else Modifier)
@@ -484,16 +490,17 @@ private fun TopBarItem(
     modifier: Modifier = Modifier,
     badgeCount: Int = 0,
     menuFocused: Boolean = false,
+    holdFocus: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     // Como en Pepino IPTV: el globo (velo tenue) solo va donde está el cursor, con el texto en verde. La pestaña abierta,
     // si el cursor está en otro sitio, solo lleva el texto en verde. Con el cursor en el menú, solo la del cursor va en
     // verde: la que dejas vuelve a gris al momento. Sin negrita ni aumento de tamaño.
     val activeSelected = selected && !menuFocused
-    val foreground = if (focused || activeSelected) FocusStyle.Content else FocusStyle.Idle
+    val foreground = if (focused || activeSelected || holdFocus) FocusStyle.Content else FocusStyle.Idle
     Box(
         modifier = modifier
-            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
+            .background(if (focused || holdFocus) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = if (label != null) 16.dp else 10.dp, vertical = 7.dp),

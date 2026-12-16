@@ -137,7 +137,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor
   elsewhere the open tab is green text without the pill; while the cursor is in the tabs only the focused one is
-  green. No bold, no scaling. Home
+  green. No bold, no scaling. Switching screens from the menu rebuilds the bar and focus comes back a few frames later:
+  meanwhile the open tab keeps its pill (`TopBar(holdSelectedFocus)`), so it does not blink. Home
   category roulette: with focus on the row the centre category is green (`FocusStyle.Content`) on the same
   `FocusStyle.Fill` pill (no solid green box); with the cursor elsewhere it is white like the rest (owner's request: a
   green word below looked like a second cursor; being in the centre already marks it). Its labels are 16 sp, not bold, like the tabs. «Reproduce algo» and
