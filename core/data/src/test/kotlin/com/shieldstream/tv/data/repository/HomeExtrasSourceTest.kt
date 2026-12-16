@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 class HomeExtrasSourceTest {
 
     @Test
-    fun `classic category uses pre-2000 highly rated movie filters for every row`() = runTest {
+    fun `classic category has one row per era with highly rated movie filters`() = runTest {
         val tmdb = mockk<TmdbApi>()
         val store = mockk<TokenStore>()
         val queries = mutableListOf<Map<String, String>>()
@@ -39,13 +39,18 @@ class HomeExtrasSourceTest {
         val rows = source.categoryRows(Category.CLASSICS, HomeFilter.MOVIES)
 
         assertEquals(3, rows.size)
-        assertEquals(listOf("1", "2", "3"), queries.map { it.getValue("page") }.sorted())
+        // Edad de oro, años 60 y 70, años 80 y 90: cada película en una sola época.
+        assertEquals(
+            listOf(null to "1959-12-31", "1960-01-01" to "1979-12-31", "1980-01-01" to "1999-12-31"),
+            queries.map { it["primary_release_date.gte"] to it.getValue("primary_release_date.lte") }
+                .sortedBy { it.second },
+        )
         queries.forEach { query ->
             assertEquals("false", query["include_adult"])
+            assertEquals("1", query["page"])
             assertEquals("popularity.desc", query["sort_by"])
-            assertEquals("1999-12-31", query["primary_release_date.lte"])
-            assertEquals("8.0", query["vote_average.gte"])
-            assertEquals("500", query["vote_count.gte"])
+            assertEquals("7.5", query["vote_average.gte"])
+            assertEquals("300", query["vote_count.gte"])
         }
         coVerify(exactly = 0) { tmdb.discoverTvQuery(any(), any()) }
     }
