@@ -486,11 +486,13 @@ private fun CategoryChipsRow(
         )
         // Tira en blanco.
         ChipStrip(chips, Color.White, offset, itemX, itemW) { measured = true }
-        // La misma tira en verde, recortada a la zona del globo: la categoría del centro se ve en verde (con el cursor
-        // y sin él, como el apartado abierto de Ajustes).
+        // La misma tira en verde, recortada a la zona del globo: la categoría del centro se ve en verde solo con el
+        // cursor en la ruleta. Al salir vuelve a blanco con el globo (a petición del dueño: arriba parecía un segundo
+        // cursor; la elegida ya se reconoce por estar en el centro).
         Box(
             Modifier
                 .matchParentSize()
+                .graphicsLayer { alpha = boxAlpha }
                 .drawWithContent {
                     val bw = boxWidth.toPx()
                     val left = (size.width - bw) / 2f

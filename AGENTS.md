@@ -137,8 +137,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor
   elsewhere the open tab is green text without the pill; while the cursor is in the tabs only the focused one is
   green. No bold, no scaling. Home
-  category roulette: the centre category is green (`FocusStyle.Content`); with focus on the row it also sits on the same
-  `FocusStyle.Fill` pill (no solid green box). Its labels are 16 sp, not bold, like the tabs. «Reproduce algo» and
+  category roulette: with focus on the row the centre category is green (`FocusStyle.Content`) on the same
+  `FocusStyle.Fill` pill (no solid green box); with the cursor elsewhere it is white like the rest (owner's request: a
+  green word below looked like a second cursor; being in the centre already marks it). Its labels are 16 sp, not bold, like the tabs. «Reproduce algo» and
   «Sorpréndeme» were removed at the owner's request: do not bring back random-pick entries.
 - Inicio, Películas and Series are one floor: the billboard and the roulette, nothing below (▼ on the roulette does
   nothing; there is no lower floor of rows, removed at the owner's request). In Inicio the roulette holds its own
