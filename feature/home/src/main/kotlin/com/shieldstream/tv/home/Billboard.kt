@@ -296,7 +296,10 @@ private fun FeaturedSlide(featured: FeaturedItem) {
     }
 }
 
-/** "Película • Drama • 2026 • 1 h 37 min  [16+]  ★ 8,6" */
+/**
+ * "Película • Drama • 2026  [16+]". Sin nota ni duración/temporadas (a petición del dueño): la portada es un escaparate;
+ * esos datos están en la ficha y en la cabecera de las filas.
+ */
 @Composable
 private fun MetaLine(featured: FeaturedItem) {
     val item = featured.item
@@ -304,7 +307,6 @@ private fun MetaLine(featured: FeaturedItem) {
         if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie),
         featured.genre,
         item.year?.toString(),
-        featured.durationText,
     ).joinToString("  •  ")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -327,19 +329,6 @@ private fun MetaLine(featured: FeaturedItem) {
                 modifier = Modifier
                     .background(certBackground, RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 1.dp),
-            )
-        }
-        item.rating?.takeIf { it > 0f }?.let { rating ->
-            Spacer(Modifier.width(12.dp))
-            // La nota en verde, como en las filas y la ficha (antes, estrella amarilla y número en blanco).
-            Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = String.format(UiLocale, "%.1f", rating),
-                color = AppColors.Accent,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                softWrap = false,
             )
         }
     }

@@ -100,13 +100,15 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   so titles do not repeat.
 - Genre names always come from the app's own table by TMDB id (`Texts.tmdbGenre`), because TMDB leaves some TV genres
   in English («Sci-Fi & Fantasy»).
+- The billboard line under the title is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
+  request; they are in Details and the rows header).
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing
   and cluttered the picture. `FeaturedBadge` still exists only to vary which titles the carousel picks.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,
   software decoding, is in `AppColors.Warning`). They never break into two lines; in the Details header they move together to the next
   line when they do not fit.
 - Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,
-  so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details, the Inicio carousel and the rows' hero. Never a
+  so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details and the rows' hero (not the billboard). Never a
   percentage.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
