@@ -194,7 +194,9 @@ internal fun FeaturedCarousel(
                     val active = i == index
                     Box(
                         Modifier
-                            .size(width = if (active) 28.dp else 6.dp, height = 6.dp)
+                            // Finos (antes 6 dp de alto, a petición del dueño): la barrita como las de progreso (3 dp) y
+                            // los puntos a juego (4 dp).
+                            .size(width = if (active) 28.dp else 4.dp, height = if (active) 3.dp else 4.dp)
                             // Forma en el propio fondo (sin clip): en la Shield el recorte no se actualizaba al cambiar
                             // de tamaño. El llenado del activo se lee al dibujar (no recompone cada fotograma).
                             .background(Color.White.copy(alpha = if (active) 0.3f else 0.4f), CircleShape)

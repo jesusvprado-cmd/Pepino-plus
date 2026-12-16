@@ -66,6 +66,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   (OK jumps at once). A tap moves 10 s; holding moves continuously by real time held (`holdSeekStepMs`: 30, 75, 150,
   then 300 s of film per second), not by key repeats, so you can stop where you want. Holding always moves the bar
   and jumps on release, even with «Elegir punto» off. The «10 s» box in the middle shows only for a tap, never while holding. Do not bring thumbnails back.
+- Billboard carousel indicator: the current slide is a 28×3 dp bar that fills with time, the others 4 dp dots.
 - Progress bars are thin: 2 dp on posters, cards and episode rows, 3 dp in Details and the player. In the player the
   watched part is white and only the 12 dp dot is green (the dot is what you move); elsewhere there is no dot, so the
   fill stays green.
