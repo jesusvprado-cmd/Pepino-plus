@@ -1,6 +1,5 @@
 package com.shieldstream.tv.home
 
-import androidx.compose.ui.draw.drawBehind
 
 import androidx.compose.animation.core.LinearEasing
 
@@ -192,31 +191,12 @@ internal fun FeaturedCarousel(
                 CarouselArrow("◀", visible = focused, modifier = Modifier.padding(end = 8.dp))
                 items.indices.forEach { i ->
                     val active = i == index
+                    // Solo puntos, como Pepino IPTV (a petición del dueño): el de la película que se ve en verde y
+                    // los demás en blanco tenue. Sin barrita que se llena (el tiempo sigue contando por debajo).
                     Box(
                         Modifier
-                            // Finos (antes 6 dp de alto, a petición del dueño): la barrita como las de progreso (3 dp) y
-                            // los puntos a juego (4 dp).
-                            .size(width = if (active) 28.dp else 4.dp, height = if (active) 3.dp else 4.dp)
-                            // Forma en el propio fondo (sin clip): en la Shield el recorte no se actualizaba al cambiar
-                            // de tamaño. El llenado del activo se lee al dibujar (no recompone cada fotograma).
-                            .background(Color.White.copy(alpha = if (active) 0.3f else 0.4f), CircleShape)
-                            .then(
-                                if (active) {
-                                    Modifier.drawBehind {
-                                        // Con el cursor el carrusel se para: el punto de la película va entero en verde
-                                        // (a medio llenar parecía que algo iba mal). Sin cursor, se llena con el tiempo.
-                                        val fill = if (focused || lightweightUi) 1f else progress.value
-                                        val w = size.width * fill
-                                        drawRoundRect(
-                                            AppColors.Accent,
-                                            size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height),
-                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
-                                        )
-                                    }
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                            .size(4.dp)
+                            .background(if (active) AppColors.Accent else Color.White.copy(alpha = 0.4f), CircleShape),
                     )
                 }
                 CarouselArrow("▶", visible = focused, modifier = Modifier.padding(start = 8.dp))
