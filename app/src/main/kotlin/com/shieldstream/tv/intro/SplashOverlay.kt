@@ -51,7 +51,8 @@ private var splashShown = false
 
 /**
  * Pantalla de arranque (de Pepino IPTV): la rodaja aparece y su aro se dibuja, sale «Pepino+» y se funde en
- * menos de dos segundos. Solo se dibuja con Canvas y texto: no carga imágenes ni retrasa la carga del Inicio,
+ * menos de dos segundos. Solo la marca y el nombre: sin «CINE · SERIES» ni barra (a petición del dueño).
+ * Solo se dibuja con Canvas y texto: no carga imágenes ni retrasa la carga del Inicio,
  * que sigue preparándose debajo.
  */
 @Composable
@@ -106,20 +107,6 @@ fun SplashOverlay() {
                         translationY = (1f - text.value) * 24f
                     },
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "CINE  ·  SERIES",
-                    color = BrandGreen,
-                    fontFamily = Manrope,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 3.sp,
-                    modifier = Modifier.graphicsLayer { alpha = text.value * 0.9f },
-                )
-                Spacer(Modifier.height(30.dp))
-                Box(Modifier.width(140.dp).height(2.dp).background(Color(0x22FFFFFF))) {
-                    Box(Modifier.width(140.dp * ring.value).height(2.dp).background(BrandGreen))
-                }
             }
         }
     }
