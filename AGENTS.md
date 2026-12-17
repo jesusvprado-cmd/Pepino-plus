@@ -60,7 +60,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   (no current film, no white marker bar).
 - Details season chips follow the tabs rule: the chosen season is green text only (no veil, no bold) while the cursor
   is elsewhere; with the cursor in the season row only the focused chip is green, on the veil. Going down into the row,
-  the cursor lands on the chosen season, not the first.
+  the cursor lands on the chosen season, not the first. The row runs edge to edge (margin inside the list, like the
+  episodes), so chips scroll under the screen edges instead of being cut short.
 - Player seeking shows no frame thumbnails (removed at the owner's request: they loaded slowly and made the app feel
   broken); ◀ ▶ pause and pick the point on the bar; 1.2 s after the last press it jumps there and plays on its own
   (OK jumps at once). A tap moves 10 s; holding moves continuously by real time held (`holdSeekStepMs`: 30, 75, 150,

@@ -1400,11 +1400,10 @@ private fun SeasonsAndEpisodes(
     val watched = loadedEpisodes.count { state.progressOf(it)?.isWatched == true }
     Column {
         if (seasons.size > 1) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 56.dp),
-            ) {
-                ProvidePivotScroll(leading = 0.dp) {
+            // De borde a borde, como los episodios de debajo (a petición del dueño: con el margen a los lados las
+            // temporadas se cortaban en seco); el margen va dentro de la lista y desplazan por debajo de los bordes.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProvidePivotScroll(leading = 56.dp) {
                     var seasonsFocused by remember { mutableStateOf(false) }
                     // Al bajar a las temporadas, el cursor cae en la que estás viendo (no en la primera), y la fila
                     // empieza ya en ella si hay muchas.
@@ -1413,6 +1412,7 @@ private fun SeasonsAndEpisodes(
                     val selectedSeasonRequester = remember { FocusRequester() }
                     LazyRow(
                         state = seasonListState,
+                        contentPadding = PaddingValues(horizontal = 56.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .weight(1f)
