@@ -47,6 +47,6 @@
     <string name="downloads_quality_720">Up to 720p (smaller)</string>
     <string name="downloads_quality_hint">Left/right to change it</string>
     <string name="downloads_season_all_done">All of season %1$d is already downloaded or queued.</string>
-    <string name="downloads_download_several">Download several…</string>
+    <string name="downloads_download_several">Download several ›</string>
     <string name="downloads_options_hint">The next ones, the whole season, choose quality…</string>
 </resources>

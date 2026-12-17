@@ -47,6 +47,6 @@
     <string name="downloads_quality_720">Hasta 720p (ocupa menos)</string>
     <string name="downloads_quality_hint">Izquierda/derecha para cambiarla</string>
     <string name="downloads_season_all_done">Toda la temporada %1$d ya está descargada o en cola.</string>
-    <string name="downloads_download_several">Descargar varios…</string>
+    <string name="downloads_download_several">Descargar varios ›</string>
     <string name="downloads_options_hint">Los siguientes, la temporada completa, elegir calidad…</string>
 </resources>

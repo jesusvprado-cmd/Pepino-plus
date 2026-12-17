@@ -9,7 +9,7 @@
     <string name="details_watched">Vista</string>
     <string name="details_clear_progress">Borrar progreso</string>
     <string name="details_mark_watched">Marcar vista</string>
-    <string name="details_read_full_synopsis">Leer entera ›</string>
+    <string name="details_synopsis">Sinopsis</string>
     <string name="details_in_my_list">En mi lista</string>
     <string name="details_my_list">Mi lista</string>
     <string name="details_following">Siguiendo</string>

@@ -228,6 +228,9 @@ private fun DetailsContent(
         }
     }
     var actionsOpen by remember { mutableStateOf(false) }
+    // La sinopsis cortada se lee entera desde «Más» → «Sinopsis» (a petición del dueño: subir a ella no era intuitivo).
+    var synopsisCut by remember { mutableStateOf(false) }
+    var synopsisOpen by remember { mutableStateOf(false) }
     var ratingTarget by remember { mutableStateOf<TraktRatingTarget?>(null) }
     var episodeMenu by remember { mutableStateOf<Episode?>(null) }
     BackHandler(enabled = actionsOpen || episodeMenu != null || !panelOpen) {
@@ -320,6 +323,7 @@ private fun DetailsContent(
                     panelOpen = true
                 },
                 onOpenActions = { actionsOpen = true },
+                onSynopsisCut = { synopsisCut = it },
                 onTrailer = state.details.trailerKey?.let { first -> { onOpenTrailer(state.details.trailerKeys.ifEmpty { listOf(first) }) } },
                 // Al volver a los botones desde abajo, la página sube del todo: si no, la sinopsis quedaba cortada.
                 modifier = Modifier
@@ -460,9 +464,25 @@ private fun DetailsContent(
                             else -> viewModel.resumeDownload(d.id)
                         }
                     },
+                    onSynopsis = if (synopsisCut) {
+                        {
+                            actionsOpen = false
+                            synopsisOpen = true
+                        }
+                    } else {
+                        null
+                    },
                     onDismiss = { actionsOpen = false },
                 )
             }
+        }
+        if (synopsisOpen) {
+            val info = state.details
+            FullSynopsis(
+                title = info.item.title,
+                text = info.item.overview.ifBlank { info.tagline.orEmpty() },
+                onDismiss = { synopsisOpen = false },
+            )
         }
 
         episodeMenu?.let { episode ->
@@ -508,6 +528,7 @@ private fun InfoBlock(
     onPlayFromStart: () -> Unit,
     onOpenSources: () -> Unit,
     onOpenActions: () -> Unit,
+    onSynopsisCut: (Boolean) -> Unit,
     onTrailer: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -554,10 +575,8 @@ private fun InfoBlock(
         }
         Spacer(Modifier.height(12.dp))
         Synopsis(
-            title = item.title,
             text = item.overview.ifBlank { details.tagline.orEmpty() },
-            enabled = interactive,
-            buttonsRequester = playRequester,
+            onCut = onSynopsisCut,
         )
         Spacer(Modifier.height(20.dp))
 
@@ -637,58 +656,19 @@ private fun InfoBlock(
 }
 
 /**
- * Sinopsis de la ficha: siempre [SYNOPSIS_LINES] líneas como mucho, así todas las fichas tienen la misma forma. Si no
- * cabe, acaba en «…» y coge el cursor (▲ desde los botones): con OK se abre entera en una ventana que baja con ▼ si es
- * muy larga (antes se desplegaba en su sitio y el final quedaba fuera de la pantalla, sin forma de verlo). ▼ o Atrás
- * vuelven a los botones. Si cabe, no coge el cursor y ▲ funciona como siempre.
+ * Sinopsis de la ficha: como mucho [SYNOPSIS_LINES] líneas, acabadas en «…» si no cabe. No coge el cursor; entera se
+ * lee en «Más» → «Sinopsis», que solo sale cuando está cortada ([onCut]).
  */
 @Composable
-private fun Synopsis(title: String, text: String, enabled: Boolean, buttonsRequester: FocusRequester) {
-    var focused by remember { mutableStateOf(false) }
-    var overflows by remember(text) { mutableStateOf(false) }
-    var open by remember { mutableStateOf(false) }
-    val veil = FocusStyle.Fill
-    Column {
+private fun Synopsis(text: String, onCut: (Boolean) -> Unit) {
     Text(
         text = text,
-        // Siempre en blanco (a petición del dueño: un párrafo entero en verde parecía un aviso). El cursor se marca con
-        // el globo detrás y el «Leer entera ›» verde de debajo.
         color = Color.White.copy(alpha = 0.9f),
         style = MaterialTheme.typography.bodyLarge,
         maxLines = SYNOPSIS_LINES,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = { overflows = it.hasVisualOverflow },
-        modifier = Modifier
-            .drawBehind {
-                if (focused) {
-                    // Velo por fuera del texto, para que el texto no se mueva.
-                    val left = 16.dp.toPx()
-                    val vertical = 8.dp.toPx()
-                    drawRoundRect(
-                        veil,
-                        topLeft = androidx.compose.ui.geometry.Offset(-left, -vertical),
-                        size = androidx.compose.ui.geometry.Size(size.width + left + 12.dp.toPx(), size.height + 2 * vertical),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-                    )
-                }
-            }
-            .onBackKey(enabled = focused) { runCatching { buttonsRequester.requestFocus() } }
-            .focusProperties {
-                canFocus = overflows && enabled
-                down = buttonsRequester
-            }
-            .onFocusChanged { focused = it.isFocused }
-            .tvClickable { open = true },
+        onTextLayout = { onCut(it.hasVisualOverflow) },
     )
-    // Solo si la sinopsis está cortada; ocupa su sitio aunque no se vea, para que los botones no se muevan con el cursor.
-    if (overflows) Text(
-        localizedStringResource(StringsR.string.details_read_full_synopsis),
-        color = if (focused) FocusStyle.Content else Color.Transparent,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
-    )
-    }
-    if (open) FullSynopsis(title = title, text = text, onDismiss = { open = false })
 }
 
 /** La sinopsis entera, en una ventana sobre la ficha oscurecida. ▼ ▲ la desplazan si no cabe; Atrás la cierra. */
@@ -758,6 +738,7 @@ private fun DetailsActions(
     downloads: List<Download>,
     onDownload: (List<Episode>, DownloadQuality) -> Unit,
     onDownloadAction: (Download) -> Unit,
+    onSynopsis: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var downloadMenu by remember { mutableStateOf(false) }
@@ -777,6 +758,10 @@ private fun DetailsActions(
         val download = downloads.firstOrNull { it.id == key }
         var firstAssigned = false
         fun first(): Modifier = if (!firstAssigned) { firstAssigned = true; Modifier.focusRequester(requester) } else Modifier
+        // Solo si la sinopsis no cabe entera en la ficha.
+        if (onSynopsis != null) {
+            MoreRow(localizedStringResource(StringsR.string.details_synopsis), null, onSynopsis, modifier = first())
+        }
 
         if (state.isSeries) {
             if (episode != null) {
@@ -833,7 +818,6 @@ private fun DetailsActions(
             MoreRow(
                 text = localizedStringResource(StringsR.string.downloads_download_several),
                 icon = LineIcons.Download,
-                detail = localizedStringResource(StringsR.string.downloads_options_hint),
                 onClick = { downloadMenu = true },
             )
             val show = TraktRatingTarget.Show(item.id)
