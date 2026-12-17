@@ -1549,7 +1549,8 @@ private fun SeasonsAndEpisodes(
                 LazyRow(
                     state = listState,
                     contentPadding = PaddingValues(horizontal = 56.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    // Aire de sobra para que la miniatura enfocada, al crecer, no se pegue a sus vecinas.
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
                     modifier = Modifier
                         .focusProperties {
                             enter = {

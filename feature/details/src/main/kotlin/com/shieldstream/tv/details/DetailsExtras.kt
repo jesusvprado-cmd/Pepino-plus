@@ -75,7 +75,7 @@ internal fun PeopleRow(
     ProvidePivotScroll(leading = 56.dp) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 56.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.keepHorizontalFocus(),
         ) {
             items(people, key = { it.id }) { person ->
@@ -187,7 +187,8 @@ internal fun PosterStrip(
         LazyRow(
             modifier = modifier.keepHorizontalFocus(),
             contentPadding = PaddingValues(horizontal = 56.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            // Aire para que la carátula enfocada, al crecer, no toque a sus vecinas.
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             items(items, key = { it.key }) { item ->
                 PosterCard(item = item, onClick = { onItem(item) }, showCaption = true)
