@@ -590,9 +590,10 @@ class CatalogRepositoryImpl @Inject constructor(
             SourceProvider.AIOSTREAMS -> coroutineScope {
                 val bases = aioStreamBases(store.getSecret(TokenStore.keyNameFor(ApiService.AIOSTREAMS)).orEmpty())
                 bases.map { base ->
-                    val label = addonLabel(base, bases.size)
                     async {
-                        runCatching { aioStreams(base, item, type, streamId, label = label) }
+                        val name = addonName(base)
+                        val label = name ?: addonLabel(base, bases.size)
+                        runCatching { aioStreams(base, item, type, streamId, label = label, addon = name ?: label) }
                             .onFailure { Log.w("Catalog", "Addon $label falló (${it.javaClass.simpleName})") }
                             .getOrDefault(emptyList())
                     }
@@ -921,15 +922,34 @@ class CatalogRepositoryImpl @Inject constructor(
         if (count <= 1) texts.get(StringsR.string.data_the_stremio_addon)
         else base.removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore('.')
 
-    private suspend fun aioStreams(base: String, item: CatalogItem, type: String, streamId: String, label: String = texts.get(StringsR.string.data_the_stremio_addon)): List<StreamSource> {
+    /** Nombre del addon según su manifiesto («Nebula», «MediaFusion»…), una vez por addon; null si no lo da. */
+    private suspend fun addonName(base: String): String? {
+        addonNames[base]?.let { return it.ifEmpty { null } }
+        val name = runCatching {
+            val body = torrentio.raw("$base/manifest.json").use { it.string() }
+            kotlinx.serialization.json.Json.parseToJsonElement(body)
+                .let { it as? kotlinx.serialization.json.JsonObject }
+                ?.get("name")
+                ?.let { it as? kotlinx.serialization.json.JsonPrimitive }
+                ?.content
+                ?.trim()
+        }.getOrNull().orEmpty()
+        addonNames[base] = name
+        return name.ifEmpty { null }
+    }
+
+    private val addonNames = ConcurrentHashMap<String, String>()
+
+    private suspend fun aioStreams(base: String, item: CatalogItem, type: String, streamId: String, label: String = texts.get(StringsR.string.data_the_stremio_addon), addon: String? = null): List<StreamSource> {
         val streams = torrentio.streamsAt("$base/stream/$type/$streamId.json").streams.withoutOtherShows(item, checkRecentMovies = false)
         streams.firstOrNull { it.isDebridError() }?.let { error(debridErrorMessage(it.title, label, texts)) }
         return streams.mapNotNull { s ->
-            val link = s.url?.takeIf { it.startsWith("http") } ?: return@mapNotNull s.toStreamSource(item)
+            val link = s.url?.takeIf { it.startsWith("http") } ?: return@mapNotNull s.toStreamSource(item)?.copy(addon = addon)
             val hash = s.infoHash ?: "aio%08x".format(link.hashCode())
             s.copy(infoHash = hash).toStreamSource(item)?.copy(
                 resolveUrl = link,
                 debrid = label,
+                addon = addon,
                 isCached = s.name.contains("⚡") || s.name.contains("+]") || s.behaviorHints?.cached == true,
             )
         }

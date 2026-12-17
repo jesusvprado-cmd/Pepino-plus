@@ -22,6 +22,8 @@ data class StreamSource(
     val provider: String = "",
     val season: Int? = null,
     val episode: Int? = null,
+    /** Nombre del addon de Stremio que la trajo (el de su manifiesto), para enseñarlo bajo la fuente. */
+    val addon: String? = null,
 ) {
     val displayLabel: String
         get() = buildString {

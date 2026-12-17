@@ -132,6 +132,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Al instante» in green text (a state), not a solid pill. Media badges stay text only.
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
+- Sources from Stremio addons say which addon brought them under the source («Nebula · 12 seeds»): the name from the
+  addon's manifest (`StreamSource.addon`, read once per addon), else its host.
 - Details text: no «Creada por» / «Dirigida por» line (it is in «Reparto y equipo») and no «Mantén OK en un episodio…»
   hint. The synopsis is always 3 lines at most; when cut it ends in «…», is read whole from «Más» → «Sinopsis» (it used to take
   the cursor with ▲, which nobody found), which opens it whole in a window (`FullSynopsis`, ▼ ▲ scroll, Back closes). It used to unfold in place and the end fell

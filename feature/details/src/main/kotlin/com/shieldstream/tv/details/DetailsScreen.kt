@@ -2016,9 +2016,11 @@ private fun SourceRow(
             Spacer(Modifier.height(4.dp))
             // Segunda línea, misma altura siempre: semillas (o el proveedor); el nombre del archivo solo con foco,
             // desplazándose en vez de cortarse.
+            // Las de addons de Stremio dicen de qué addon vienen (su nombre, no «Addon de Stremio»), a petición del dueño.
+            val origin = listOfNotNull(source.addon, source.seeders?.let { "$it seeds" }).joinToString(" · ")
             val detail = when {
-                focused -> source.seeders?.let { "$it seeds · ${source.title}" } ?: source.title
-                source.seeders != null -> "${source.seeders} seeds"
+                focused -> listOfNotNull(origin.ifEmpty { null }, source.title).joinToString(" · ")
+                origin.isNotEmpty() -> origin
                 source.provider.isNotBlank() -> source.provider
                 else -> source.title
             }
