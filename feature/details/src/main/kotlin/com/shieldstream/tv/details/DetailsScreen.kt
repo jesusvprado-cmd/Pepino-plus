@@ -648,9 +648,12 @@ private fun Synopsis(title: String, text: String, enabled: Boolean, buttonsReque
     var overflows by remember(text) { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     val veil = FocusStyle.Fill
+    Column {
     Text(
         text = text,
-        color = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.9f),
+        // Siempre en blanco (a petición del dueño: un párrafo entero en verde parecía un aviso). El cursor se marca con
+        // el globo detrás y el «Leer entera ›» verde de debajo.
+        color = Color.White.copy(alpha = 0.9f),
         style = MaterialTheme.typography.bodyLarge,
         maxLines = SYNOPSIS_LINES,
         overflow = TextOverflow.Ellipsis,
@@ -677,6 +680,14 @@ private fun Synopsis(title: String, text: String, enabled: Boolean, buttonsReque
             .onFocusChanged { focused = it.isFocused }
             .tvClickable { open = true },
     )
+    // Solo si la sinopsis está cortada; ocupa su sitio aunque no se vea, para que los botones no se muevan con el cursor.
+    if (overflows) Text(
+        localizedStringResource(StringsR.string.details_read_full_synopsis),
+        color = if (focused) FocusStyle.Content else Color.Transparent,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
+    )
+    }
     if (open) FullSynopsis(title = title, text = text, onDismiss = { open = false })
 }
 

@@ -128,8 +128,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   bolt icons or chevron: a provider says «12 fuentes · 5 al instante» and opens/closes with OK; a cached source says
   «Al instante» in green text (a state), not a solid pill. Media badges stay text only.
 - Details text: no «Creada por» / «Dirigida por» line (it is in «Reparto y equipo») and no «Mantén OK en un episodio…»
-  hint. The synopsis is always 3 lines at most; when cut it ends in «…», takes the cursor (▲ from the buttons) and OK
-  opens it whole in a window (`FullSynopsis`, ▼ ▲ scroll, Back closes). It used to unfold in place and the end fell
+  hint. The synopsis is always 3 lines at most; when cut it ends in «…», takes the cursor (▲ from the buttons: the text stays
+  white on the pill, only a small green «Leer entera ›» shows under it) and OK opens it whole in a window (`FullSynopsis`, ▼ ▲ scroll, Back closes). It used to unfold in place and the end fell
   off the screen with no way to reach it.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
