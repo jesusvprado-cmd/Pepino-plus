@@ -117,12 +117,8 @@ private fun CategoryToggle(category: Category, shown: Boolean, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .background(if (focused) PanelFocused else Color.White.copy(alpha = 0.04f), RoundedCornerShape(10.dp))
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.06f),
-                shape = RoundedCornerShape(10.dp),
-            )
+            // Sin marco verde ni fondo gris: el globo suave solo con el cursor, como el resto de Ajustes.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(10.dp))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),

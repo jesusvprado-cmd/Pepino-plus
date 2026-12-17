@@ -134,8 +134,10 @@ import com.shieldstream.tv.ui.theme.DisplayFont
 
 // Fondo liso de Pepino IPTV (antes, degradado de gris verdoso a negro).
 private val Background: Brush = SolidColor(AppColors.Background)
-private val CardColor = AppColors.Surface
-private val CardFocused = AppColors.SurfaceFocused
+// Sin tarjetas grises (a petición del dueño, como el resto de la app): filas limpias sobre el fondo y, con el cursor,
+// el globo suave de siempre.
+private val CardColor = Color.Transparent
+private val CardFocused = FocusStyle.Fill
 private val CardShape = RoundedCornerShape(14.dp)
 private val Muted = AppColors.TextSecondary
 private val Green = AppColors.Success
@@ -307,7 +309,7 @@ private fun SettingsList(
     ProvideMinimalScroll(margin = 56.dp) {
         LazyColumn(
             contentPadding = PaddingValues(start = 48.dp, end = 64.dp, top = 44.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -653,7 +655,6 @@ private fun FamilyRequestsCard(count: Int, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(if (focused) CardFocused else CardColor, CardShape)
-            .border(if (focused) FocusStyle.Border else 1.dp, if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.08f), CardShape)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 18.dp),
@@ -661,8 +662,8 @@ private fun FamilyRequestsCard(count: Int, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 localizedStringResource(StringsR.string.settings_family_requests),
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (focused) FocusStyle.Content else Color.White,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             )
             Text(
                 localizedStringResource(StringsR.string.settings_family_requests_pending, count),
@@ -684,7 +685,6 @@ private fun BrokenSourcesCard(count: Int, onRestore: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(if (focused) CardFocused else CardColor, CardShape)
-            .border(if (focused) FocusStyle.Border else 1.dp, if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.08f), CardShape)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onRestore)
             .padding(horizontal = 24.dp, vertical = 18.dp),
@@ -692,8 +692,8 @@ private fun BrokenSourcesCard(count: Int, onRestore: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 localizedStringResource(StringsR.string.settings_broken_sources, count),
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (focused) FocusStyle.Content else Color.White,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             )
             Text(
                 localizedStringResource(StringsR.string.settings_broken_sources_hint),
@@ -792,7 +792,7 @@ internal fun ServiceCard(ui: ServiceUi, onClick: () -> Unit, modifier: Modifier 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         localizedStringResource(ui.service.titleResource),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                         color = cardTitleColor(),
                         maxLines = 1,
                     )
@@ -899,7 +899,7 @@ private fun OpenCard(title: String, body: String, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -926,7 +926,7 @@ private fun PhoneConfigCard(onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_configure_from_phone),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -953,7 +953,7 @@ private fun ErrorLogCard(onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     if (com.shieldstream.tv.model.Lang.isEnglish) "Error log" else "Registro de errores",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -992,7 +992,7 @@ private fun SetupGuideCard(onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_setup_guide),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1032,7 +1032,7 @@ internal fun DebridSelectorCard(active: DebridService, onChange: (DebridService)
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_service_in_use),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1095,7 +1095,7 @@ private fun HomeRowLimitCard(viewModel: SettingsViewModel = hiltViewModel()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_items_per_home_row),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1126,7 +1126,7 @@ private fun LightweightModeCard(viewModel: SettingsViewModel = hiltViewModel()) 
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_lightweight_ui),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1189,7 +1189,7 @@ private fun OnOffCard(title: String, summary: String, enabled: Boolean, onChange
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 if (summary.isNotBlank()) {
@@ -1218,7 +1218,7 @@ private fun AutoNextCard(viewModel: SettingsViewModel = hiltViewModel()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_autoplay_next_episode),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1238,7 +1238,7 @@ private fun SwitchPickedSourceCard(viewModel: SettingsViewModel = hiltViewModel(
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_switch_picked_source),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1258,7 +1258,7 @@ private fun ShowCastCard(viewModel: SettingsViewModel = hiltViewModel()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_show_cast),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1286,7 +1286,7 @@ private fun TracksPanelStyleCard(viewModel: SettingsViewModel = hiltViewModel())
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_tracks_panel),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1313,7 +1313,7 @@ private fun AutoSkipIntroCard(viewModel: SettingsViewModel = hiltViewModel()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_auto_skip_intro),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1344,7 +1344,7 @@ private fun EpisodeNotificationsCard(viewModel: SettingsViewModel = hiltViewMode
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_new_episode_notifications),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1370,7 +1370,7 @@ private fun MatchContentFrameRateCard(enabled: Boolean, onChange: (Boolean) -> U
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_match_content_frame_rate),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1396,7 +1396,7 @@ private fun ExperimentalSyncCard(enabled: Boolean, onChange: (Boolean) -> Unit) 
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_experimental_subtitle_sync),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1437,7 +1437,7 @@ private fun DeviceOptimizationCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_device_optimization),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1501,7 +1501,7 @@ private fun SeekModeCard(thumbnails: Boolean, enabled: Boolean, onChange: (Boole
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_seeking_in_the_player),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1551,7 +1551,7 @@ private fun LanguageCard(current: AppLanguage, onApply: (AppLanguage) -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_app_language),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1597,7 +1597,7 @@ private fun SourceExclusionGroupCard(title: String, summary: String, expanded: B
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1625,7 +1625,7 @@ private fun SourceExclusionCard(label: String, excluded: Boolean, onClick: () ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = cardTitleColor(),
                 modifier = Modifier.weight(1f),
             )
@@ -1701,7 +1701,7 @@ private fun BufferCard(seconds: Int, enabled: Boolean, onChange: (Int) -> Unit) 
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.settings_player_buffer),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
@@ -1778,7 +1778,7 @@ private fun AboutCard() {
             Column(Modifier.weight(1f)) {
                 Text(
                     if (testing) localizedStringResource(StringsR.string.settings_bambi_testing) else "Pepino+",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
             }
@@ -1993,7 +1993,7 @@ internal fun DownloadStorageCard(viewModel: DownloadStorageViewModel = hiltViewM
             Column(Modifier.weight(1f)) {
                 Text(
                     localizedStringResource(StringsR.string.downloads_storage),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 Text(
