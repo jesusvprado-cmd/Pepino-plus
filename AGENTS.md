@@ -194,6 +194,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   at most 180 days, since TMDB misses digital dates of old films), asked only for the posters on screen
   (`ReleaseWindowRepository`, 3 at a time, saved; non-available rechecked after 12 h) and handed to `PosterCard` through
   `LocalReleaseWindows`.
+- Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key
+  `tv_<id>`, from TMDB TV details: no `last_episode_to_air` and first air date in the future or unknown).
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles

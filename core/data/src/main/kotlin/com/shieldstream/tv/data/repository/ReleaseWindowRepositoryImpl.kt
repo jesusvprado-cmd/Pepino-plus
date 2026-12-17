@@ -56,7 +56,9 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
     }
 
     override fun request(movieId: String) {
-        val id = movieId.toIntOrNull() ?: return
+        // Series: «tv_<id>» (otra tabla de ids en TMDB). Sin estrenar = ningún capítulo emitido todavía.
+        val isTv = movieId.startsWith(TV_PREFIX)
+        val id = movieId.removePrefix(TV_PREFIX).toIntOrNull() ?: return
         val known = _windows.value[movieId]
         if (known == ReleaseWindow.AVAILABLE) return
         if (known != null && System.currentTimeMillis() - (checkedAt[movieId] ?: 0L) < RECHECK_MS) return
@@ -65,11 +67,19 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
             try {
                 permits.withPermit {
                     val key = store.tmdbKey ?: return@withPermit
-                    val dto = tmdb.movieReleaseDates(id, key)
-                    val dates = dto.results.flatMap { country ->
-                        country.release_dates.map { ReleaseDateEntry(it.type, parseDate(it.release_date)) }
+                    val window = if (isTv) {
+                        val show = tmdb.tvDetails(id, key, append = "")
+                        val today = LocalDate.now()
+                        val first = show.first_air_date?.let(::parseDate)
+                        val aired = show.last_episode_to_air != null || (first != null && !first.isAfter(today))
+                        if (aired) ReleaseWindow.AVAILABLE else ReleaseWindow.UPCOMING
+                    } else {
+                        val dto = tmdb.movieReleaseDates(id, key)
+                        val dates = dto.results.flatMap { country ->
+                            country.release_dates.map { ReleaseDateEntry(it.type, parseDate(it.release_date)) }
+                        }
+                        ReleaseWindows.classify(dates, LocalDate.now())
                     }
-                    val window = ReleaseWindows.classify(dates, LocalDate.now())
                     val now = System.currentTimeMillis()
                     checkedAt[movieId] = now
                     prefs.edit().putString(movieId, if (window == ReleaseWindow.AVAILABLE) window.name else "${window.name}|$now").apply()
@@ -88,6 +98,7 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
 
     private companion object {
         const val PREFS = "release_windows"
+        const val TV_PREFIX = "tv_"
         const val CONCURRENCY = 3
         const val RECHECK_MS = 12L * 60 * 60 * 1000
     }

@@ -98,13 +98,16 @@ private val NoSourcesFilter = run {
     )
 }
 
-/** En qué punto está esta película (null si no es película o aún no se sabe); pide el dato la primera vez. */
+/**
+ * En qué punto está esta película o serie (null si aún no se sabe); pide el dato la primera vez. Las series sin ningún
+ * capítulo emitido salen «Próximamente», en gris como las películas sin estrenar (a petición del dueño).
+ */
 @Composable
 fun releaseWindowOf(item: CatalogItem): com.shieldstream.tv.model.ReleaseWindow? {
     val lookup = LocalReleaseWindows.current ?: return null
-    if (item.type != com.shieldstream.tv.model.MediaType.MOVIE) return null
-    androidx.compose.runtime.LaunchedEffect(item.id) { lookup.request(item.id) }
-    val window by remember(item.id, lookup) { androidx.compose.runtime.derivedStateOf { lookup.windows.value[item.id] } }
+    val key = if (item.type == com.shieldstream.tv.model.MediaType.TV) "tv_${item.id}" else item.id
+    androidx.compose.runtime.LaunchedEffect(key) { lookup.request(key) }
+    val window by remember(key, lookup) { androidx.compose.runtime.derivedStateOf { lookup.windows.value[key] } }
     return window
 }
 
