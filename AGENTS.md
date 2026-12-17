@@ -40,6 +40,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   for states (switch on, something active). No green vertical bar
   beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
   Details synopsis): veil plus green text is the whole focus cue.
+- Cast and crew (`PersonCard`): round photo, clean (no name over it, no shading, no frame, no white «DIRECCIÓN»
+  label); under it the name (not bold, green with the cursor) and the character, or «Dirección», in grey, one line.
 - Posters and cards (posters, Up Next cards, episode stills, cast cards): no frame; with the cursor they grow to
   `FocusStyle.PosterScale` (1.12×) and their title, if they have one, turns `FocusStyle.Content`. Poster corners are
   8 dp. In category screens (roulette → a category) the focused poster is also centred horizontally in its row and

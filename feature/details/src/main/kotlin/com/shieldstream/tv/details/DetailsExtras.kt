@@ -1,5 +1,6 @@
 package com.shieldstream.tv.details
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.shieldstream.tv.ui.component.keepHorizontalFocus
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.AppColors
@@ -21,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,15 +104,12 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
             }
             .tvClickable(enabled = enabled, onClick = onClick),
     ) {
+        // Foto redonda y limpia (a petición del dueño, como el reparto de Apple TV): sin nombre encima, sin oscurecido ni
+        // marco, sin etiqueta blanca. Debajo, el nombre (verde con el cursor) y el personaje, o «Dirección».
         Box(
             modifier = Modifier
-                .width(PersonCardWidth)
-                .height(PersonPhotoHeight)
-                // El borde va como fondo de un recuadro algo mayor (en la Shield el recorte de capas escaladas falla).
-                // Sin marco verde con el cursor (como las carátulas): crece y el nombre se pone en verde.
-                .background(Color.White.copy(alpha = 0.10f), PersonCardShape)
-                .padding(1.dp)
-                .clip(PersonCardShape)
+                .size(PersonCardWidth)
+                .clip(CircleShape)
                 .background(PersonPlaceholder),
         ) {
             if (person.photoUrl != null) {
@@ -128,50 +124,32 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
                     text = initials(person.name),
                     color = AppColors.TextSecondary,
                     fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))),
-            )
-            if (badge != null) {
-                Text(
-                    text = badge.uppercase(),
-                    color = Color.Black,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
-            Text(
-                text = person.name,
-                color = if (focused) FocusStyle.Content else Color.White,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 8.dp),
-            )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
-            text = person.role.orEmpty(),
-            color = Color.White.copy(alpha = if (focused) 0.85f else 0.55f),
+            text = person.name,
+            color = if (focused) FocusStyle.Content else Color.White,
+            fontSize = 15.sp,
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = badge ?: person.role.orEmpty(),
+            color = Color.White.copy(alpha = 0.55f),
             fontSize = 13.sp,
             lineHeight = 17.sp,
-            maxLines = 2,
-            minLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -201,6 +179,4 @@ internal fun initials(name: String): String =
     name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
 
 private val PersonCardWidth = 118.dp
-private val PersonPhotoHeight = 160.dp
-private val PersonCardShape = RoundedCornerShape(10.dp)
 private val PersonPlaceholder = AppColors.SurfaceFocused
