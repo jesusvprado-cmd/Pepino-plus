@@ -1837,13 +1837,9 @@ private fun SourcesPanel(
                         val pick = autoPick?.takeIf { p -> sources.any { it.id == p.id } }
                         if (pick != null) {
                             item(key = "auto") {
+                                // Arriba, la que suena con «Reproducir»; sin el rótulo «Se reproduce al pulsar reproducir»
+                                // (a petición del dueño: sobraba).
                                 Column {
-                                    Text(
-                                        localizedStringResource(StringsR.string.details_plays_on_play),
-                                        color = AppColors.Accent,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                                    )
                                     SourceRow(
                                         source = pick,
                                         blocked = isBlocked(pick),
