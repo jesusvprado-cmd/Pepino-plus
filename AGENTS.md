@@ -69,9 +69,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   and jumps on release, even with «Elegir punto» off. The «10 s» box in the middle shows only for a tap, never while holding. Do not bring thumbnails back.
 - Billboard carousel indicator: only 4 dp dots, like Pepino IPTV: the current slide's in `AppColors.Accent`, the others
   faint white. No bar filling with time (owner's request).
-- Progress bars are thin: 2 dp on posters, cards and episode rows, 3 dp in Details and the player. In the player the
-  watched part is white and only the 12 dp dot is green (the dot is what you move); elsewhere there is no dot, so the
-  fill stays green.
+- Progress bars are thin: 2 dp on posters, cards and episode rows, 3 dp in Details and the player. The watched part is
+  white everywhere (posters, Seguir viendo, episodes, Details, player), owner's request: green is for the cursor. In
+  the player only the 12 dp dot is green (the dot is what you move).
 - Player controls: the times sit at both ends of the bar (elapsed left, remaining right); below it, the play/pause
   state and three line icons (audio, subtitles, playback), no help text. ▼ with the controls showing moves the cursor
   to the icons (on Subtitles), ◄ ► pick one and OK opens that icon's own small panel (only audio, only subtitles or

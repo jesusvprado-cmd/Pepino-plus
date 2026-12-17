@@ -324,7 +324,8 @@ private fun BoxScope.BottomLabel(label: String, fraction: Float?) {
                     Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .background(AppColors.Accent),
+                        // Lo visto en blanco, como en el reproductor (a petición del dueño): el verde, solo para el cursor.
+                        .background(Color.White),
                 )
             }
         }

@@ -1035,7 +1035,7 @@ private fun MoreRow(
             progress?.let { p ->
                 Spacer(Modifier.height(4.dp))
                 Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(fg.copy(alpha = 0.2f))) {
-                    Box(Modifier.fillMaxWidth(p).height(2.dp).background(if (focused) FocusStyle.Content else AppColors.Accent))
+                    Box(Modifier.fillMaxWidth(p).height(2.dp).background(if (focused) FocusStyle.Content else Color.White))
                 }
             }
         }
@@ -2047,7 +2047,8 @@ private fun WatchBar(fraction: Float, modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(AppColors.Accent),
+                // Lo visto en blanco, como en el reproductor y las carátulas: el verde, solo para el cursor.
+                .background(Color.White),
         )
     }
 }
