@@ -208,7 +208,7 @@ fun MenuOption(
 }
 
 /** Oscurecido mínimo de los menús sin caja. */
-private const val MinScrim = 0.8f
+private const val MinScrim = 0.92f
 
 /**
  * Tarjeta de acción estilo Bambi: ancha para que el texto quepa entero en dos líneas ("Marcar como visto",
