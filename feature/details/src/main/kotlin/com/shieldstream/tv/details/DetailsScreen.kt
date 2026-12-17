@@ -338,7 +338,8 @@ private fun DetailsContent(
                     interactive = !panelOpen && !actionsOpen && episodeMenu == null,
                     onSeason = { viewModel.selectSeason(it) },
                     onEpisode = { viewModel.playEpisode(it) },
-                    onEpisodeLongPress = { episodeMenu = it },
+                    // Sin menú al mantener OK (a petición del dueño: todo estaba ya en «Más»): reproduce, como OK.
+                    onEpisodeLongPress = { viewModel.playEpisode(it) },
                     onEpisodeFocused = { focusedEpisode = it },
                 )
             }
@@ -485,29 +486,6 @@ private fun DetailsContent(
             )
         }
 
-        episodeMenu?.let { episode ->
-            val episodeDownload = downloadList.firstOrNull {
-                it.id == WatchProgress.episodeKey(state.details.item.id, episode.season, episode.number)
-            }
-            EpisodeActions(
-                state = state,
-                episode = episode,
-                download = episodeDownload,
-                onDownload = {
-                    episodeMenu = null
-                    if (episodeDownload?.isDone == true) viewModel.deleteDownload(episodeDownload.id) else viewModel.download(listOf(episode))
-                },
-                onPlay = {
-                    episodeMenu = null
-                    viewModel.playEpisode(episode)
-                },
-                onToggleWatched = {
-                    viewModel.toggleEpisodeWatched(episode)
-                    episodeMenu = null
-                },
-                onDismiss = { episodeMenu = null },
-            )
-        }
     }
 
     state.message?.let { msg ->
@@ -825,9 +803,6 @@ private fun DetailsActions(
             )
             val show = TraktRatingTarget.Show(item.id)
             MoreRow(ratingTargetLabel(state, show) + ratingSuffix(ratings?.overallRating), LineIcons.Star, { onRate(show) })
-            if (state.details.seasons.isNotEmpty()) {
-                MoreRow(localizedStringResource(StringsR.string.details_random_episode), AppIcons.Bolt, onRandomEpisode)
-            }
         } else {
             val watched = state.mainProgress?.isWatched == true
             MoreRow(
@@ -1092,55 +1067,6 @@ private fun MoreRow(
     }
 }
 
-
-/**
- * Long-press on an episode card opens this modal instead of silently toggling the watched flag: the
- * gesture had no feedback, so an accidental hold could mark or unmark an episode with no way to tell.
- */
-@Composable
-private fun EpisodeActions(
-    state: DetailsUiState.Content,
-    episode: Episode,
-    download: Download?,
-    onDownload: () -> Unit,
-    onPlay: () -> Unit,
-    onToggleWatched: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val watched = state.progressOf(episode)?.isWatched == true
-    ActionMenuDialog(
-        title = listOf(episode.localizedCode(), episode.title).filter { it.isNotBlank() }.joinToString(" · "),
-        onDismiss = onDismiss,
-        scrimAlpha = 0.88f,
-        consumeOpeningKeyRelease = true,
-        actions = listOf(
-            ActionMenuItem(localizedStringResource(StringsR.string.details_episode_play), AppIcons.Play, onPlay),
-            ActionMenuItem(
-                localizedStringResource(
-                    when {
-                        download?.isDone == true -> StringsR.string.downloads_delete
-                        download?.isActive == true -> StringsR.string.downloads_already_running
-                        else -> StringsR.string.downloads_download_episode
-                    },
-                ),
-                if (download?.isDone == true) LineIcons.Delete else LineIcons.Download,
-                onDownload,
-            ),
-            ActionMenuItem(
-                text = localizedStringResource(
-                    if (episodeMenuTogglesToWatched(state, episode)) {
-                        StringsR.string.details_episode_mark_watched
-                    } else {
-                        StringsR.string.details_episode_mark_unwatched
-                    },
-                ),
-                icon = if (watched) AppIcons.Check else LineIcons.Eye,
-                onClick = onToggleWatched,
-            ),
-            ActionMenuItem(localizedStringResource(StringsR.string.settings_close), LineIcons.Close, onDismiss),
-        ),
-    )
-}
 
 @Composable
 private fun RatingPickerDialog(

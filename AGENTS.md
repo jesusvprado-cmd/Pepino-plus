@@ -130,6 +130,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. No
   bolt icons or chevron: a provider says «12 fuentes · 5 al instante» and opens/closes with OK; a cached source says
   «Al instante» in green text (a state), not a solid pill. Media badges stay text only.
+- Details: holding OK on an episode plays it like OK (no options menu: download, watched and rating are in «Más»,
+  which acts on the last focused episode). «Más» has no «Episodio al azar».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
 - Sources from Stremio addons say which addon brought them under the source («Nebula · 12 seeds»): the name from the
