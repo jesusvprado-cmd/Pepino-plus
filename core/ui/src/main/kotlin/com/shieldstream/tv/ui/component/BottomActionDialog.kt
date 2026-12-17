@@ -1,6 +1,5 @@
 package com.shieldstream.tv.ui.component
 
-import androidx.compose.foundation.layout.fillMaxWidth
 
 import com.shieldstream.tv.ui.theme.AppColors
 
@@ -188,8 +187,10 @@ fun MenuOption(
     var focused by remember { mutableStateOf(false) }
     Box(
         contentAlignment = Alignment.Center,
+        // El globo se ajusta al texto (a petición del dueño: a todo el ancho del menú quedaba demasiado largo), como
+        // los botones de la pantalla de salir.
         modifier = modifier
-            .fillMaxWidth()
+            .widthIn(min = 160.dp)
             .height(52.dp)
             .background(if (focused) FocusStyle.Fill else Color.Transparent, com.shieldstream.tv.ui.theme.AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }

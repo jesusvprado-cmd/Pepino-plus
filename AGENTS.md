@@ -143,8 +143,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Option menus (`ActionMenuDialog`: Details «Más», long-press on a poster or an episode, broken source…) have no box,
   border or icons (owner's request: the icons looked templated): the options are centred text over a dimmed screen
-  (at least 80 %, so they read without a box), the pill and green text under the cursor, like the exit prompt. The
-  cursor cannot leave the menu (it used to fall on a poster behind), no «Atrás para cerrar» hint, and «Cerrar» is the
+  (at least 80 %, so they read without a box), the pill (as wide as its text, not the whole menu) and green text under
+  the cursor, like the exit prompt. The cursor cannot leave the menu (it used to fall on a poster behind), no «Atrás para cerrar» hint, and «Cerrar» is the
   last option (no «Cancelar» first). Long-press menus on a poster have no title.
 - The updater falls back to the public `github.com/…/releases/latest` redirect when the GitHub API refuses (60
   requests an hour per home connection). Never poll the GitHub API in a tight loop from this network: it locks the
