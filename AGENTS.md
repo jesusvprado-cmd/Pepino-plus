@@ -53,6 +53,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   keep the title (white, `FocusStyle.Content` with the cursor, one line) and «year · first genre» under them
   (`PosterCard(showCaption = true)`, `PosterCaption`), moved down by what the poster grows. TMDB lists only carry
   genre numbers: `CatalogItem.genreIds` keeps them and `tmdbGenreResource` (`core:strings`, `genres.xml`) names them.
+- Rows backdrop (`HeroBackdrop`, behind `RowsBrowser`): the whole screen, dark on the left for the text and darkening
+  from the middle down to ~88 % behind the posters (it used to cover only the top right and leave a flat black third).
 - Rows header (`RowsBrowser`, Inicio and categories): 212 dp with 24 dp above the title, title first («★»-line and up to 3 synopsis lines, 2 when
   the title takes two), so the focused row fits whole and the next one peeks in below. The text is top-aligned: the
   title stays in the same place whatever the synopsis length. In a category its name goes

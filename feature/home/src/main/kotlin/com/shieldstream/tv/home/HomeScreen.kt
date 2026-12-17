@@ -787,7 +787,9 @@ private fun CatalogRowView(
 @Composable
 private fun HeroBackdrop(item: CatalogItem) {
     Box(Modifier.fillMaxSize()) {
-        val area = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.74f).fillMaxHeight(0.70f)
+        // Toda la pantalla (a petición del dueño: antes ocupaba arriba a la derecha y el tercio de abajo quedaba negro
+        // liso). 16:9 como la tele, así que no recorta más; detrás de las carátulas se oscurece casi del todo.
+        val area = Modifier.fillMaxSize()
         val url = BackdropUrls.fullScreen(item.backdropUrl, lightweight = false, highRes = LocalHighResBackdrops.current)
         Crossfade(targetState = url, animationSpec = tween(450), label = "heroBackdrop", modifier = area.clipToBoundsOnCanvas()) { u ->
             if (u != null) {
@@ -807,16 +809,17 @@ private fun HeroBackdrop(item: CatalogItem) {
             area.background(
                 Brush.horizontalGradient(
                     0f to AppColors.Background,
-                    0.35f to AppColors.Background.copy(alpha = 0.7f),
-                    0.72f to Color.Transparent,
+                    0.30f to AppColors.Background.copy(alpha = 0.75f),
+                    0.62f to Color.Transparent,
                 ),
             ),
         )
         Box(
             area.background(
                 Brush.verticalGradient(
-                    0.45f to Color.Transparent,
-                    1f to AppColors.Background,
+                    0.40f to Color.Transparent,
+                    0.62f to AppColors.Background.copy(alpha = 0.65f),
+                    1f to AppColors.Background.copy(alpha = 0.88f),
                 ),
             ),
         )
