@@ -1952,12 +1952,13 @@ private fun ProviderHeader(name: String, count: Int, cached: Int, expanded: Bool
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+            // Sin franja gris, negrita, rayo ni flecha (a petición del dueño): fila limpia, globo solo con el cursor.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(8.dp))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(name, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+        Text(name, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
         val secondary = if (focused) FocusStyle.Content.copy(alpha = 0.8f) else Grey
         Text(
             note ?: localizedStringResource(StringsR.string.details_source_count, count),
@@ -1965,24 +1966,10 @@ private fun ProviderHeader(name: String, count: Int, cached: Int, expanded: Bool
             style = MaterialTheme.typography.bodyMedium,
         )
         if (note == null && cached > 0) {
-            // Same bolt icon and colour as the cached source rows, instead of a yellow emoji.
-            Text("  ·  ", color = secondary, style = MaterialTheme.typography.bodyMedium)
-            Icon(
-                AppIcons.Bolt,
-                contentDescription = localizedStringResource(StringsR.string.details_cached),
-                tint = if (focused) CachedFocused else AppColors.Accent,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(3.dp))
-            Text(cached.toString(), color = secondary, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (note == null) {
-            Spacer(Modifier.width(10.dp))
-            Icon(
-                if (expanded) AppIcons.ExpandMore else AppIcons.ChevronRight,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(24.dp),
+            Text(
+                "  ·  " + localizedPluralResource(StringsR.plurals.details_instant_count, cached, cached),
+                color = secondary,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -2002,7 +1989,7 @@ private fun SourceRow(
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(6.dp))
-            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.06f))
+            .background(if (focused) FocusStyle.Fill else Color.Transparent)
             .tvClickable(onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2071,24 +2058,15 @@ private fun SourceRow(
     }
 }
 
-/** «En caché»: la fuente está ya en el servicio debrid y empieza al momento. Estado = color del tema. */
+/** «Al instante»: la fuente está ya en el servicio debrid y empieza al momento. Solo texto en verde (es un estado). */
 @Composable
 private fun CachedPill() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .background(AppColors.Accent, RoundedCornerShape(50))
-            .padding(horizontal = 9.dp, vertical = 3.dp),
-    ) {
-        Icon(AppIcons.Bolt, contentDescription = null, tint = AppColors.OnAccent, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.width(3.dp))
-        Text(
-            localizedStringResource(StringsR.string.details_cached),
-            color = AppColors.OnAccent,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-        )
-    }
+    Text(
+        localizedStringResource(StringsR.string.player_source_instant),
+        color = AppColors.Accent,
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+        maxLines = 1,
+    )
 }
 
 @Composable
