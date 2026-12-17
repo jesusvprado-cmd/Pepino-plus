@@ -1,5 +1,8 @@
 package com.shieldstream.tv.settings
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import com.shieldstream.tv.ui.perf.FluencyMeter
 import androidx.compose.foundation.layout.widthIn
 
@@ -878,7 +881,7 @@ private const val SHORT_STATUS_CHARS = 28
 
 /** Tarjeta de Sistema que abre otra pantalla: título, explicación y «OK para abrir» con el cursor. */
 @Composable
-private fun OpenCard(title: String, body: String, onClick: () -> Unit) {
+private fun OpenCard(title: String, @Suppress("UNUSED_PARAMETER") body: String, onClick: () -> Unit) {
     FocusCard(onClick = onClick) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -887,19 +890,9 @@ private fun OpenCard(title: String, body: String, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Text(
-                localizedStringResource(StringsR.string.settings_ok_to_open),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (focused) FocusStyle.Content else Color.Transparent,
-            )
+            // Solo la flechita (sin «OK para abrir»): dice que la fila abre otra pantalla.
+            Icon(AppIcons.ChevronRight, contentDescription = null, tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -914,19 +907,9 @@ private fun PhoneConfigCard(onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_phone_config_card_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Text(
-                localizedStringResource(StringsR.string.settings_ok_to_open),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (focused) FocusStyle.Content else Color.Transparent,
-            )
+            // Solo la flechita (sin «OK para abrir»): dice que la fila abre otra pantalla.
+            Icon(AppIcons.ChevronRight, contentDescription = null, tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -941,19 +924,9 @@ private fun ErrorLogCard(onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                Text(
-                    if (com.shieldstream.tv.model.Lang.isEnglish) "Why Pepino+ closed unexpectedly" else "Por qué se ha cerrado Pepino+ de repente",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Text(
-                localizedStringResource(StringsR.string.settings_ok_to_open),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (focused) FocusStyle.Content else Color.Transparent,
-            )
+            // Solo la flechita (sin «OK para abrir»): dice que la fila abre otra pantalla.
+            Icon(AppIcons.ChevronRight, contentDescription = null, tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -980,19 +953,9 @@ private fun SetupGuideCard(onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.settings_repeat_the_first_run_setup_step_by),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Text(
-                localizedStringResource(StringsR.string.settings_ok_to_open),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (focused) FocusStyle.Content else Color.Transparent,
-            )
+            // Solo la flechita (sin «OK para abrir»): dice que la fila abre otra pantalla.
+            Icon(AppIcons.ChevronRight, contentDescription = null, tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -1758,7 +1721,9 @@ private fun AboutCard() {
         }.getOrNull() ?: "?"
     }
     val testing = context.packageName.endsWith(".debug")
-    FocusCard { _ ->
+    var showLogo by remember { mutableStateOf(false) }
+    if (showLogo) AboutLogoScreen(version = version, onClose = { showLogo = false })
+    FocusCard(onClick = { showLogo = true }) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1768,6 +1733,86 @@ private fun AboutCard() {
                 )
             }
             Text(localizedStringResource(StringsR.string.settings_version, version), style = MaterialTheme.typography.titleMedium, color = Muted)
+            Spacer(Modifier.width(12.dp))
+            Icon(AppIcons.ChevronRight, contentDescription = null, tint = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/**
+ * «Acerca de» a pantalla completa (OK en la fila de la versión): el logo grande con la animación del arranque, el
+ * nombre y la versión. OK o Atrás vuelven a Ajustes.
+ */
+@Composable
+private fun AboutLogoScreen(version: String, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        val ring = remember { androidx.compose.animation.core.Animatable(0f) }
+        val mark = remember { androidx.compose.animation.core.Animatable(0f) }
+        val text = remember { androidx.compose.animation.core.Animatable(0f) }
+        val requester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { requester.requestFocus() }
+            launch { mark.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            launch { ring.animateTo(1f, androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            kotlinx.coroutines.delay(500)
+            text.animateTo(1f, androidx.compose.animation.core.tween(700))
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppColors.Background)
+                .focusRequester(requester)
+                .onPreviewKeyEvent { event ->
+                    // Solo al pulsar (no al soltar): la tecla con la que se abrió se suelta ya aquí dentro.
+                    val ok = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
+                    if (ok && event.type == KeyEventType.KeyDown) onClose()
+                    ok
+                }
+                .focusable(),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                com.shieldstream.tv.ui.component.BrandMark(
+                    size = 220.dp,
+                    ring = ring.value,
+                    modifier = Modifier.graphicsLayer {
+                        val sc = 0.82f + 0.18f * mark.value
+                        scaleX = sc
+                        scaleY = sc
+                        alpha = mark.value
+                    },
+                )
+                Spacer(Modifier.height(36.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = text.value
+                        translationY = (1f - text.value) * 24f
+                    },
+                ) {
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append("Pepino")
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = com.shieldstream.tv.ui.component.BrandGreen))
+                            append("+")
+                            pop()
+                        },
+                        color = Color.White,
+                        fontFamily = com.shieldstream.tv.ui.theme.Manrope,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        localizedStringResource(StringsR.string.settings_version, version),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                }
+            }
         }
     }
 }
