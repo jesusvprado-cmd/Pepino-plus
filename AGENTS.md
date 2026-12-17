@@ -118,6 +118,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Ratings: always the TMDB score with one decimal in the interface language (`String.format(Lang.locale, "%.1f", …)`,
   so «8,3» in Spanish), with a star, in `AppColors.Accent`: Details and the rows' hero (not the billboard). Never a
   percentage.
+- Details buttons: only the main one («Reproducir»/«Reanudar») has an icon (▶); «Desde el inicio», «Fuentes»,
+  «Tráiler» and «Más» are text only (owner's request: mixed icons looked uneven).
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
 - The exit prompt (Back in the Inicio menu, `ExitConfirmationDialog`) is not a menu box: «¿Salir de Pepino+?» centred

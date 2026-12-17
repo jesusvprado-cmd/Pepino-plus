@@ -561,6 +561,7 @@ private fun InfoBlock(
             }
             TvButton(
                 text = playLabel,
+                // Solo la acción principal lleva icono (▶); Fuentes y Tráiler, solo texto, como Desde el inicio y Más.
                 icon = AppIcons.Play,
                 onClick = onPlay,
                 enabled = interactive,
@@ -575,14 +576,12 @@ private fun InfoBlock(
             }
             TvButton(
                 text = localizedStringResource(StringsR.string.details_sources),
-                icon = AppIcons.List,
                 onClick = onOpenSources,
                 enabled = interactive,
             )
             if (onTrailer != null) {
                 TvButton(
                     text = localizedStringResource(StringsR.string.details_trailer),
-                    icon = AppIcons.Movie,
                     onClick = onTrailer,
                     enabled = interactive,
                 )
