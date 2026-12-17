@@ -217,6 +217,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   request); the › at the end of rows that open another screen stays.
 - Settings → Sistema rows that open a screen show only the title and a › (no «OK para abrir», no explanation line);
   OK on the version row opens `AboutLogoScreen`: the big logo with the start-up animation, «Pepino+» and the version.
+- Switches (`SettingSwitch`): on = white knob on the right over a solid `AppColors.Success` track; off = white knob
+  on the left over a grey track. Never the cursor green.
 - Settings texts are short: most options have no grey line at all (`OnOffCard`/`CyclingSettingCard` skip a blank
   summary); at most one line of 6–8 plain words, only when the name is not enough (a warning, a non-obvious effect);
   a Settings page has no title of its own (its name is already green in the left menu) and no description sentence;

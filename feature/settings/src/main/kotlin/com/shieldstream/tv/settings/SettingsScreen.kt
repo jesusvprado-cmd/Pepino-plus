@@ -743,18 +743,22 @@ internal fun summaryMaxLines(): Int = if (LocalCardFocused.current) 6 else 1
 @Composable
 internal fun cardTitleColor(): Color = if (LocalCardFocused.current) AppColors.Accent else Color.White
 
-/** Interruptor (como Pepino IPTV): pista verde con la bola a la derecha si está activado; gris si no. */
+/**
+ * Interruptor: activado, bola blanca a la derecha sobre la pista en el verde de los estados ([AppColors.Success], no el
+ * del cursor); apagado, bola blanca a la izquierda sobre pista gris. A petición del dueño: el verde clarito con bola
+ * verde se veía como un borrón.
+ */
 @Composable
 private fun SettingSwitch(on: Boolean) {
     androidx.compose.foundation.Canvas(Modifier.size(width = 46.dp, height = 26.dp)) {
         val h = size.height
         drawRoundRect(
-            if (on) AppColors.Accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
+            if (on) AppColors.Success else Color.White.copy(alpha = 0.16f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2),
         )
         val r = h / 2 - 3.dp.toPx()
         drawCircle(
-            if (on) AppColors.Accent else Color.White.copy(alpha = 0.85f),
+            if (on) Color.White else Color.White.copy(alpha = 0.85f),
             radius = r,
             center = androidx.compose.ui.geometry.Offset(if (on) size.width - h / 2 else h / 2, h / 2),
         )
