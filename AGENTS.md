@@ -120,6 +120,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   percentage.
 - Details buttons: only the main one («Reproducir»/«Reanudar») has an icon (▶); «Desde el inicio», «Fuentes»,
   «Tráiler» and «Más» are text only (owner's request: mixed icons looked uneven).
+  Without the cursor they are white, not grey, and the lower half of the backdrop gets an extra left-to-right veil
+  (masked to the bottom half), so the buttons read over bright images while the top right of the image stays clear.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
 - The exit prompt (Back in the Inicio menu, `ExitConfirmationDialog`) is not a menu box: «¿Salir de Pepino+?» centred

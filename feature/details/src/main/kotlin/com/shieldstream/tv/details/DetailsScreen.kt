@@ -77,6 +77,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.shieldstream.tv.ui.component.TvButtonVariant
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -271,6 +275,27 @@ private fun DetailsContent(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
             ),
+        )
+        // Más oscuro y hasta más a la derecha solo en la mitad de abajo, donde van los botones (a petición del dueño:
+        // «Tráiler» y «Más» no se leían sobre una imagen clara). Arriba a la derecha la imagen se queda como estaba.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            0f to AppColors.Background.copy(alpha = 0.7f),
+                            0.5f to AppColors.Background.copy(alpha = 0.6f),
+                            0.72f to AppColors.Background.copy(alpha = 0.45f),
+                            0.95f to Color.Transparent,
+                        ),
+                    )
+                    drawRect(
+                        Brush.verticalGradient(0.25f to Color.Transparent, 0.45f to Color.Black),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
         )
 
         val pageScroll = rememberScrollState()
@@ -565,6 +590,8 @@ private fun InfoBlock(
                 icon = AppIcons.Play,
                 onClick = onPlay,
                 enabled = interactive,
+                // Sin cursor, en blanco (no en gris): se leen sobre cualquier imagen.
+                variant = TvButtonVariant.Primary,
                 modifier = Modifier.focusRequester(playRequester),
             )
             if (resumable && !state.pendingPlay) {
@@ -572,18 +599,21 @@ private fun InfoBlock(
                     text = localizedStringResource(StringsR.string.details_from_the_beginning),
                     onClick = onPlayFromStart,
                     enabled = interactive,
+                    variant = TvButtonVariant.Primary,
                 )
             }
             TvButton(
                 text = localizedStringResource(StringsR.string.details_sources),
                 onClick = onOpenSources,
                 enabled = interactive,
+                variant = TvButtonVariant.Primary,
             )
             if (onTrailer != null) {
                 TvButton(
                     text = localizedStringResource(StringsR.string.details_trailer),
                     onClick = onTrailer,
                     enabled = interactive,
+                    variant = TvButtonVariant.Primary,
                 )
             }
             if (detailsMoreVisible(state.pendingPlay)) {
@@ -591,6 +621,7 @@ private fun InfoBlock(
                     text = localizedStringResource(StringsR.string.details_more),
                     onClick = onOpenActions,
                     enabled = interactive,
+                    variant = TvButtonVariant.Primary,
                 )
             }
         }
