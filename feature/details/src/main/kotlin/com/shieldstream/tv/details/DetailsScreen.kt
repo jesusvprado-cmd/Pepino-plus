@@ -1595,21 +1595,21 @@ private fun SeasonChip(
     var focused by remember { mutableStateOf(false) }
     // Como las pestañas de arriba: la temporada elegida, solo texto verde (sin velo ni negrita) mientras el cursor está
     // en otra parte; con el cursor en las temporadas, solo la enfocada va en verde, sobre el velo. Antes la elegida
-    // llevaba velo verde siempre y se veían dos verdes a la vez.
-    val bg = if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.08f)
+    // llevaba velo verde siempre y se veían dos verdes a la vez. Sin borde ni fondo, como los botones de encima
+    // (Reanudar, Fuentes…): texto blanco y, con el cursor, el globo suave (a petición del dueño).
+    val bg = if (focused) FocusStyle.Fill else Color.Transparent
     Text(
         text = label,
         color = when {
             focused -> FocusStyle.Content
             selected && !rowFocused -> FocusStyle.Content
-            else -> AppColors.TextSecondary
+            else -> AppColors.TextPrimary
         },
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(20.dp))
             .background(bg)
-            .then(if (!focused) Modifier.border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(20.dp)) else Modifier)
             .tvClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 7.dp),
     )
