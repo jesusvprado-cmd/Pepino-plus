@@ -200,6 +200,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles
   not bold; under the cursor the row gets the soft pill (`FocusStyle.Fill`) and a green title, like every other list.
+- The Settings side menu (Servicios, Fuentes, Aspecto, Reproducción, Sistema) is text only, no icons (owner's
+  request); the › at the end of rows that open another screen stays.
 - Settings texts are short: most options have no grey line at all (`OnOffCard`/`CyclingSettingCard` skip a blank
   summary); at most one line of 6–8 plain words, only when the name is not enough (a warning, a non-obvious effect);
   a Settings page has no title of its own (its name is already green in the left menu) and no description sentence;

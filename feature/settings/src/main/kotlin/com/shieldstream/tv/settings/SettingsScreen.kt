@@ -521,14 +521,6 @@ private fun SettingsList(
 /** Apartados de Ajustes, en el orden del menú lateral. */
 private enum class SettingsSection { SERVICES, SOURCES, LOOK, PLAYBACK, SYSTEM }
 
-private fun SettingsSection.icon(): androidx.compose.ui.graphics.vector.ImageVector = when (this) {
-    SettingsSection.SERVICES -> AppIcons.Tv
-    SettingsSection.SOURCES -> AppIcons.List
-    SettingsSection.LOOK -> AppIcons.Home
-    SettingsSection.PLAYBACK -> AppIcons.Play
-    SettingsSection.SYSTEM -> AppIcons.Settings
-}
-
 private fun SettingsSection.title(): String {
     val en = com.shieldstream.tv.model.Lang.isEnglish
     return when (this) {
@@ -623,16 +615,9 @@ private fun SettingsSideMenu(
                     .tvClickable(onClick = { onSelect(item) })
                     .padding(horizontal = 8.dp, vertical = 14.dp),
             ) {
-                // El apartado abierto lleva el icono y el título en verde; con el cursor, además, el velo suave.
-                // (Sin la raya verde de antes: repetía lo que ya dicen el color y el velo.)
+                // El apartado abierto lleva el título en verde; con el cursor, además, el velo suave. Solo texto,
+                // sin iconos (a petición del dueño, como el resto de menús) ni la raya verde de antes.
                 Spacer(Modifier.width(18.dp))
-                Icon(
-                    item.icon(),
-                    contentDescription = null,
-                    tint = if (selected || focused) AppColors.Accent else AppColors.TextSecondary,
-                    modifier = Modifier.size(26.dp),
-                )
-                Spacer(Modifier.width(14.dp))
                 Column {
                     Text(
                         item.title(),
