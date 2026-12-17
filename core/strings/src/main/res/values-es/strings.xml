@@ -182,4 +182,9 @@
     <string name="subtitle_sample">Subtítulo de ejemplo
 Así se verán los subtítulos</string>
     <string name="subtitle_reset">Restablecer</string>
+    <plurals name="home_new_episodes_count">
+        <item quantity="one">%1$d episodio nuevo</item>
+        <item quantity="other">%1$d episodios nuevos</item>
+    </plurals>
+    <string name="home_latest_episode">Último: %1$s</string>
 </resources>

@@ -214,6 +214,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Turkish films and series (original language `tr` or origin country TR, `isTurkish` on the TMDB DTOs) are dropped
   from every TMDB list for all profiles (owner's request): rows, categories, billboard, search. Titles already in
   Seguir viendo or Mi lista are left alone.
+- «Nuevos episodios» in Inicio uses clean posters (no «8 EPISODIOS NUEVOS» label, no episode text on the image): the
+  header adds «8 episodios nuevos» to the green line and «Último: T1:E8 · 24 nov.» in grey under it.
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles
@@ -303,7 +305,7 @@ Use these shared paths rather than duplicating release/watched logic:
 - `EpisodeTrackingRepository`: followed shows, dismissed episodes, notified episodes, and opt-in notification setting.
 - `NewEpisodes`: pure candidate/date/release rules and date windows.
 
-Recent releases use a 30-day window; upcoming releases use the next 30 days. Dismissal is per episode, so a newer episode can produce a new badge. Counts currently inspect the latest aired season, not the show's complete history. The episode center loads only after its tab is first opened; the top-bar count appearing after that first visit is intentional and avoids startup request bursts.
+Recent releases use a 60-day window (it was 30; with 30 the Inicio section rarely showed more than one show); upcoming releases use the next 30 days. Dismissal is per episode, so a newer episode can produce a new badge. Counts currently inspect the latest aired season, not the show's complete history. The episode center loads only after its tab is first opened; the top-bar count appearing after that first visit is intentional and avoids startup request bursts.
 
 Notifications are opt-in, followed-shows-only, and run through periodic WorkManager checks (12 hours with network). The first run establishes a baseline to avoid notifying for old releases. Preserve watched/dismissed filtering and Trakt synchronization. `@HiltWorker` requires the AndroidX Hilt compiler, worker factory, and `Configuration.Provider` wiring in `App.kt`.
 

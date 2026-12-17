@@ -82,6 +82,7 @@ import com.shieldstream.tv.model.ContinueInfo
 import com.shieldstream.tv.model.FeaturedItem
 import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.strings.localizedCode
+import com.shieldstream.tv.strings.localizedPluralResource
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.model.RowStyle
@@ -485,7 +486,13 @@ internal fun RowsBrowser(
                 // sinopsis una, dos o tres líneas (antes subía o bajaba con ella).
                 verticalArrangement = Arrangement.Top,
             ) {
-                HeroInfo(item = hero)
+                // En «Nuevos episodios», cuántos hay y el último van aquí, no escritos sobre la carátula.
+                val newRow = rows.firstOrNull { it.style == RowStyle.NEW_EPISODES && hero.key in it.newEpisodes }
+                HeroInfo(
+                    item = hero,
+                    newCount = newRow?.newEpisodeCounts?.get(hero.key) ?: 0,
+                    latest = newRow?.newEpisodes?.get(hero.key),
+                )
             }
             // Sin texto bajo las carátulas: el de la enfocada ya está en grande arriba.
             CompositionLocalProvider(LocalPosterFocus provides LocalPosterFocus.current.copy(captions = false)) {
@@ -714,17 +721,11 @@ private fun CatalogRowView(
                                 )
                             }
                             RowStyle.NEW_EPISODES -> {
+                                // Carátula limpia, sin etiqueta ni texto encima (a petición del dueño): cuántos episodios
+                                // nuevos hay y el último salen en la cabecera.
                                 val episode = row.newEpisodes[item.key]
-                                val episodeCode = episode?.localizedCode()
-                                val episodeLabel = remember(row.newEpisodes, item.key, episodeCode) {
-                                    episode?.let {
-                                        listOf(episodeCode.orEmpty(), formatEpisodeDate(it.airDate)).filter { part -> part.isNotEmpty() }.joinToString(" · ")
-                                    }.orEmpty()
-                                }
-                                NewEpisodeCard(
+                                CatalogPosterCard(
                                     item = item,
-                                    label = episodeLabel,
-                                    count = row.newEpisodeCounts[item.key] ?: 1,
                                     onClick = {
                                         if (episode == null || onNewEpisodeClick == null) onItemClick(item)
                                         else onNewEpisodeClick(item, episode)
@@ -823,7 +824,7 @@ private fun HeroBackdrop(item: CatalogItem) {
 }
 
 @Composable
-private fun HeroInfo(item: CatalogItem) {
+private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = null) {
     // Con el título en dos líneas, la sinopsis se queda en dos para que todo quepa en la cabecera.
     var titleLines by remember(item.key) { mutableIntStateOf(1) }
     Column {
@@ -838,18 +839,32 @@ private fun HeroInfo(item: CatalogItem) {
             onTextLayout = { titleLines = it.lineCount },
         )
         Spacer(Modifier.height(8.dp))
+        val newLabel = if (newCount > 0) localizedPluralResource(StringsR.plurals.home_new_episodes_count, newCount, newCount) else null
         Text(
-            text = metaLine(item),
+            text = listOfNotNull(metaLine(item), newLabel).joinToString("  ·  "),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             // El verde suave del acento: el verde vivo es solo para estados.
             color = AppColors.Accent,
         )
+        val latestLabel = latest?.let { ep ->
+            val code = ep.localizedCode()
+            remember(ep, code) { listOf(code, formatEpisodeDate(ep.airDate)).filter { it.isNotEmpty() }.joinToString(" · ") }
+        }
+        if (!latestLabel.isNullOrEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = localizedStringResource(StringsR.string.home_latest_episode, latestLabel),
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.TextSecondary,
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text = item.overview,
             style = MaterialTheme.typography.bodyMedium,
             color = AppColors.TextSecondary,
-            maxLines = if (titleLines > 1) 2 else 3,
+            // Con el título en dos líneas o la línea del último episodio, una línea menos de sinopsis para caber.
+            maxLines = if (titleLines > 1 || !latestLabel.isNullOrEmpty()) 2 else 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 520.dp),
         )

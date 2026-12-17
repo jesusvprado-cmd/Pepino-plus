@@ -11,7 +11,8 @@ import java.util.Locale
 
 object NewEpisodes {
     const val MAX_CANDIDATES = 15
-    const val RECENT_DAYS = 30
+    // 60 días (antes 30, a petición del dueño: con 30 casi nunca salía más de una serie).
+    const val RECENT_DAYS = 60
     const val UPCOMING_DAYS = 30
 
     fun candidateIds(
