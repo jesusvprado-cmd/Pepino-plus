@@ -199,6 +199,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `LocalReleaseWindows`.
 - Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key
   `tv_<id>`, from TMDB TV details: no `last_episode_to_air` and first air date in the future or unknown).
+- Turkish films and series (original language `tr` or origin country TR, `isTurkish` on the TMDB DTOs) are dropped
+  from every TMDB list for all profiles (owner's request): rows, categories, billboard, search. Titles already in
+  Seguir viendo or Mi lista are left alone.
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles

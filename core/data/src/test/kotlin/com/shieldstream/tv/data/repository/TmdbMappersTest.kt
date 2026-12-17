@@ -75,4 +75,12 @@ class TmdbMappersTest {
             TmdbImages.logo(images, "fr"),
         )
     }
+
+    @Test
+    fun `turkish titles are recognised by language or country`() {
+        org.junit.Assert.assertTrue(TmdbTvDto(original_language = "tr").isTurkish)
+        org.junit.Assert.assertTrue(TmdbSearchResultDto(origin_country = listOf("TR")).isTurkish)
+        org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "tr").isTurkish)
+        org.junit.Assert.assertFalse(TmdbTvDto(original_language = "es", origin_country = listOf("ES")).isTurkish)
+    }
 }

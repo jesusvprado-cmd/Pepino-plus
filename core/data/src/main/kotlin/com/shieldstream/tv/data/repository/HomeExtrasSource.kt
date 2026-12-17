@@ -74,9 +74,9 @@ class HomeExtrasSource @Inject constructor(
         val acclaimed = mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "300")
         val wantMovies = filter != HomeFilter.TV
         val wantTv = filter != HomeFilter.MOVIES
-        val movies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + popular).results }.getOrDefault(emptyList()) else emptyList() }
-        val shows = async { if (wantTv) runCatching { tmdb.discoverTvQuery(key, tvParams + popular).results }.getOrDefault(emptyList()) else emptyList() }
-        val bestMovies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + acclaimed).results }.getOrDefault(emptyList()) else emptyList() }
+        val movies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + popular).results.filterNot { it.isTurkish } }.getOrDefault(emptyList()) else emptyList() }
+        val shows = async { if (wantTv) runCatching { tmdb.discoverTvQuery(key, tvParams + popular).results.filterNot { it.isTurkish } }.getOrDefault(emptyList()) else emptyList() }
+        val bestMovies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + acclaimed).results.filterNot { it.isTurkish } }.getOrDefault(emptyList()) else emptyList() }
         val m = movies.await().filter { it.backdrop_path != null }.map { Pick(MediaType.MOVIE, it.id, FeaturedBadge.POPULAR) }
         val s = shows.await().filter { it.backdrop_path != null }.map { Pick(MediaType.TV, it.id, FeaturedBadge.POPULAR) }
         val best = bestMovies.await().filter { it.backdrop_path != null }.map { Pick(MediaType.MOVIE, it.id, FeaturedBadge.ACCLAIMED) }
@@ -113,6 +113,7 @@ class HomeExtrasSource @Inject constructor(
     private suspend fun choosePicks(filter: HomeFilter): List<Pick> {
         val trending = (tmdb.trendingAllWeek(key, 1).results + runCatching { tmdb.trendingAllWeek(key, 2).results }.getOrDefault(emptyList()))
             .filter { it.media_type == "movie" || it.media_type == "tv" }
+            .filterNot { it.isTurkish }
             .filter { it.backdrop_path != null && it.poster_path != null }
             .filter {
                 when (filter) {
@@ -480,13 +481,13 @@ class HomeExtrasSource @Inject constructor(
     private suspend fun movies(q: Query, extra: Map<String, String>, page: Int = 1, stride: Int = 1, count: Int = 1): List<CatalogItem> =
         pagesOf(page, stride, count) { p ->
             val params = params(q, extra, p) ?: return@pagesOf emptyList()
-            tmdb.discoverMovieQuery(key, params).results.map { it.toCatalogItem() }
+            tmdb.discoverMovieQuery(key, params).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
         }
 
     private suspend fun series(q: Query, extra: Map<String, String>, page: Int = 1, stride: Int = 1, count: Int = 1): List<CatalogItem> =
         pagesOf(page, stride, count) { p ->
             val params = params(q, extra, p) ?: return@pagesOf emptyList()
-            tmdb.discoverTvQuery(key, params).results.map { it.toCatalogItem() }
+            tmdb.discoverTvQuery(key, params).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
         }
 
     private suspend fun pagesOf(page: Int, stride: Int, count: Int, load: suspend (Int) -> List<CatalogItem>): List<CatalogItem> {

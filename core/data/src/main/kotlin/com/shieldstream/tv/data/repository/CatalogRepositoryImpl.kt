@@ -234,13 +234,13 @@ class CatalogRepositoryImpl @Inject constructor(
         val today = java.time.LocalDate.now()
         val since = today.minusDays(NEW_DAYS).toString()
         return listOf(
-            RowSpec("top10_movies", texts.get(StringsR.string.data_top_10_movies_week), RowStyle.TOP10) { page -> tmdb.trendingMovies(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("popular_movies", texts.get(StringsR.string.data_popular_movies)) { page -> tmdb.popularMovies(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("top_movies", texts.get(StringsR.string.data_acclaimed_movies)) { page -> tmdb.topRatedMovies(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.map { it.toCatalogItem() } },
-            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.map { it.toCatalogItem() } },
+            RowSpec("top10_movies", texts.get(StringsR.string.data_top_10_movies_week), RowStyle.TOP10) { page -> tmdb.trendingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("popular_movies", texts.get(StringsR.string.data_popular_movies)) { page -> tmdb.popularMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("top_movies", texts.get(StringsR.string.data_acclaimed_movies)) { page -> tmdb.topRatedMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             // Películas que ya se pueden ver en casa (estreno digital o en disco) en los últimos meses.
             RowSpec("new_movies", texts.get(StringsR.string.home_section_new_movies)) { page ->
                 tmdb.discoverMovieQuery(
@@ -255,7 +255,7 @@ class CatalogRepositoryImpl @Inject constructor(
                         "vote_count.gte" to "10",
                         "page" to page.toString(),
                     ),
-                ).results.map { it.toCatalogItem() }
+                ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
             },
             // Series que han empezado en los últimos meses.
             RowSpec("new_tv", texts.get(StringsR.string.home_section_new_shows)) { page ->
@@ -269,24 +269,24 @@ class CatalogRepositoryImpl @Inject constructor(
                         "vote_count.gte" to "20",
                         "page" to page.toString(),
                     ),
-                ).results.map { it.toCatalogItem() }
+                ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
             },
         )
     }
 
     override suspend fun trending(): List<CatalogItem> =
         if (kids) kidsMovies(mapOf()).take(20)
-        else tmdb.trendingAll(key).results.mapNotNull { it.toCatalogItemOrNull() }.filter { it.posterUrl != null }
+        else tmdb.trendingAll(key).results.filterNot { it.isTurkish }.mapNotNull { it.toCatalogItemOrNull() }.filter { it.posterUrl != null }
 
     override suspend fun search(query: String): List<CatalogItem> =
-        tmdb.search(key, query).results
+        tmdb.search(key, query).results.filterNot { it.isTurkish }
             .filter { !kids || it.genre_ids.any { g -> g in KIDS_GENRES } }
             .mapNotNull { it.toCatalogItemOrNull() } // descarta personas
             .filter { it.posterUrl != null }
 
     override suspend fun searchOutsideKids(query: String): List<CatalogItem> {
         if (!kids) return emptyList()
-        return tmdb.search(key, query).results
+        return tmdb.search(key, query).results.filterNot { it.isTurkish }
             .filter { it.genre_ids.none { g -> g in KIDS_GENRES } }
             .mapNotNull { it.toCatalogItemOrNull() }
             .filter { it.posterUrl != null }
@@ -302,7 +302,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 "include_adult" to "false",
                 "sort_by" to "popularity.desc",
             ) + extra,
-        ).results.map { it.toCatalogItem() }
+        ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
 
     override suspend fun getDetails(item: CatalogItem): CatalogDetails {
         val id = item.id.toIntOrNull() ?: return CatalogDetails(item)

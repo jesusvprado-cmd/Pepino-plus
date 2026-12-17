@@ -18,7 +18,12 @@ data class TmdbMovieDto(
     val release_date: String? = null,
     val vote_average: Double = 0.0,
     val genre_ids: List<Int> = emptyList(),
-)
+    val original_language: String? = null,
+    val origin_country: List<String> = emptyList(),
+) {
+    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
+    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+}
 
 @Serializable
 data class TmdbTvDto(
@@ -30,7 +35,12 @@ data class TmdbTvDto(
     val first_air_date: String? = null,
     val vote_average: Double = 0.0,
     val genre_ids: List<Int> = emptyList(),
-)
+    val original_language: String? = null,
+    val origin_country: List<String> = emptyList(),
+) {
+    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
+    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+}
 
 @Serializable
 data class TmdbSearchResponse(
@@ -52,7 +62,12 @@ data class TmdbSearchResultDto(
     val vote_count: Int = 0,
     val genre_ids: List<Int> = emptyList(),
     val popularity: Double = 0.0,
-)
+    val original_language: String? = null,
+    val origin_country: List<String> = emptyList(),
+) {
+    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
+    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+}
 
 @Serializable
 data class TmdbKeywordDto(
