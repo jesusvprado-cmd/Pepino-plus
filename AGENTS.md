@@ -122,6 +122,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Tráiler» and «Más» are text only (owner's request: mixed icons looked uneven).
   Without the cursor they are white, not grey, and the lower half of the backdrop gets an extra left-to-right veil
   (masked to the bottom half), so the buttons read over bright images while the top right of the image stays clear.
+- Details progress bar: only «Quedan 21 min» beside it, no episode code (the button above already says «Reanudar T7:E2»).
 - Details text: no «Creada por» / «Dirigida por» line (it is in «Reparto y equipo») and no «Mantén OK en un episodio…»
   hint. The synopsis is always 3 lines at most; when cut it ends in «…», takes the cursor (▲ from the buttons) and OK
   opens it whole in a window (`FullSynopsis`, ▼ ▲ scroll, Back closes). It used to unfold in place and the end fell

@@ -621,8 +621,8 @@ private fun InfoBlock(
                 WatchBar(fraction = p.fraction, modifier = Modifier.width(240.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
+                    // Sin «T7:E2 ·» delante: el botón de encima ya dice «Reanudar T7:E2» (a petición del dueño).
                     text = buildString {
-                        state.selectedEpisode?.takeIf { state.isSeries }?.let { append(it.localizedCode()).append(" · ") }
                         val left = formatRuntime(((p.remainingMs + 59_999) / 60_000).toInt())
                         append(localizedStringResource(StringsR.string.details_remaining, left))
                     },
