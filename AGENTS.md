@@ -205,7 +205,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Movie posters without sources yet (only in cinemas, or not released) are grey and a bit darker, and their caption says
   «Solo en cines» / «Próximamente» instead of «year · genre»; with the cursor they get their colour back. Decided from
   TMDB release dates (`ReleaseWindows.classify`: a digital/physical/TV date already past = available; cinema-only for
-  at most 180 days, since TMDB misses digital dates of old films), asked only for the posters on screen
+  at most 180 days, since TMDB misses digital dates of old films; festival screenings, which TMDB often files as cinema,
+  and premieres never count as a release, so festival shorts stay grey), asked only for the posters on screen
   (`ReleaseWindowRepository`, 3 at a time, saved; non-available rechecked after 12 h) and handed to `PosterCard` through
   `LocalReleaseWindows`.
 - Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key

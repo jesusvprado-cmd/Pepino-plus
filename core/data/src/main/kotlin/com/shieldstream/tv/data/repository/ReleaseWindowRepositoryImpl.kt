@@ -76,7 +76,9 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
                     } else {
                         val dto = tmdb.movieReleaseDates(id, key)
                         val dates = dto.results.flatMap { country ->
-                            country.release_dates.map { ReleaseDateEntry(it.type, parseDate(it.release_date)) }
+                            country.release_dates.map {
+                                ReleaseDateEntry(it.type, parseDate(it.release_date), festival = it.note.contains("fest", ignoreCase = true))
+                            }
                         }
                         ReleaseWindows.classify(dates, LocalDate.now())
                     }
@@ -97,7 +99,8 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
     private fun parseDate(raw: String): LocalDate? = runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
 
     private companion object {
-        const val PREFS = "release_windows"
+        // v2: los festivales ya no cuentan como cines; lo guardado antes como «disponible» se vuelve a mirar.
+        const val PREFS = "release_windows_v2"
         const val TV_PREFIX = "tv_"
         const val CONCURRENCY = 3
         const val RECHECK_MS = 12L * 60 * 60 * 1000

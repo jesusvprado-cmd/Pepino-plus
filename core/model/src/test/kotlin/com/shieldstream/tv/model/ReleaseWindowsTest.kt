@@ -28,4 +28,11 @@ class ReleaseWindowsTest {
         assertEquals(ReleaseWindow.UPCOMING, ReleaseWindows.classify(listOf(d(3, "2027-01-10")), today))
         assertEquals(ReleaseWindow.AVAILABLE, ReleaseWindows.classify(emptyList(), today))
     }
+
+    @Test
+    fun `a festival-only film is never taken as released`() {
+        val festival = ReleaseDateEntry(3, LocalDate.parse("2025-03-05"), festival = true)
+        assertEquals(ReleaseWindow.IN_CINEMAS, ReleaseWindows.classify(listOf(festival), today))
+        assertEquals(ReleaseWindow.IN_CINEMAS, ReleaseWindows.classify(listOf(d(1, "2024-01-10")), today))
+    }
 }

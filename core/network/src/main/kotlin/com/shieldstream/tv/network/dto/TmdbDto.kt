@@ -89,6 +89,8 @@ data class TmdbReleaseDateDto(
     val certification: String = "",
     val type: Int = 0,
     val release_date: String = "",
+    /** Aclaración de TMDB, p. ej. «Tampere Film Festival»: los festivales se apuntan a veces como estreno en cines. */
+    val note: String = "",
 )
 
 @Serializable
