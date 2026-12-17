@@ -63,11 +63,12 @@ fun SplashOverlay() {
     val mark = remember { Animatable(0f) }
     val text = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { mark.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
-        launch { ring.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-        delay(350)
-        text.animateTo(1f, tween(550, easing = LinearEasing))
-        delay(450)
+        // Algo más pausada que al principio (a petición del dueño): unos 2,4 s en total.
+        launch { mark.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+        launch { ring.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
+        delay(500)
+        text.animateTo(1f, tween(700, easing = LinearEasing))
+        delay(600)
         splashShown = true
         visible = false
     }
