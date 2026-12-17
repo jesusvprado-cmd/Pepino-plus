@@ -53,6 +53,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -534,19 +535,7 @@ private fun InfoBlock(
         Spacer(Modifier.height(14.dp))
 
         MetaRow(details, state)
-        if (details.directors.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = localizedStringResource(
-                    if (item.type == com.shieldstream.tv.model.MediaType.TV) StringsR.string.details_created_by else StringsR.string.details_directed_by,
-                    details.directors.take(2).joinToString(", ") { it.name },
-                ),
-                color = Grey,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // Sin «Creada por» / «Dirigida por» (a petición del dueño): está en «Reparto y equipo».
         details.nextEpisode?.let { next ->
             val nextCode = next.localizedCode()
             val release = remember(next, nextCode) {
@@ -565,6 +554,7 @@ private fun InfoBlock(
         }
         Spacer(Modifier.height(12.dp))
         Synopsis(
+            title = item.title,
             text = item.overview.ifBlank { details.tagline.orEmpty() },
             enabled = interactive,
             buttonsRequester = playRequester,
@@ -647,59 +637,101 @@ private fun InfoBlock(
 }
 
 /**
- * Sinopsis de la ficha: hasta [SYNOPSIS_LINES] líneas. Si no cabe, debajo sale «▲ Leer entera» y la sinopsis coge el
- * cursor (▲ desde los botones): con él encima se ve entera, sobre el velo suave de las filas con el cursor.
- * ▼ o Atrás vuelven a «Reproducir». Si cabe, no coge el cursor y ▲ funciona como siempre.
+ * Sinopsis de la ficha: siempre [SYNOPSIS_LINES] líneas como mucho, así todas las fichas tienen la misma forma. Si no
+ * cabe, acaba en «…» y coge el cursor (▲ desde los botones): con OK se abre entera en una ventana que baja con ▼ si es
+ * muy larga (antes se desplegaba en su sitio y el final quedaba fuera de la pantalla, sin forma de verlo). ▼ o Atrás
+ * vuelven a los botones. Si cabe, no coge el cursor y ▲ funciona como siempre.
  */
 @Composable
-private fun Synopsis(text: String, enabled: Boolean, buttonsRequester: FocusRequester) {
+private fun Synopsis(title: String, text: String, enabled: Boolean, buttonsRequester: FocusRequester) {
     var focused by remember { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
     val veil = FocusStyle.Fill
-    Column {
-        Text(
-            text = text,
-            color = Color.White.copy(alpha = 0.9f),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = if (focused) Int.MAX_VALUE else SYNOPSIS_LINES,
-            overflow = TextOverflow.Ellipsis,
-            // Si se corta se mira con la sinopsis recogida (desplegada nunca se corta).
-            onTextLayout = { if (!focused) overflows = it.hasVisualOverflow },
-            modifier = Modifier
-                .drawBehind {
-                    if (focused) {
-                        // Velo por fuera del texto, para que el texto no se mueva al desplegarse.
-                        val left = 16.dp.toPx()
-                        val vertical = 8.dp.toPx()
-                        drawRoundRect(
-                            veil,
-                            topLeft = androidx.compose.ui.geometry.Offset(-left, -vertical),
-                            size = androidx.compose.ui.geometry.Size(size.width + left + 12.dp.toPx(), size.height + 2 * vertical),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-                        )
+    Text(
+        text = text,
+        color = if (focused) FocusStyle.Content else Color.White.copy(alpha = 0.9f),
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = SYNOPSIS_LINES,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { overflows = it.hasVisualOverflow },
+        modifier = Modifier
+            .drawBehind {
+                if (focused) {
+                    // Velo por fuera del texto, para que el texto no se mueva.
+                    val left = 16.dp.toPx()
+                    val vertical = 8.dp.toPx()
+                    drawRoundRect(
+                        veil,
+                        topLeft = androidx.compose.ui.geometry.Offset(-left, -vertical),
+                        size = androidx.compose.ui.geometry.Size(size.width + left + 12.dp.toPx(), size.height + 2 * vertical),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                    )
+                }
+            }
+            .onBackKey(enabled = focused) { runCatching { buttonsRequester.requestFocus() } }
+            .focusProperties {
+                canFocus = overflows && enabled
+                down = buttonsRequester
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .tvClickable { open = true },
+    )
+    if (open) FullSynopsis(title = title, text = text, onDismiss = { open = false })
+}
+
+/** La sinopsis entera, en una ventana sobre la ficha oscurecida. ▼ ▲ la desplazan si no cabe; Atrás la cierra. */
+@Composable
+private fun FullSynopsis(title: String, text: String, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        val scroll = rememberScrollState()
+        val scope = rememberCoroutineScope()
+        val requester = remember { FocusRequester() }
+        val step = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.toPx() }
+        LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+        Box(
+            Modifier.fillMaxSize().background(AppColors.Background.copy(alpha = 0.92f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier
+                    .widthIn(max = 900.dp)
+                    .heightIn(max = 760.dp)
+                    .padding(horizontal = 56.dp)
+                    .focusRequester(requester)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.DirectionDown -> { scope.launch { scroll.animateScrollBy(step) }; true }
+                            Key.DirectionUp -> { scope.launch { scroll.animateScrollBy(-step) }; true }
+                            Key.DirectionLeft, Key.DirectionRight -> true
+                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onDismiss(); true }
+                            else -> false
+                        }
                     }
-                }
-                .onBackKey(enabled = focused) { runCatching { buttonsRequester.requestFocus() } }
-                .focusProperties {
-                    canFocus = overflows && enabled
-                    down = buttonsRequester
-                }
-                .onFocusChanged { focused = it.isFocused }
-                .focusable(),
-        )
-        if (overflows && !focused) {
-            Text(
-                localizedStringResource(StringsR.string.details_read_full_synopsis),
-                color = Grey,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+                    .focusable()
+                    .verticalScroll(scroll),
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = text,
+                    color = Color.White.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 30.sp),
+                )
+            }
         }
     }
 }
 
-/** Líneas de la sinopsis recogida (antes 4: con el título más pequeño caben más). */
-private const val SYNOPSIS_LINES = 6
+private const val SYNOPSIS_LINES = 3
 
 @Composable
 private fun DetailsActions(
@@ -1501,12 +1533,6 @@ private fun SeasonsAndEpisodes(
                     modifier = Modifier.padding(start = 56.dp, bottom = 2.dp),
                 )
             }
-            Text(
-                text = localizedStringResource(StringsR.string.details_hold_ok_for_episode_options),
-                color = Color.White.copy(alpha = 0.38f),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(start = 56.dp),
-            )
         }
         when (val eps = state.episodes) {
             EpisodesState.Loading -> Text(localizedStringResource(StringsR.string.details_loading_episodes), color = Grey, modifier = Modifier.padding(start = 56.dp))
