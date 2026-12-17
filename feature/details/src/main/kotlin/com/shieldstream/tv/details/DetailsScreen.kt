@@ -1711,13 +1711,11 @@ private fun EpisodeCard(
         val releaseDate = remember(episode.airDate, today, Lang.current) {
             formatEpisodeDate(upcomingEpisodeDate(episode.airDate, today), includeYear = true)
         }
-        val remainingMinutes = progress?.takeIf { it.isResumable }?.let { ((it.remainingMs + 59_999) / 60_000).toInt() }
-        val remainingLabel = remainingMinutes?.let {
-            localizedStringResource(StringsR.string.details_remaining, formatRuntime(it))
-        }
-        val metadata = remember(remainingLabel, episode.runtimeMinutes, releaseDate) {
+        // Siempre la duración, también a medias: «Quedan X min» ya sale junto a la barra de arriba y repetirlo aquí
+        // sobraba (a petición del dueño); lo visto ya lo dice la barrita de la miniatura.
+        val metadata = remember(episode.runtimeMinutes, releaseDate) {
             listOfNotNull(
-                remainingLabel ?: episode.runtimeMinutes?.let { "$it min" },
+                episode.runtimeMinutes?.let { "$it min" },
                 releaseDate.ifBlank { null },
             ).joinToString(" · ")
         }
