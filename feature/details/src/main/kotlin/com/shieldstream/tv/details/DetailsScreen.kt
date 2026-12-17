@@ -634,8 +634,10 @@ private fun InfoBlock(
                 )
             }
         }
+        val resumable = state.mainProgress?.isResumable == true
         state.mainProgress?.takeIf { it.isResumable }?.let { p ->
-            Spacer(Modifier.height(14.dp))
+            // Aire de sobra entre los botones y la barra: con el globo del cursor en «Reanudar» parecía pegada.
+            Spacer(Modifier.height(26.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WatchBar(fraction = p.fraction, modifier = Modifier.width(240.dp))
                 Spacer(Modifier.width(12.dp))
@@ -650,7 +652,8 @@ private fun InfoBlock(
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        // Con barra, lo que ganó arriba se quita aquí, para que lo de abajo no baje.
+        Spacer(Modifier.height(if (resumable) 0.dp else 12.dp))
         SourcesStatus(state)
     }
 }
