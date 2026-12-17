@@ -2,6 +2,7 @@ package com.shieldstream.tv.settings.profiles
 
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.AppColors
+import com.shieldstream.tv.ui.theme.AppShapes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,13 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shieldstream.tv.model.ProfilePin
-import com.shieldstream.tv.ui.component.AppIcons
 import com.shieldstream.tv.ui.component.tvClickable
 import kotlinx.coroutines.delay
 
@@ -72,13 +71,16 @@ fun PinDialog(
         }
     }
 
+    // Sin caja, borde ni candado (a petición del dueño, como el menú del perfil y la pantalla de salir): el PIN en el
+    // centro sobre la pantalla oscurecida; las teclas, solo número, con el globo suave donde está el cursor.
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .background(AppColors.Surface, RoundedCornerShape(20.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 40.dp, vertical = 28.dp)
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val digit = when (event.key) {
@@ -98,9 +100,7 @@ fun PinDialog(
                     digit != null
                 },
         ) {
-            Icon(AppIcons.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.height(10.dp))
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Normal)
             Spacer(Modifier.height(4.dp))
             Text(subtitle, color = ProfileMuted, fontSize = 15.sp)
             Spacer(Modifier.height(18.dp))
@@ -133,6 +133,7 @@ fun PinDialog(
                 }
             }
         }
+        }
     }
 }
 
@@ -142,11 +143,11 @@ private fun PinKey(label: String, modifier: Modifier = Modifier, onClick: () -> 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(width = 64.dp, height = 46.dp)
-            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+            .size(width = 64.dp, height = 52.dp)
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick),
     ) {
-        Text(label, color = if (focused) FocusStyle.Content else Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (focused) FocusStyle.Content else Color.White, fontSize = 22.sp, fontWeight = FontWeight.Normal)
     }
 }
