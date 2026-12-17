@@ -129,7 +129,8 @@ fun ActionMenuDialog(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = scrimAlpha))
+            // Sin caja, el fondo tiene que oscurecer lo bastante para leer las opciones sobre cualquier imagen.
+            .background(Color.Black.copy(alpha = scrimAlpha.coerceAtLeast(MinScrim)))
             .then(if (consumeOpeningKeyRelease) Modifier.consumeInitialConfirmationKeyUp() else Modifier)
             .onBackKey(enabled = true, onBack = onDismiss),
         contentAlignment = Alignment.Center,
@@ -145,18 +146,19 @@ fun ActionMenuDialog(
                 // El cursor no sale del menú: antes ▼ podía caer en una carátula de detrás con el menú aún abierto.
                 .focusProperties { exit = { FocusRequester.Cancel } }
                 .focusGroup()
-                .background(AppColors.BackgroundRaised, RoundedCornerShape(18.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                // Sin caja ni borde (a petición del dueño, como la pantalla de salir y el menú del perfil).
                 .padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (showTitle) {
                 Text(
                     text = title,
                     color = Color.White,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 14.dp, bottom = 12.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 16.dp),
                 )
             }
             actions.forEachIndexed { index, action ->
@@ -171,7 +173,11 @@ fun ActionMenuDialog(
     }
 }
 
-/** Opción de un menú: icono y texto en gris; con el cursor, en verde y negrita sobre el velo de [FocusStyle.Fill]. */
+/**
+ * Opción de un menú: solo texto, centrado (sin iconos, a petición del dueño: parecían de plantilla); con el cursor, en
+ * verde sobre el globo suave de [FocusStyle.Fill]. [icon] se ignora: se mantiene para no cambiar las llamadas.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun MenuOption(
     text: String,
@@ -180,30 +186,28 @@ fun MenuOption(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val fg = if (focused) AppColors.Accent else AppColors.TextSecondary
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
-            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(10.dp))
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, com.shieldstream.tv.ui.theme.AppShapes.Pill)
             .onFocusChanged { focused = it.isFocused }
-            .tvClickable(onClick = onClick),
+            .tvClickable(onClick = onClick)
+            .padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.width(14.dp))
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(14.dp))
-        }
         Text(
             text = text,
-            color = if (focused) AppColors.Accent else Color.White,
+            color = if (focused) FocusStyle.Content else Color.White,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/** Oscurecido mínimo de los menús sin caja. */
+private const val MinScrim = 0.8f
 
 /**
  * Tarjeta de acción estilo Bambi: ancha para que el texto quepa entero en dos líneas ("Marcar como visto",
