@@ -652,13 +652,7 @@ private fun CatalogRowView(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Color.White,
             )
-            if (row.style == RowStyle.CONTINUE || row.style == RowStyle.UP_NEXT || row.style == RowStyle.MY_LIST) {
-                Text(
-                    text = "   " + localizedStringResource(StringsR.string.home_hold_ok_for_options),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextTertiary,
-                )
-            }
+            // Sin «Mantén OK para opciones» junto al título (a petición del dueño: ruido en cada fila).
         }
         // Aire entre el título de la fila y las carátulas: la enfocada crece y no debe tocar el título.
         if (!centeredFocus) Spacer(Modifier.height(8.dp))

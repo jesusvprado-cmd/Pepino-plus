@@ -1012,15 +1012,15 @@ private fun MoreSidePanel(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
+            // Sin caja (a petición del dueño, como los demás menús): la pantalla oscurecida y las opciones a la derecha.
+            .background(Color.Black.copy(alpha = 0.8f))
             .onBackKey(enabled = true, onBack = onBack),
     ) {
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(MorePanelWidth)
-                .background(AppColors.BackgroundRaised.copy(alpha = 0.97f)),
+                .width(MorePanelWidth),
             contentAlignment = Alignment.CenterStart,
         ) {
             Column(
@@ -1035,14 +1035,14 @@ private fun MoreSidePanel(
     }
 }
 
-private val MorePanelWidth = 320.dp
+private val MorePanelWidth = 380.dp
 
 @Composable
 private fun MoreSectionHeader(text: String) {
     Text(
-        text.uppercase(java.util.Locale.getDefault()),
+        text,
         color = AppColors.TextTertiary,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+        style = MaterialTheme.typography.labelMedium,
         modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp),
     )
 }
@@ -1050,7 +1050,7 @@ private fun MoreSectionHeader(text: String) {
 @Composable
 private fun MoreRow(
     text: String,
-    icon: ImageVector?,
+    @Suppress("UNUSED_PARAMETER") icon: ImageVector?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     detail: String? = null,
@@ -1084,24 +1084,10 @@ private fun MoreRow(
             .tvClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    when {
-                        focused -> FocusStyle.Fill
-                        highlighted -> AppColors.Accent.copy(alpha = 0.25f)
-                        else -> Color.White.copy(alpha = 0.08f)
-                    },
-                ),
-        ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = if (highlighted && !focused) Color.White else fg, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(14.dp))
+        // Solo texto, sin iconos (a petición del dueño: parecían de plantilla). Lo ya hecho («En mi lista», «Visto»)
+        // lleva el ✓ verde al final, como la opción elegida en el panel del reproductor.
         Column(Modifier.weight(1f)) {
-            Text(text, color = fg, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, color = fg, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             detail?.takeIf { it.isNotBlank() }?.let {
                 Text(it, color = if (focused) FocusStyle.Content.copy(alpha = 0.8f) else Grey, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -1111,6 +1097,10 @@ private fun MoreRow(
                     Box(Modifier.fillMaxWidth(p).height(2.dp).background(if (focused) FocusStyle.Content else Color.White))
                 }
             }
+        }
+        if (highlighted) {
+            Spacer(Modifier.width(10.dp))
+            Text("✓", color = AppColors.Accent, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

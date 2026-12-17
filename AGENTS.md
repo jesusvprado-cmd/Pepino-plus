@@ -138,6 +138,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor starts on «Volver» (owner's request: the list box looked cheap).
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
+- Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed to 80 %,
+  text only, not bold, the pill under the cursor; what is already done («En mi lista», «Visto») carries a green ✓ at
+  the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Option menus (`ActionMenuDialog`: Details «Más», long-press on a poster or an episode, broken source…) have no box,
   border or icons (owner's request: the icons looked templated): the options are centred text over a dimmed screen
   (at least 80 %, so they read without a box), the pill and green text under the cursor, like the exit prompt. The
