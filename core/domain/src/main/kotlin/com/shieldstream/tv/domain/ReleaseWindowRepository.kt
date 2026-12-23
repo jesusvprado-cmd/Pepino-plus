@@ -12,4 +12,7 @@ interface ReleaseWindowRepository {
     val windows: StateFlow<Map<String, ReleaseWindow>>
 
     fun request(movieId: String)
+
+    /** Lo mismo, esperando la respuesta (lo guardado, si sigue valiendo). Null si no se pudo saber. */
+    suspend fun window(movieId: String): ReleaseWindow?
 }

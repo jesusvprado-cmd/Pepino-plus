@@ -81,6 +81,7 @@ class CatalogRepositoryImpl @Inject constructor(
     private val texts: Texts,
     /** Copia en disco del último Inicio (null en tests). */
     private val diskCache: HomeDiskCache? = null,
+    private val releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository? = null,
 ) : CatalogRepository {
 
     private val kids: Boolean get() = profiles.active.value.kids
@@ -179,7 +180,7 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> =
         if (kids) cachedFeatured("featured_kids_${filter.name}") { extras.kidsFeatured(filter) }
-        else cachedFeatured("featured_${filter.name}") { extras.featured(filter) }
+        else cachedFeatured("featured2_${filter.name}") { extras.featured(filter) }
 
     override suspend fun getCategoryRows(category: Category, filter: HomeFilter, maxItems: Int): List<CatalogRow> =
         if (kids && category !in Category.KIDS_SAFE) emptyList() else extras.categoryRows(category, filter, maxItems)
@@ -196,11 +197,11 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getHome(filter: HomeFilter, maxItems: Int): List<CatalogRow> {
         // Las páginas que hacen falta para llenar cada fila con el máximo elegido en Ajustes (20 por página).
-        // Solo el Inicio tiene filas de TMDB, y solo las de sus apartados de la ruleta (En cines, Novedades, Top…).
+        // Solo el Inicio tiene filas de TMDB, y solo las de sus apartados de la ruleta (Novedades, Top…).
         // Películas y Series ya no tienen piso de abajo, y el perfil infantil no ve estos apartados.
         if (kids || filter != HomeFilter.ALL) return emptyList()
         val pages = ((maxItems + TMDB_PAGE_SIZE - 1) / TMDB_PAGE_SIZE).coerceIn(1, MAX_HOME_PAGES)
-        return cachedRows("home3_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
+        return cachedRows("home4_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
     }
 
     private suspend fun loadHome(specs: List<RowSpec>, pages: Int): List<CatalogRow> = coroutineScope {
@@ -209,7 +210,8 @@ class CatalogRepositoryImpl @Inject constructor(
             .map { spec ->
                 async {
                     runCatching {
-                        val pageCount = if (spec.style == RowStyle.TOP10) 1 else pages
+                        // Dos páginas para los 10 primeros: al quitar lo que sigue en cines, con una podían faltar.
+                        val pageCount = if (spec.style == RowStyle.TOP10) 2 else pages
                         val items = (1..pageCount)
                             .map { page ->
                                 // La primera página es obligatoria; si falla una de las siguientes, la fila se queda con lo que haya.
@@ -229,33 +231,25 @@ class CatalogRepositoryImpl @Inject constructor(
             .filter { it.items.isNotEmpty() }
     }
 
+    /** En el Inicio, a petición del dueño, nada que siga solo en cines: no tiene enlaces. */
+    private suspend fun watchable(movies: List<com.shieldstream.tv.network.dto.TmdbMovieDto>): List<CatalogItem> =
+        releaseWindows.withoutCinemaOnly(movies.filterNot { it.isTurkish }, releaseDate = { it.release_date }, id = { it.id })
+            .map { it.toCatalogItem() }
+
     /** Filas de los apartados del Inicio; sus id los usa `HomeSection` (feature:home) para repartirlas. */
     private fun homeRows(): List<RowSpec> {
         val today = java.time.LocalDate.now()
         val since = today.minusDays(NEW_DAYS).toString()
         return listOf(
-            RowSpec("top10_movies", texts.get(StringsR.string.data_top_10_movies_week), RowStyle.TOP10) { page -> tmdb.trendingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
-            RowSpec("popular_movies", texts.get(StringsR.string.data_popular_movies)) { page -> tmdb.popularMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
-            RowSpec("top_movies", texts.get(StringsR.string.data_acclaimed_movies)) { page -> tmdb.topRatedMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("top10_movies", texts.get(StringsR.string.data_top_10_movies_week), RowStyle.TOP10) { page -> watchable(tmdb.trendingMovies(key, page = page).results) },
+            RowSpec("popular_movies", texts.get(StringsR.string.data_popular_movies)) { page -> watchable(tmdb.popularMovies(key, page = page).results) },
+            RowSpec("top_movies", texts.get(StringsR.string.data_acclaimed_movies)) { page -> watchable(tmdb.topRatedMovies(key, page = page).results) },
             RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
-            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             // Películas que ya se pueden ver en casa (estreno digital o en disco) en los últimos meses.
             RowSpec("new_movies", texts.get(StringsR.string.home_section_new_movies)) { page ->
-                tmdb.discoverMovieQuery(
-                    key,
-                    mapOf(
-                        "with_release_type" to "4|5",
-                        "release_date.gte" to since,
-                        // Sin esto se colaban reediciones de películas antiguas («The Holiday», de 2006).
-                        "primary_release_date.gte" to today.minusYears(1).toString(),
-                        "release_date.lte" to today.toString(),
-                        "sort_by" to "popularity.desc",
-                        "vote_count.gte" to "10",
-                        "page" to page.toString(),
-                    ),
-                ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
+                tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
             },
             // Series que han empezado en los últimos meses.
             RowSpec("new_tv", texts.get(StringsR.string.home_section_new_shows)) { page ->

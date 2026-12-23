@@ -56,43 +56,56 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
     }
 
     override fun request(movieId: String) {
-        // Series: «tv_<id>» (otra tabla de ids en TMDB). Sin estrenar = ningún capítulo emitido todavía.
-        val isTv = movieId.startsWith(TV_PREFIX)
-        val id = movieId.removePrefix(TV_PREFIX).toIntOrNull() ?: return
-        val known = _windows.value[movieId]
-        if (known == ReleaseWindow.AVAILABLE) return
-        if (known != null && System.currentTimeMillis() - (checkedAt[movieId] ?: 0L) < RECHECK_MS) return
-        if (!inFlight.add(movieId)) return
+        if (saved(movieId) != null || !inFlight.add(movieId)) return
         scope.launch {
             try {
-                permits.withPermit {
-                    val key = store.tmdbKey ?: return@withPermit
-                    val window = if (isTv) {
-                        val show = tmdb.tvDetails(id, key, append = "")
-                        val today = LocalDate.now()
-                        val first = show.first_air_date?.let(::parseDate)
-                        val aired = show.last_episode_to_air != null || (first != null && !first.isAfter(today))
-                        if (aired) ReleaseWindow.AVAILABLE else ReleaseWindow.UPCOMING
-                    } else {
-                        val dto = tmdb.movieReleaseDates(id, key)
-                        val dates = dto.results.flatMap { country ->
-                            country.release_dates.map {
-                                ReleaseDateEntry(it.type, parseDate(it.release_date), festival = it.note.contains("fest", ignoreCase = true))
-                            }
-                        }
-                        ReleaseWindows.classify(dates, LocalDate.now())
-                    }
-                    val now = System.currentTimeMillis()
-                    checkedAt[movieId] = now
-                    prefs.edit().putString(movieId, if (window == ReleaseWindow.AVAILABLE) window.name else "${window.name}|$now").apply()
-                    _windows.update { it + (movieId to window) }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                Log.w("ReleaseWindow", "Fechas de estreno de $movieId: ${e.message}")
+                load(movieId)
             } finally {
                 inFlight.remove(movieId)
             }
+        }
+    }
+
+    override suspend fun window(movieId: String): ReleaseWindow? = saved(movieId) ?: load(movieId)
+
+    /** Lo que ya se sabe, si no hay que volver a preguntarlo. */
+    private fun saved(movieId: String): ReleaseWindow? = _windows.value[movieId]?.takeIf {
+        it == ReleaseWindow.AVAILABLE || System.currentTimeMillis() - (checkedAt[movieId] ?: 0L) < RECHECK_MS
+    }
+
+    private suspend fun load(movieId: String): ReleaseWindow? {
+        // Series: «tv_<id>» (otra tabla de ids en TMDB). Sin estrenar = ningún capítulo emitido todavía.
+        val isTv = movieId.startsWith(TV_PREFIX)
+        val id = movieId.removePrefix(TV_PREFIX).toIntOrNull() ?: return null
+        return try {
+            permits.withPermit {
+                val key = store.tmdbKey ?: return@withPermit null
+                val window = if (isTv) {
+                    val show = tmdb.tvDetails(id, key, append = "")
+                    val today = LocalDate.now()
+                    val first = show.first_air_date?.let(::parseDate)
+                    val aired = show.last_episode_to_air != null || (first != null && !first.isAfter(today))
+                    if (aired) ReleaseWindow.AVAILABLE else ReleaseWindow.UPCOMING
+                } else {
+                    val dto = tmdb.movieReleaseDates(id, key)
+                    val dates = dto.results.flatMap { country ->
+                        country.release_dates.map {
+                            ReleaseDateEntry(it.type, parseDate(it.release_date), festival = it.note.contains("fest", ignoreCase = true))
+                        }
+                    }
+                    ReleaseWindows.classify(dates, LocalDate.now())
+                }
+                val now = System.currentTimeMillis()
+                checkedAt[movieId] = now
+                prefs.edit().putString(movieId, if (window == ReleaseWindow.AVAILABLE) window.name else "${window.name}|$now").apply()
+                _windows.update { it + (movieId to window) }
+                window
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ReleaseWindow", "Fechas de estreno de $movieId: ${e.message}")
+            null
         }
     }
 

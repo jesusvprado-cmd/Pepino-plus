@@ -26,6 +26,7 @@ import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.model.FeaturedItem
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
+import com.shieldstream.tv.model.ReleaseWindow
 import com.shieldstream.tv.model.RowStyle
 import com.shieldstream.tv.model.UpNextInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -100,6 +101,7 @@ class HomeViewModel @Inject constructor(
     private val trakt: TraktRepository,
     private val texts: Texts,
     private val preloader: HomePreloader,
+    private val releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository,
 ) : ViewModel() {
 
     val kidsProfile: Boolean = profiles.active.value.kids
@@ -453,6 +455,7 @@ class HomeViewModel @Inject constructor(
                         Log.d(TAG, "Recommendation hydration failed for $type/$id: ${error.logSummary()}")
                     }
                     .getOrNull()
+                    ?.takeUnless { type == MediaType.MOVIE && isCinemaOnly(id) }
             }
         }.filterNotNull()
         if (items.isEmpty()) {
@@ -469,6 +472,10 @@ class HomeViewModel @Inject constructor(
             items = items,
         )
     }
+
+    /** Sigue solo en cines o sin estrenar: no tiene enlaces, así que no sale en el Inicio. */
+    private suspend fun isCinemaOnly(movieId: String): Boolean =
+        (releaseWindows.window(movieId) ?: ReleaseWindow.AVAILABLE) != ReleaseWindow.AVAILABLE
 
     private suspend fun recommendationEntries(query: RecommendationQuery): List<Pair<MediaType, String>> = coroutineScope {
         suspend fun load(type: MediaType): List<String> {

@@ -83,6 +83,7 @@ class HomeViewModelsTest {
             trakt = mockk(),
             texts = mockk(relaxed = true),
             preloader = mockk { every { refreshed } returns MutableStateFlow(0) },
+            releaseWindows = mockk { coEvery { window(any()) } returns null },
         )
 
         viewModel.load(HomeFilter.ALL)
@@ -154,6 +155,7 @@ class HomeViewModelsTest {
             trakt = trakt,
             texts = mockk(relaxed = true),
             preloader = mockk { every { refreshed } returns MutableStateFlow(0) },
+            releaseWindows = mockk { coEvery { window(any()) } returns null },
         )
 
         viewModel.load(HomeFilter.ALL)
@@ -677,6 +679,7 @@ class HomeViewModelsTest {
         trakt = trakt,
         texts = mockk(relaxed = true),
         preloader = mockk { every { refreshed } returns MutableStateFlow(0) },
+        releaseWindows = mockk { coEvery { window(any()) } returns null },
     )
 
     private fun homeSettings(

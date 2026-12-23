@@ -86,13 +86,6 @@ interface TmdbApi {
         @Query("page") page: Int = 1,
     ): TmdbPaginated<TmdbTvDto>
 
-    @GET("3/movie/now_playing")
-    suspend fun nowPlayingMovies(
-        @Query("api_key") key: String,
-        @Query("region") region: String = Lang.current.region,
-        @Query("page") page: Int = 1,
-    ): TmdbPaginated<TmdbMovieDto>
-
     @GET("3/discover/movie")
     suspend fun discoverMovies(
         @Query("api_key") key: String,

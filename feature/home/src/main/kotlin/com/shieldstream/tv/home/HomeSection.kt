@@ -13,7 +13,6 @@ internal enum class HomeSection(val label: Int, private val matches: (CatalogRow
     CONTINUE(StringsR.string.home_section_continue, { it.style == RowStyle.CONTINUE || it.style == RowStyle.UP_NEXT }),
     NEW_EPISODES(StringsR.string.home_section_new_episodes, { it.style == RowStyle.NEW_EPISODES }),
     FOR_YOU(StringsR.string.home_section_for_you, { it.id == HomeViewModel.RECOMMENDATIONS_ROW_ID }),
-    IN_THEATERS(StringsR.string.home_section_in_theaters, ids("now_playing")),
     NEW_MOVIES(StringsR.string.home_section_new_movies, ids("new_movies")),
     NEW_SHOWS(StringsR.string.home_section_new_shows, ids("new_tv")),
     TOP_MOVIES(StringsR.string.home_section_top_movies, ids("top10_movies", "popular_movies", "top_movies")),

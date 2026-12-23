@@ -37,6 +37,7 @@ class HomeExtrasSource @Inject constructor(
     @ApplicationContext context: Context,
     private val store: TokenStore,
     private val texts: Texts,
+    private val releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository? = null,
 ) {
     private val key: String get() = store.tmdbKey.orEmpty()
     private val prefs = context.getSharedPreferences("featured", Context.MODE_PRIVATE)
@@ -50,17 +51,20 @@ class HomeExtrasSource @Inject constructor(
 
     suspend fun featured(filter: HomeFilter): List<FeaturedItem> {
         val week = weekKey()
-        val prefKey = "week_${filter.name}"
+        val prefKey = picksKey(filter)
         val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter).also { picks ->
             if (picks.isNotEmpty()) prefs.edit().putString(prefKey, writePicks(week, picks)).apply()
         }
         // Series y Películas no empiezan con lo mismo que el Inicio (la novedad de la semana solía ser la misma).
-        val homeFirst = if (filter == HomeFilter.ALL) null else readPicks(prefs.getString("week_${HomeFilter.ALL.name}", null), week)?.firstOrNull()
+        val homeFirst = if (filter == HomeFilter.ALL) null else readPicks(prefs.getString(picksKey(HomeFilter.ALL), null), week)?.firstOrNull()
         val picks = avoidSameFirst(chosen, homeFirst) { a, b -> a.type == b.type && a.id == b.id }
         return coroutineScope {
             picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
         }
     }
+
+    /** «week2» en el Inicio: lo elegido antes podía traer películas que siguen en cines. */
+    private fun picksKey(filter: HomeFilter) = if (filter == HomeFilter.ALL) "week2_${filter.name}" else "week_${filter.name}"
 
     suspend fun kidsFeatured(filter: HomeFilter): List<FeaturedItem> = coroutineScope {
         val movieParams = mapOf(
@@ -123,7 +127,15 @@ class HomeExtrasSource @Inject constructor(
                 }
             }
             .distinctBy { it.media_type + it.id }
+            .let { if (filter == HomeFilter.ALL) withoutCinemaOnly(it) else it }
         if (trending.isEmpty()) return emptyList()
+        // La portada del Inicio enseña novedades que ya se pueden ver en casa, no estrenos de cine (a petición del dueño).
+        val newMovies = if (filter == HomeFilter.ALL) {
+            runCatching { tmdb.discoverMovieQuery(key, newMoviesQuery()).results }.getOrDefault(emptyList())
+                .filter { !it.isTurkish && it.backdrop_path != null && it.poster_path != null }
+        } else {
+            emptyList()
+        }
 
         val today = isoDate(Date())
         val recentLimit = isoDate(Date(System.currentTimeMillis() - 60L * 24 * 3600 * 1000))
@@ -137,12 +149,19 @@ class HomeExtrasSource @Inject constructor(
         fun unused(predicate: (TmdbSearchResultDto) -> Boolean) =
             trending.firstOrNull { it.media_type + it.id !in used && predicate(it) }
 
-        add(unused { dateOf(it) in recentLimit..today }, FeaturedBadge.NEW)
+        fun addNewMovie(badge: FeaturedBadge): Boolean {
+            val movie = newMovies.firstOrNull { "movie${it.id}" !in used } ?: return false
+            used += "movie${movie.id}"
+            picks += Pick(MediaType.MOVIE, movie.id, badge)
+            return true
+        }
+
+        if (!addNewMovie(FeaturedBadge.NEW)) add(unused { dateOf(it) in recentLimit..today }, FeaturedBadge.NEW)
         add(unused { true }, FeaturedBadge.POPULAR)
         when (filter) {
             HomeFilter.ALL -> {
                 add(unused { it.media_type == "tv" }, FeaturedBadge.SERIES_NOW)
-                add(unused { it.media_type == "movie" }, FeaturedBadge.MOVIE_NOW)
+                if (!addNewMovie(FeaturedBadge.MOVIE_NOW)) add(unused { it.media_type == "movie" }, FeaturedBadge.MOVIE_NOW)
             }
             // Películas y Series también llevan 5 en la portada, como el Inicio (antes 4).
             else -> repeat(2) { add(unused { true }, FeaturedBadge.RISING) }
@@ -152,6 +171,12 @@ class HomeExtrasSource @Inject constructor(
             FeaturedBadge.ACCLAIMED,
         )
         return picks.take(5)
+    }
+
+    private suspend fun withoutCinemaOnly(titles: List<TmdbSearchResultDto>): List<TmdbSearchResultDto> {
+        val movies = titles.filter { it.media_type == "movie" }
+        val watchable = releaseWindows.withoutCinemaOnly(movies, releaseDate = { it.release_date }, id = { it.id }).toSet()
+        return titles.filter { it.media_type != "movie" || it in watchable }
     }
 
     private suspend fun loadFeatured(pick: Pick): FeaturedItem? {

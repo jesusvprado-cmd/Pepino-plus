@@ -4,10 +4,15 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.shieldstream.tv.data.security.TokenStore
 import com.shieldstream.tv.model.Category
+import com.shieldstream.tv.domain.ReleaseWindowRepository
 import com.shieldstream.tv.model.HomeFilter
+import com.shieldstream.tv.model.ReleaseWindow
 import com.shieldstream.tv.network.api.TmdbApi
 import com.shieldstream.tv.network.dto.TmdbMovieDto
+import com.shieldstream.tv.network.dto.TmdbMovieDetailDto
 import com.shieldstream.tv.network.dto.TmdbPaginated
+import com.shieldstream.tv.network.dto.TmdbSearchResultDto
+import com.shieldstream.tv.network.dto.TmdbTvDetailDto
 import com.shieldstream.tv.strings.Texts
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -53,5 +58,51 @@ class HomeExtrasSourceTest {
             assertEquals("300", query["vote_count.gte"])
         }
         coVerify(exactly = 0) { tmdb.discoverTvQuery(any(), any()) }
+    }
+
+    @Test
+    fun `home billboard shows new home releases and leaves out cinema only movies`() = runTest {
+        val today = java.time.LocalDate.now().toString()
+        fun trending(id: Int, type: String) =
+            TmdbSearchResultDto(id = id, media_type = type, poster_path = "/p.jpg", backdrop_path = "/b.jpg", release_date = today, vote_count = 500)
+        val tmdb = mockk<TmdbApi>()
+        val store = mockk<TokenStore>()
+        every { store.tmdbKey } returns "tmdb-key"
+        coEvery { tmdb.trendingAllWeek(any(), any()) } returns TmdbPaginated(
+            results = listOf(trending(CINEMA_ONLY, "movie"), trending(2, "movie"), trending(3, "tv")),
+        )
+        coEvery { tmdb.discoverMovieQuery(any(), any()) } returns TmdbPaginated(
+            results = listOf(10, 11).map { TmdbMovieDto(id = it, poster_path = "/p.jpg", backdrop_path = "/b.jpg") },
+        )
+        coEvery { tmdb.movieDetails(any(), any(), any()) } answers { TmdbMovieDetailDto(id = firstArg(), title = "Movie", backdrop_path = "/b.jpg") }
+        coEvery { tmdb.tvDetails(any(), any(), any()) } answers { TmdbTvDetailDto(id = firstArg(), name = "Show", backdrop_path = "/b.jpg") }
+        val windows = mockk<ReleaseWindowRepository>()
+        coEvery { windows.window(any()) } returns ReleaseWindow.AVAILABLE
+        coEvery { windows.window(CINEMA_ONLY.toString()) } returns ReleaseWindow.IN_CINEMAS
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = HomeExtrasSource(tmdb, context, store, mockk<Texts>(relaxed = true), windows)
+
+        val ids = source.featured(HomeFilter.ALL).map { it.item.id }
+
+        assertEquals(listOf("10", "2", "3", "11"), ids)
+    }
+
+    @Test
+    fun `only recent movies are checked and unknown ones stay`() = runTest {
+        val today = java.time.LocalDate.parse("2026-12-23")
+        val windows = mockk<ReleaseWindowRepository>()
+        coEvery { windows.window("1") } returns ReleaseWindow.IN_CINEMAS
+        coEvery { windows.window("2") } returns null
+        coEvery { windows.window("3") } returns ReleaseWindow.UPCOMING
+        val movies = listOf(1 to "2026-12-01", 2 to "2026-12-01", 3 to null, 4 to "1999-05-01")
+
+        val kept = windows.withoutCinemaOnly(movies, today, releaseDate = { it.second }, id = { it.first })
+
+        assertEquals(listOf(2, 4), kept.map { it.first })
+        coVerify(exactly = 0) { windows.window("4") }
+    }
+
+    private companion object {
+        const val CINEMA_ONLY = 1
     }
 }
