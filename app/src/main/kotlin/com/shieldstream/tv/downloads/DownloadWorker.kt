@@ -20,6 +20,7 @@ import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
@@ -84,6 +85,14 @@ class DownloadWorker @AssistedInject constructor(
                     downloads.update(id) { it.copy(status = DownloadStatus.QUEUED) }
                     Result.retry()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Cualquier otro fallo (p. ej. un enlace mal formado): sin esto se quedaba en «Descargando» para siempre.
+                // Sin el mensaje del error: puede llevar el enlace, y dentro la clave del debrid.
+                Log.w(TAG, "Descarga fallida (${e.javaClass.simpleName})")
+                downloads.update(id) { it.copy(status = DownloadStatus.FAILED, error = null) }
+                Result.failure()
             }
         }
     }

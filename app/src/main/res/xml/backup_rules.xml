@@ -4,4 +4,7 @@
     <exclude domain="sharedpref" path="secure_prefs.xml" />
     <!-- Also exclude plaintext files left by older versions with the insecure fallback. -->
     <exclude domain="sharedpref" path="secure_prefs_fallback.xml" />
+    <!-- Download links carry the debrid key in clear text, and crash reports may quote a link. -->
+    <exclude domain="sharedpref" path="downloads.xml" />
+    <exclude domain="file" path="crashes" />
 </full-backup-content>

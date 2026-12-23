@@ -13,6 +13,7 @@ import com.shieldstream.tv.domain.EpisodeTrackingRepository
 import com.shieldstream.tv.domain.PrioritizeSourcesUseCase
 import com.shieldstream.tv.domain.RealDebridRepository
 import com.shieldstream.tv.domain.MyListRepository
+import com.shieldstream.tv.domain.NewEpisodes
 import com.shieldstream.tv.domain.NextEpisode
 import com.shieldstream.tv.domain.SelectedContentHolder
 import com.shieldstream.tv.domain.SourceRejectionRepository
@@ -208,7 +209,8 @@ class DetailsViewModel @Inject constructor(
         val current = updated.selectedEpisode?.takeIf { updated.isSeries } ?: return updated
         if (updated.progressOf(current)?.isWatched != true) return updated
         val episodes = (updated.episodes as? EpisodesState.Ready)?.episodes ?: return updated
-        val next = episodes.getOrNull(episodes.indexOf(current) + 1) ?: return updated
+        val next = episodes.getOrNull(episodes.indexOf(current) + 1)
+            ?.takeIf { upcomingEpisodeDate(it.airDate, today()) == null } ?: return updated
         return updated.copy(selectedEpisode = next, sources = SourcesState.Idle)
     }
 
@@ -496,10 +498,19 @@ class DetailsViewModel @Inject constructor(
         if (!last.value.isWatched) return season to episode
 
         val episodesInSeason = details.seasons.firstOrNull { it.number == season }?.episodeCount ?: Int.MAX_VALUE
-        if (episode < episodesInSeason) return season to episode + 1
-        val nextSeason = details.seasons.firstOrNull { it.number > season } ?: return season to episode
-        return nextSeason.number to 1
+        val next = if (episode < episodesInSeason) {
+            season to episode + 1
+        } else {
+            (details.seasons.firstOrNull { it.number > season } ?: return season to episode).number to 1
+        }
+        // Al día con la serie: el siguiente aún no se ha estrenado, así que se queda en el último visto.
+        return if (isReleased(details, next.first, next.second)) next else season to episode
     }
+
+    private fun isReleased(details: CatalogDetails, season: Int, number: Int): Boolean =
+        NewEpisodes.isReleased(season, number, details.latestEpisode, details.nextEpisode, today())
+
+    private fun today(): String = NewEpisodes.dateWindow(System.currentTimeMillis()).second
 
     fun selectSeason(
         season: Int,
@@ -684,8 +695,12 @@ class DetailsViewModel @Inject constructor(
         val eps = (c.episodes as? EpisodesState.Ready)?.episodes.orEmpty()
         val index = eps.indexOfFirst { it.season == episode.season && it.number == episode.number }
         val show = c.details.item.id
-        eps.getOrNull(index + 1)?.takeIf { index >= 0 }?.let { return NextEpisode(show, it.season, it.number, "${texts.episodeCode(it)} · ${it.title}") }
+        eps.getOrNull(index + 1)?.takeIf { index >= 0 }?.let {
+            if (upcomingEpisodeDate(it.airDate, today()) != null) return null // Aún sin estrenar: no hay siguiente.
+            return NextEpisode(show, it.season, it.number, "${texts.episodeCode(it)} · ${it.title}")
+        }
         val nextSeason = c.details.seasons.map { it.number }.filter { it > episode.season }.minOrNull() ?: return null
+        if (!isReleased(c.details, nextSeason, 1)) return null
         return NextEpisode(show, nextSeason, 1, texts.get(StringsR.string.details_next_episode_label, nextSeason))
     }
 

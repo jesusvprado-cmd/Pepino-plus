@@ -8,6 +8,7 @@ import com.shieldstream.tv.domain.SourceProvider
 import com.shieldstream.tv.strings.Texts
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -27,12 +28,13 @@ import org.robolectric.annotation.Config
 class PhoneConfigServerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val controller = mockk<PhoneConfigController>()
+    private val backup = mockk<com.shieldstream.tv.domain.ConfigBackupRepository>(relaxed = true)
     private val server = PhoneConfigServer(
         context,
         controller,
         Json { ignoreUnknownKeys = true },
         mockk<Texts>(relaxed = true),
-        mockk<com.shieldstream.tv.domain.ConfigBackupRepository>(relaxed = true),
+        backup,
     )
     private val client = OkHttpClient()
 
@@ -102,6 +104,28 @@ class PhoneConfigServerTest {
             assertTrue(responseBody.contains("debridOptions"))
         }
         assertTrue(server.lastSavedConfig.value != null)
+    }
+
+    @Test
+    fun `restoring a backup keeps accents`() {
+        val connection = server.start("127.0.0.1")
+        val token = connection.url.substringAfter('#')
+        // Sin charset, NanoHTTPD lee el cuerpo como ASCII: la página tiene que indicarlo al enviar la copia.
+        val contentType = "application/json; charset=utf-8"
+        val html = client.newCall(Request.Builder().url(connection.displayUrl).build()).execute().use { it.body!!.string() }
+        val restoreCall = html.substringAfter("fetch('/api/restore'").substringBefore("await file.text()")
+        assertTrue(restoreCall.contains("'Content-Type':'$contentType'"))
+        val json = """{"name":"Mamá e Iñaki"}"""
+
+        client.newCall(
+            Request.Builder()
+                .url("${connection.displayUrl}/api/restore")
+                .header("Authorization", "Bearer $token")
+                .post(json.toByteArray(Charsets.UTF_8).toRequestBody(contentType.toMediaType()))
+                .build(),
+        ).execute().use { response -> assertEquals(200, response.code) }
+
+        verify(exactly = 1) { backup.restore(json) }
     }
 
     @Test

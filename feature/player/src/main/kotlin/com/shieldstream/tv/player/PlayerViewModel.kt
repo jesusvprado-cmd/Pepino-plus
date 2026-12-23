@@ -694,6 +694,8 @@ class PlayerViewModel @Inject constructor(
     private fun scrobble(action: ScrobbleAction, fraction: Float? = null) {
         val key = progressKey ?: return
         if (action == lastScrobble) return
+        // Ya se pasó al siguiente y a Trakt se le dijo «visto»: una pausa al cerrarse lo dejaría otra vez a medias.
+        if (wentNext && action != ScrobbleAction.STOP) return
         val value = fraction ?: _player.value?.let { p ->
             if (p.duration > 0) p.currentPosition.toFloat() / p.duration else null
         } ?: watchProgress.get(key)?.fraction ?: return
@@ -702,6 +704,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun saveProgress() {
+        // Al pasar al siguiente ya quedó como visto: guardar la posición real lo devolvía a «Seguir viendo».
+        if (wentNext) return
         val key = progressKey ?: return
         val p = _player.value ?: return
         val duration = p.duration
@@ -762,6 +766,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun launchPlayer(url: String, startPositionMs: Long) {
+        // Antes de nada: si se sale mientras carga aún no hay reproductor del que leerla, y al volver empezaba de cero.
+        resumePositionMs = startPositionMs
         if (!playbackVisible) return
         playerCreationJob?.cancel()
         val generation = ++playerGeneration

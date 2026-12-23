@@ -65,6 +65,26 @@ object NewEpisodes {
         return episode.season > 0 && episode.number > 0 && airDate > today && airDate <= endDate
     }
 
+    /**
+     * Si un episodio ya se ha estrenado, sabiendo solo el último emitido y el próximo anunciado de la serie. Sin datos
+     * se da por estrenado: es mejor ofrecerlo que cortar una serie completa.
+     */
+    fun isReleased(season: Int, number: Int, latest: Episode?, upcoming: Episode?, today: String): Boolean {
+        val next = upcoming?.takeIf { it.season > 0 }
+        val nextDate = next?.airDate?.takeIf { ISO_DATE.matches(it) }
+        if (next != null && nextDate != null) {
+            return if (nextDate > today) isBefore(season, number, next) else !isBefore(next.season, next.number, season, number)
+        }
+        val last = latest?.takeIf { it.season > 0 } ?: return true
+        // Una temporada posterior a la del último emitido está anunciada, pero sin fecha.
+        return season <= last.season
+    }
+
+    private fun isBefore(season: Int, number: Int, other: Episode) = isBefore(season, number, other.season, other.number)
+
+    private fun isBefore(season: Int, number: Int, otherSeason: Int, otherNumber: Int): Boolean =
+        season < otherSeason || (season == otherSeason && number < otherNumber)
+
     private fun isoDate(date: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
 
     private val ISO_DATE = Regex("\\d{4}-\\d{2}-\\d{2}")

@@ -32,6 +32,7 @@ import com.shieldstream.tv.model.StreamSource
 import com.shieldstream.tv.model.SubtitleAppearance
 import com.shieldstream.tv.model.SubtitleColor
 import com.shieldstream.tv.model.SubtitlePreference
+import com.shieldstream.tv.model.WatchProgress
 import com.shieldstream.tv.strings.Texts
 import io.mockk.coVerify
 import io.mockk.every
@@ -150,6 +151,53 @@ class PlayerViewModelTest {
         players.listener(0).onPlaybackStateChanged(Player.STATE_ENDED)
 
         verify(exactly = 1) { fixture.watchProgress.save("movie:1", 120_000L, 120_000L, match { it.split(SOURCE_SEPARATOR).getOrNull(1) == "source" }) }
+    }
+
+    @Test
+    fun `going to the next episode keeps the current one watched when the player closes`() = runBlocking {
+        val players = FakePlayers(Tracks.EMPTY)
+        val fixture = fixture(
+            players = players,
+            bufferSecondsFlow = flowOf(40),
+            subtitlePreference = SubtitlePreference.OFF,
+            next = NextEpisode("show", season = 1, episode = 2, label = "S1E2"),
+        )
+        fixture.viewModel.start()
+        yield()
+        every { players.player(0).duration } returns 120_000L
+        every { players.player(0).currentPosition } returns 100_000L
+
+        fixture.viewModel.playNextNow()
+        fixture.viewModel.onStop()
+
+        verify(exactly = 1) { fixture.watchProgress.save("movie:1", 120_000L, 120_000L, any()) }
+        verify(exactly = 0) { fixture.watchProgress.save("movie:1", 100_000L, any(), any()) }
+    }
+
+    @Test
+    fun `leaving while the player loads keeps the resume position`() = runBlocking {
+        val allowSettingsRead = CompletableDeferred<Unit>()
+        val players = FakePlayers(Tracks.EMPTY)
+        val fixture = fixture(
+            players = players,
+            bufferSecondsFlow = flow {
+                allowSettingsRead.await()
+                emit(40)
+            },
+            subtitlePreference = SubtitlePreference.OFF,
+        )
+        every { fixture.watchProgress.get("movie:1") } returns
+            WatchProgress(positionMs = 600_000L, durationMs = 6_000_000L, updatedAt = 1L)
+        fixture.viewModel.start()
+        assertNull(fixture.viewModel.player.value)
+
+        fixture.viewModel.onStop()
+        allowSettingsRead.complete(Unit)
+        fixture.viewModel.onStart()
+        yield()
+
+        verify(exactly = 1) { players.player(0).setMediaItem(any(), 600_000L) }
+        fixture.viewModel.onStop()
     }
 
     @Test

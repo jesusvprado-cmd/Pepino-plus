@@ -159,6 +159,48 @@ class DetailsViewModelTest {
     }
 
     @Test
+    fun `an episode that has not aired is not offered as the next one`() = runTest {
+        val item = CatalogItem(
+            id = "42",
+            imdbId = "tt42",
+            type = MediaType.TV,
+            title = "Show",
+            overview = "",
+            posterUrl = null,
+            backdropUrl = null,
+            year = 2020,
+            rating = null,
+        )
+        val aired = Episode(1, 1, "Aired", "", null, 45, airDate = "2020-01-01")
+        val unaired = Episode(1, 2, "Unaired", "", null, 45, airDate = "2999-01-01")
+        val catalog = mockk<CatalogRepository>()
+        coEvery { catalog.getDetails(item) } returns CatalogDetails(
+            item = item,
+            seasons = listOf(Season(1, "Season 1", 2)),
+            latestEpisode = aired,
+            nextEpisode = unaired,
+        )
+        coEvery { catalog.getEpisodes(item, 1) } returns listOf(aired, unaired)
+        every { catalog.getStreams(item, any()) } returns flowOf(StreamResults(sources = listOf(source(aired))))
+        val holder = SelectedContentHolder().apply { selectItem(item) }
+        val watched = mockk<WatchProgressRepository>(relaxed = true) {
+            every { progress } returns MutableStateFlow(
+                mapOf(WatchProgress.episodeKey("42", 1, 1) to WatchProgress(3_600_000L, 3_600_000L, 1L)),
+            )
+        }
+        val viewModel = viewModel(catalog, holder, watched)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, (viewModel.uiState.value as DetailsUiState.Content).selectedEpisode?.number)
+
+        viewModel.playEpisode(aired)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, holder.playback.value?.media?.episode)
+        assertNull(holder.playback.value?.next)
+    }
+
+    @Test
     fun `continue autoplay reuses the saved movie source and keeps failover alternatives`() = runTest {
         val item = CatalogItem(
             id = "42",

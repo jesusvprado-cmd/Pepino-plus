@@ -82,6 +82,27 @@ class NewEpisodesTest {
         assertTrue(NewEpisodes.isNew("11", latest, watched, "2026-05-17", "2026-06-16"))
     }
 
+    @Test
+    fun `episodes from the announced one onwards are not released until its date`() {
+        val latest = episode(airDate = "2026-06-10")
+        val upcoming = latest.copy(number = 6, airDate = "2026-06-17")
+
+        assertTrue(NewEpisodes.isReleased(2, 5, latest, upcoming, "2026-06-16"))
+        assertFalse(NewEpisodes.isReleased(2, 6, latest, upcoming, "2026-06-16"))
+        assertFalse(NewEpisodes.isReleased(3, 1, latest, upcoming, "2026-06-16"))
+        assertTrue(NewEpisodes.isReleased(2, 6, latest, upcoming, "2026-06-17"))
+        assertFalse(NewEpisodes.isReleased(2, 7, latest, upcoming, "2026-06-17"))
+    }
+
+    @Test
+    fun `an announced season without a date is not released`() {
+        val latest = episode(airDate = "2026-06-10")
+
+        assertFalse(NewEpisodes.isReleased(3, 1, latest, upcoming = null, today = "2026-06-16"))
+        assertTrue(NewEpisodes.isReleased(2, 6, latest, upcoming = null, today = "2026-06-16"))
+        assertTrue(NewEpisodes.isReleased(3, 1, latest = null, upcoming = null, today = "2026-06-16"))
+    }
+
     private fun episode(airDate: String?) = Episode(
         season = 2,
         number = 5,
