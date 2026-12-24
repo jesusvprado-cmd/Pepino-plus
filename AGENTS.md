@@ -187,11 +187,11 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Sorpréndeme» were removed at the owner's request: do not bring back random-pick entries.
 - Inicio, Películas and Series are one floor: the billboard and the roulette, nothing below (▼ on the roulette does
   nothing; there is no lower floor of rows, removed at the owner's request). In Inicio the roulette holds its own
-  sections (`HomeSection`): Seguir viendo (Continue + A continuación), Nuevos episodios, Para ti (Trakt),
+  sections (`HomeSection`): Seguir viendo (Continue + A continuación), Nuevos episodios, Para ti (Trakt), En cines,
   Novedades películas, Novedades series, Películas top, Series top; a section with nothing to show is not listed.
-  Nothing in Inicio may be cinema-only or unreleased (owner's request: it has no links): there is no «En cines» section,
-  the billboard takes its new movies from the home releases (`newMoviesQuery`) and the top rows drop them
-  (`withoutCinemaOnly`). OK
+  Cinema-only or unreleased movies (no links) appear in Inicio only under «En cines», in grey: the owner uses it to see
+  what is coming. The billboard takes its new movies from the home releases (`newMoviesQuery`) and the top rows and Para ti
+  drop them (`withoutCinemaOnly`, `ReleaseWindowRepository.window`). OK
   opens the section's rows in place (`RowsBrowser`, like a category; Back returns to the roulette). Películas and
   Series keep the genre categories. The first time you go down to the roulette the cursor lands on «Seguir viendo»
   when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos 2026» (Películas), else the first

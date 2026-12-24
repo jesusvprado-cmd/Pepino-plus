@@ -197,11 +197,11 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getHome(filter: HomeFilter, maxItems: Int): List<CatalogRow> {
         // Las páginas que hacen falta para llenar cada fila con el máximo elegido en Ajustes (20 por página).
-        // Solo el Inicio tiene filas de TMDB, y solo las de sus apartados de la ruleta (Novedades, Top…).
+        // Solo el Inicio tiene filas de TMDB, y solo las de sus apartados de la ruleta (En cines, Novedades, Top…).
         // Películas y Series ya no tienen piso de abajo, y el perfil infantil no ve estos apartados.
         if (kids || filter != HomeFilter.ALL) return emptyList()
         val pages = ((maxItems + TMDB_PAGE_SIZE - 1) / TMDB_PAGE_SIZE).coerceIn(1, MAX_HOME_PAGES)
-        return cachedRows("home4_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
+        return cachedRows("home5_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
     }
 
     private suspend fun loadHome(specs: List<RowSpec>, pages: Int): List<CatalogRow> = coroutineScope {
@@ -231,7 +231,7 @@ class CatalogRepositoryImpl @Inject constructor(
             .filter { it.items.isNotEmpty() }
     }
 
-    /** En el Inicio, a petición del dueño, nada que siga solo en cines: no tiene enlaces. */
+    /** En el Inicio, a petición del dueño, lo que sigue solo en cines (sin enlaces) sale únicamente en «En cines». */
     private suspend fun watchable(movies: List<com.shieldstream.tv.network.dto.TmdbMovieDto>): List<CatalogItem> =
         releaseWindows.withoutCinemaOnly(movies.filterNot { it.isTurkish }, releaseDate = { it.release_date }, id = { it.id })
             .map { it.toCatalogItem() }
@@ -247,6 +247,8 @@ class CatalogRepositoryImpl @Inject constructor(
             RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            // Lo único del Inicio con películas sin enlaces (en gris): el dueño lo usa para ver qué está por salir.
+            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
             // Películas que ya se pueden ver en casa (estreno digital o en disco) en los últimos meses.
             RowSpec("new_movies", texts.get(StringsR.string.home_section_new_movies)) { page ->
                 tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
