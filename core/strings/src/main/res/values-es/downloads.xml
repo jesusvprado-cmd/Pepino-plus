@@ -14,6 +14,7 @@
     <string name="downloads_started">Descarga iniciada. La verás en Descargas.</string>
     <string name="downloads_no_storage">No se puede escribir en la carpeta de descargas. Revisa Ajustes → Carpeta de descargas.</string>
     <string name="downloads_no_space">No hay sitio: hacen falta %1$s y quedan %2$s libres.</string>
+    <string name="downloads_disk_full">El disco está lleno. Haz sitio y elige Reanudar.</string>
     <string name="downloads_deleted">Descarga borrada.</string>
     <string name="downloads_download">Descargar</string>
     <string name="downloads_downloaded">Descargado</string>

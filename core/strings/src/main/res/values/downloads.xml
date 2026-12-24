@@ -14,6 +14,7 @@
     <string name="downloads_started">Download started. You will find it in Downloads.</string>
     <string name="downloads_no_storage">Cannot write to the downloads folder. Check Settings → Downloads folder.</string>
     <string name="downloads_no_space">Not enough space: %1$s needed, %2$s free.</string>
+    <string name="downloads_disk_full">The disk is full. Free some space and choose Resume.</string>
     <string name="downloads_deleted">Download deleted.</string>
     <string name="downloads_download">Download</string>
     <string name="downloads_downloaded">Downloaded</string>

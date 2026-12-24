@@ -126,8 +126,9 @@ class DownloadPlanner @Inject constructor(
     private fun summary(started: Int, skipped: Int, problem: String?): String = when {
         started == 0 && problem != null -> problem
         started == 0 && skipped > 0 -> texts.get(StringsR.string.downloads_already_done)
-        started == 1 -> texts.get(StringsR.string.downloads_started)
-        else -> texts.get(StringsR.string.downloads_started_many, started)
+        // Si algo se quedó fuera (no cabía, sin fuente), también se dice.
+        started == 1 -> listOfNotNull(texts.get(StringsR.string.downloads_started), problem).joinToString(" ")
+        else -> listOfNotNull(texts.get(StringsR.string.downloads_started_many, started), problem).joinToString(" ")
     }
 
     /** La misma elección que al reproducir (castellano primero, exclusiones, fuentes rotas), solo entre las cacheadas. */

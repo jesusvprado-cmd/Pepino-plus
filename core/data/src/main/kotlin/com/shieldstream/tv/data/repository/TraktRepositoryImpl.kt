@@ -2,8 +2,12 @@ package com.shieldstream.tv.data.repository
 
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
+import android.annotation.SuppressLint
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
+import com.shieldstream.tv.data.repository.PendingTraktChange.Kind
 import com.shieldstream.tv.data.security.TokenStore
 import com.shieldstream.tv.domain.MyListChange
 import com.shieldstream.tv.domain.MyListEntry
@@ -19,6 +23,7 @@ import com.shieldstream.tv.domain.TraktRepository
 import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.model.WatchProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,6 +70,8 @@ class TraktRepositoryImpl @Inject constructor(
     private val tokenLocks = ConcurrentHashMap<String, Mutex>()
     private val scrobbleLocks = ConcurrentHashMap<String, Mutex>()
     private val syncPrefs = context.getSharedPreferences(TRAKT_SYNC_PREFS, Context.MODE_PRIVATE)
+    private val pending = PendingTraktChanges(syncPrefs, json)
+    private val flushMutex = Mutex()
 
     private val playbackIds = ConcurrentHashMap<String, Long>()
     @Volatile private var lastSyncAttempt = 0L
@@ -80,11 +87,14 @@ class TraktRepositoryImpl @Inject constructor(
             }
         }
         scope.launch {
-            progress.cleared.collect { change -> removePlayback(change.profileId, change.key) }
+            progress.cleared.collect { change ->
+                push(change.profileId, listOf(PendingTraktChange(Kind.PLAYBACK_REMOVE, change.key, System.currentTimeMillis())))
+            }
         }
         scope.launch {
             myList.changes.collect { pushWatchlist(it) }
         }
+        flushWhenOnline()
     }
 
     private fun kotlinx.serialization.json.JsonObjectBuilder.putSecret() {
@@ -203,6 +213,8 @@ class TraktRepositoryImpl @Inject constructor(
         lastSyncAttempt = now
         val profileId = profiles.active.value.id
         scope.launch {
+            // Primero lo de aquí: si no, lo que llega de Trakt podría deshacer un cambio que aún no conoce.
+            runCatching { flushAllPending() }
             syncMutex.withLock {
                 runCatching { pull(profileId, force) }
                     .onFailure { Log.w(TAG, "Sincronización fallida: ${it.message}") }
@@ -277,9 +289,13 @@ class TraktRepositoryImpl @Inject constructor(
         val listGone = localList.filter { it in previousList && it !in remoteListKeys }
 
         if (profiles.active.value.id != profileId) return
-        progress.importRemote(incoming)
-        progress.removeRemote(gone)
-        myList.importRemote(listAdded, listGone)
+        // Lo que sigue en cola manda sobre lo que dice Trakt, que todavía no lo sabe.
+        val waiting = pending.all(profileId).groupBy({ it.kind }, { it.key })
+        fun queued(vararg kinds: Kind): Set<String> = kinds.flatMap { waiting[it].orEmpty() }.toSet()
+        progress.importRemote(incoming - queued(Kind.PLAYBACK_REMOVE, Kind.HISTORY_REMOVE))
+        progress.removeRemote(gone - queued(Kind.PROGRESS))
+        val listRemoved = queued(Kind.LIST_REMOVE)
+        myList.importRemote(listAdded.filterNot { it.key in listRemoved }, listGone - queued(Kind.LIST_ADD))
         syncPrefs.edit()
             .putString(markerKey, marker)
             .putLong("last_$profileId", System.currentTimeMillis())
@@ -330,15 +346,96 @@ class TraktRepositoryImpl @Inject constructor(
     }
 
     private fun pushWatchlist(change: MyListChange) {
-        val profileId = change.profileId
+        val kind = if (change.added) Kind.LIST_ADD else Kind.LIST_REMOVE
+        push(change.profileId, listOf(PendingTraktChange(kind, MyListEntry.keyOf(change.type, change.id), System.currentTimeMillis())))
+    }
+
+    // ------------------------------------------------------------------ cola de cambios
+
+    /** Todo cambio pasa por la cola: se guarda, se intenta enviar y solo se quita cuando Trakt responde. */
+    private fun push(profileId: String, changes: List<PendingTraktChange>) {
         if (session(profileId) == null) return
-        val path = if (change.added) "/sync/watchlist" else "/sync/watchlist/remove"
-        scope.launch {
-            val token = validToken(profileId) ?: return@launch
-            runCatching { client.post(path, watchlistBody(listOf(change.type to change.id)), token) }
-                .onSuccess { if (!it.ok) Log.w(TAG, "Watchlist $path: HTTP ${it.code}") }
-                .onFailure { Log.w(TAG, "Watchlist $path fallida: ${it.message}") }
+        pending.add(profileId, changes)
+        scope.launch { flushPending(profileId) }
+    }
+
+    private suspend fun flushAllPending() = profiles.profiles.value.forEach { flushPending(it.id) }
+
+    private suspend fun flushPending(profileId: String) {
+        flushMutex.withLock {
+            var first = true
+            for (kind in Kind.entries) {
+                val changes = pending.all(profileId).filter { it.kind == kind }
+                val single = kind == Kind.PLAYBACK_REMOVE || kind == Kind.PROGRESS
+                for (batch in changes.chunked(if (single) 1 else MAX_BATCH)) {
+                    val token = validToken(profileId) ?: return
+                    if (!first) delay(POST_SPACING_MS)
+                    first = false
+                    val code = try {
+                        send(profileId, kind, batch, token)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Trakt sin conexión: ${batch.size} cambios ($kind) en espera")
+                        return
+                    }
+                    if (isTemporary(code)) {
+                        Log.w(TAG, "Trakt $kind: HTTP $code, se reintentará")
+                        return
+                    }
+                    if (code !in 200..299) Log.w(TAG, "Trakt $kind: HTTP $code, descartado")
+                    pending.remove(profileId, batch)
+                }
+            }
         }
+    }
+
+    /** El código de la respuesta (200 si no hacía falta enviar nada). */
+    private suspend fun send(profileId: String, kind: Kind, batch: List<PendingTraktChange>, token: String): Int = when (kind) {
+        Kind.LIST_ADD, Kind.LIST_REMOVE -> {
+            val items = batch.map { MediaType.valueOf(it.key.substringBefore('_')) to it.key.substringAfter('_') }
+            client.post(if (kind == Kind.LIST_ADD) "/sync/watchlist" else "/sync/watchlist/remove", watchlistBody(items), token).code
+        }
+        Kind.HISTORY_ADD, Kind.HISTORY_REMOVE -> {
+            val body = historyBody(batch.associate { it.key to WatchProgress(positionMs = 1, durationMs = 1, updatedAt = it.at) })
+            client.post(if (kind == Kind.HISTORY_ADD) "/sync/history" else "/sync/history/remove", body, token).code
+        }
+        Kind.PLAYBACK_REMOVE -> {
+            val key = batch.single().key
+            val known = if (profiles.active.value.id == profileId) playbackIds.remove(key) else null
+            val id = known ?: findPlayback(key, token)?.long("id")
+            if (id == null) 200 else client.delete("/sync/playback/$id", token).code
+        }
+        Kind.PROGRESS -> {
+            val change = batch.single()
+            val item = itemBody(change.key)
+            // Si después se siguió viendo en otro sitio, manda aquello.
+            val remoteAt = TraktClient.parseDate(findPlayback(change.key, token)?.string("paused_at"))
+            if (item == null || (remoteAt != null && remoteAt > change.at)) {
+                200
+            } else {
+                client.post("/scrobble/pause", item.with("progress", JsonPrimitive(change.percent)), token).code
+            }
+        }
+    }
+
+    /** Merece la pena repetirlo: sesión por renovar, demasiadas peticiones o Trakt caído. Lo demás no se arregla solo. */
+    private fun isTemporary(code: Int) = code == 401 || code == 408 || code == 429 || code >= 500
+
+    @SuppressLint("MissingPermission") // La app declara ACCESS_NETWORK_STATE.
+    private fun flushWhenOnline() {
+        runCatching {
+            context.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        scope.launch {
+                            delay(NETWORK_SETTLE_MS)
+                            flushAllPending()
+                        }
+                    }
+                },
+            )
+        }.onFailure { Log.w(TAG, "Sin aviso de red: ${it.message}") }
     }
 
     private fun ratingBody(target: TraktRatingTarget, rating: Int?): JsonObject {
@@ -445,22 +542,13 @@ class TraktRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun removePlayback(profileId: String, key: String) {
-        val token = validToken(profileId) ?: return
-        runCatching {
-            val id = playbackIds.remove(key) ?: findPlaybackId(key, token) ?: return
-            client.delete("/sync/playback/$id", token)
-        }.onFailure { Log.w(TAG, "No se pudo quitar de Trakt: ${it.message}") }
-    }
-
-    private suspend fun findPlaybackId(key: String, token: String): Long? {
+    private suspend fun findPlayback(key: String, token: String): JsonObject? {
         val kind = if (key.startsWith("movie:")) "movies" else "episodes"
         val response = client.get("/sync/playback/$kind", token)
-        if (!response.ok) return null
+        if (!response.ok) throw TraktHttpException(response.code)
         return (response.body as? JsonArray).orEmpty()
             .map { it.jsonObject }
             .firstOrNull { keyOf(it) == key }
-            ?.long("id")
     }
 
     // ------------------------------------------------------------------ scrobble
@@ -470,17 +558,32 @@ class TraktRepositoryImpl @Inject constructor(
         if (session(profileId) == null) return
         val item = itemBody(progressKey) ?: return
         val percent = (fraction * 100f).coerceIn(0f, 100f)
+        val at = System.currentTimeMillis()
         scope.launch {
             scrobbleLocks.getOrPut(profileId) { Mutex() }.withLock {
-                val token = validToken(profileId) ?: return@withLock
+                val token = validToken(profileId)
                 val path = when (action) {
                     ScrobbleAction.START -> "/scrobble/start"
                     ScrobbleAction.PAUSE -> "/scrobble/pause"
                     ScrobbleAction.STOP -> "/scrobble/stop"
                 }
-                runCatching { client.post(path, item.with("progress", JsonPrimitive(percent)), token) }
-                    .onSuccess { if (!it.ok && it.code != 409) Log.w(TAG, "Scrobble $action: HTTP ${it.code}") }
-                    .onFailure { Log.w(TAG, "Scrobble $action fallido: ${it.message}") }
+                val code = token?.let {
+                    runCatching { client.post(path, item.with("progress", JsonPrimitive(percent)), it).code }
+                        .onFailure { e -> Log.w(TAG, "Scrobble $action fallido: ${e.message}") }
+                        .getOrNull()
+                }
+                if (code != null && !isTemporary(code)) {
+                    if (code !in 200..299 && code != 409) Log.w(TAG, "Scrobble $action: HTTP $code")
+                    pending.dropPlayback(profileId, listOf(progressKey))
+                } else if (action != ScrobbleAction.START && session(profileId) != null) {
+                    // Sin conexión: queda en cola dónde se dejó o, si se terminó, que se vio (y cuándo).
+                    val watched = action == ScrobbleAction.STOP && percent >= TRAKT_WATCHED_PERCENT
+                    if (watched) pending.dropPlayback(profileId, listOf(progressKey))
+                    pending.add(
+                        profileId,
+                        listOf(PendingTraktChange(if (watched) Kind.HISTORY_ADD else Kind.PROGRESS, progressKey, at, percent)),
+                    )
+                }
                 playbackIds.remove(progressKey)
             }
         }
@@ -491,18 +594,12 @@ class TraktRepositoryImpl @Inject constructor(
         if (session(profileId) == null || progressKeys.isEmpty()) return
         val now = System.currentTimeMillis()
         val wasResumable = if (watched) progressKeys.filter { progress.progress.value[it]?.isResumable == true } else emptyList()
-        val body = historyBody(progressKeys.associateWith { WatchProgress(positionMs = 1, durationMs = 1, updatedAt = now) })
-        val path = if (watched) "/sync/history" else "/sync/history/remove"
-        scope.launch {
-            val token = validToken(profileId) ?: return@launch
-            runCatching { client.post(path, body, token) }
-                .onSuccess { if (!it.ok) Log.w(TAG, "Historial $path: HTTP ${it.code}") }
-                .onFailure { Log.w(TAG, "Historial $path fallido: ${it.message}") }
-            wasResumable.forEach { key ->
-                delay(POST_SPACING_MS)
-                removePlayback(profileId, key)
-            }
-        }
+        pending.dropPlayback(profileId, progressKeys)
+        push(
+            profileId,
+            progressKeys.distinct().map { PendingTraktChange(if (watched) Kind.HISTORY_ADD else Kind.HISTORY_REMOVE, it, now) } +
+                wasResumable.map { PendingTraktChange(Kind.PLAYBACK_REMOVE, it, now) },
+        )
     }
 
     private fun itemBody(key: String): JsonObject? {
@@ -615,6 +712,11 @@ class TraktRepositoryImpl @Inject constructor(
         const val MAX_UPLOAD_RESUMABLE = 20
         const val RECOMMENDATIONS_MAX = 100
         const val RATINGS_PAGE_LIMIT = 1000
+        const val MAX_BATCH = 200
+        const val NETWORK_SETTLE_MS = 3_000L
+
+        /** A partir de aquí Trakt da por visto lo que se deja. */
+        const val TRAKT_WATCHED_PERCENT = 80f
     }
 }
 

@@ -33,6 +33,7 @@ class ProfileDataCleaner @Inject constructor(
             .remove("last_$profileId")
             .remove("remote_$profileId")
             .remove("wl_$profileId")
+            .remove(PendingTraktChanges.prefKey(profileId))
             .apply()
     }
 }

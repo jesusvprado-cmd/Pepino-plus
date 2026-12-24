@@ -39,10 +39,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
@@ -233,6 +235,67 @@ class TraktRepositoryImplTest {
         }
 
         assertTrue("removal was not sent to the originating profile", removalSent.await(1, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `a list change made offline is sent on the next sync`() {
+        val fixture = fixture(expiresAt = System.currentTimeMillis() + 86_400_000)
+        val offline = AtomicBoolean(true)
+        val attempts = AtomicInteger()
+        val sent = CountDownLatch(1)
+        coEvery { fixture.client.post("/sync/watchlist/remove", any(), "old-access") } coAnswers {
+            attempts.incrementAndGet()
+            if (offline.get()) throw IOException("offline")
+            sent.countDown()
+            TraktResponse(200, null)
+        }
+        // Se espera a que el repositorio esté escuchando: antes de eso el cambio no llegaría.
+        val changes = fixture.myList.changes as MutableSharedFlow<MyListChange>
+        waitUntil { changes.subscriptionCount.value > 0 }
+        runBlocking { changes.emit(MyListChange(PROFILE, MediaType.MOVIE, "1", added = false)) }
+        waitUntil { attempts.get() >= 1 }
+
+        offline.set(false)
+        fixture.repository.syncActive(force = true)
+
+        assertTrue(sent.await(3, TimeUnit.SECONDS))
+        waitUntil { fixture.queue().isEmpty() }
+    }
+
+    @Test
+    fun `a rejected change is not kept forever`() {
+        val fixture = fixture(expiresAt = System.currentTimeMillis() + 86_400_000)
+        val sent = CountDownLatch(1)
+        coEvery { fixture.client.post("/sync/history", any(), "old-access") } coAnswers {
+            sent.countDown()
+            TraktResponse(422, null)
+        }
+
+        fixture.repository.setWatched(listOf("movie:1"), watched = true)
+
+        assertTrue(sent.await(3, TimeUnit.SECONDS))
+        waitUntil { fixture.queue().isEmpty() }
+    }
+
+    @Test
+    fun `finishing something offline is queued as watched and not as half seen`() {
+        val fixture = fixture(expiresAt = System.currentTimeMillis() + 86_400_000)
+        coEvery { fixture.client.post(any(), any(), any()) } throws IOException("offline")
+
+        fixture.repository.scrobble("movie:1", 0.5f, ScrobbleAction.PAUSE)
+        waitUntil { fixture.queue().map { it.kind } == listOf(PendingTraktChange.Kind.PROGRESS) }
+        fixture.repository.scrobble("movie:1", 1f, ScrobbleAction.STOP)
+
+        waitUntil { fixture.queue().map { it.kind } == listOf(PendingTraktChange.Kind.HISTORY_ADD) }
+    }
+
+    private fun Fixture.queue() =
+        PendingTraktChanges(context.getSharedPreferences("trakt_sync", Context.MODE_PRIVATE), json).all(PROFILE)
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val limit = System.currentTimeMillis() + 3_000
+        while (!condition() && System.currentTimeMillis() < limit) Thread.sleep(20)
+        assertTrue(condition())
     }
 
     private fun fixture(expiresAt: Long): Fixture {

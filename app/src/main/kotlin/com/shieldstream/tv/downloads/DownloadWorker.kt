@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.StatFs
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -75,8 +76,11 @@ class DownloadWorker @AssistedInject constructor(
             } catch (e: LinkExpired) {
                 downloads.update(id) { it.copy(status = DownloadStatus.FAILED, error = texts.get(StringsR.string.downloads_link_expired)) }
                 Result.failure()
+            } catch (e: NoSpace) {
+                noSpace(id)
             } catch (e: IOException) {
                 if (isStopped) return@withLock Result.success()
+                if (isDiskFull(e)) return@withLock noSpace(id)
                 Log.w(TAG, "Descarga interrumpida (${e.message}); se reintenta")
                 if (runAttemptCount >= MAX_ATTEMPTS) {
                     downloads.update(id) { it.copy(status = DownloadStatus.FAILED, error = e.message) }
@@ -95,6 +99,13 @@ class DownloadWorker @AssistedInject constructor(
                 Result.failure()
             }
         }
+    }
+
+    /** Reintentar no hace sitio: se avisa y se conserva lo bajado, para seguir con «Reanudar». */
+    private fun noSpace(id: String): Result {
+        Log.w(TAG, "Descarga parada: no queda espacio")
+        downloads.update(id) { it.copy(status = DownloadStatus.FAILED, error = texts.get(StringsR.string.downloads_disk_full)) }
+        return Result.failure()
     }
 
     private suspend fun withFreshLink(d: Download): Download {
@@ -129,6 +140,10 @@ class DownloadWorker @AssistedInject constructor(
                 else -> body.contentLength().takeIf { it > 0 }
             } ?: d.totalBytes
             downloads.update(d.id) { it.copy(totalBytes = total, downloadedBytes = have) }
+            // Si se empieza de cero, lo que ocupaba el intento anterior queda libre.
+            val reusable = if (have == 0L) file.length() else 0L
+            val free = runCatching { StatFs(file.parentFile!!.path).availableBytes }.getOrDefault(Long.MAX_VALUE - reusable)
+            if (!fitsOnDisk(total, have, free + reusable)) throw NoSpace()
             FileOutputStream(file, have > 0).use { out ->
                 val buffer = ByteArray(BUFFER)
                 val input = body.byteStream()
@@ -198,6 +213,8 @@ class DownloadWorker @AssistedInject constructor(
     }
 
     private class LinkExpired : Exception()
+
+    private class NoSpace : Exception()
 
     companion object {
         const val KEY_ID = "id"

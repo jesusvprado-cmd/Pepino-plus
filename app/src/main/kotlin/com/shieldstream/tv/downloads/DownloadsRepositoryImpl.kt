@@ -113,8 +113,11 @@ class DownloadsRepositoryImpl @Inject constructor(
         if (!dir.exists() && !dir.mkdirs()) return DownloadEnqueueResult.NoStorage
         val free = runCatching { StatFs(dir.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
         // Margen de 500 MB para no dejar la Shield sin sitio.
-        if (expectedBytes > 0 && expectedBytes + SPACE_MARGIN > free) {
-            return DownloadEnqueueResult.NoSpace(expectedBytes, free)
+        // Lo que ya está en cola para ese disco también va a ocupar: sin contarlo, una temporada entera lo llenaba.
+        val queued = _downloads.value.filter { it.isActive && File(it.filePath).parent == dir.path }
+            .sumOf { (it.totalBytes - it.downloadedBytes).coerceAtLeast(0) }
+        if (expectedBytes > 0 && expectedBytes + queued + SPACE_MARGIN > free) {
+            return DownloadEnqueueResult.NoSpace(expectedBytes + queued, free)
         }
         val file = uniqueFile(dir, download.filePath)
         val entry = download.copy(

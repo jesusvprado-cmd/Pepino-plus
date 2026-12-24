@@ -329,6 +329,16 @@ Recent releases use a 60-day window (it was 30; with 30 the Inicio section rarel
 
 Notifications are opt-in, followed-shows-only, and run through periodic WorkManager checks (12 hours with network). The first run establishes a baseline to avoid notifying for old releases. Preserve watched/dismissed filtering and Trakt synchronization. `@HiltWorker` requires the AndroidX Hilt compiler, worker factory, and `Configuration.Provider` wiring in `App.kt`.
 
+### Changes for Trakt and downloads without space
+
+Changes for Trakt (Mi lista, watched, removed progress, and scrobbles that fail) go through an on-disk queue per profile
+(`PendingTraktChanges`): saved first, removed only when Trakt answers, sent again when the network returns and before
+each sync, with the date they were made. While something is queued, `pull` never undoes it with what Trakt still says.
+Do not call Trakt directly for a new kind of change: add it to the queue.
+
+A download checks the space left before writing (`fitsOnDisk`) and counts what is already queued for that disk. A full
+disk is not a network error: it stops with a clear message, keeps what it has and goes on with «Reanudar».
+
 ### Copying settings between TVs
 
 Settings → Sistema has «Copiar a otra tele» (send) and «Copiar de otra tele» (receive); Welcome also offers «Copiar de
@@ -342,7 +352,7 @@ through the internet or GitHub.
 The repository is public. The release signing key comes from the `SIGNING_KEY_B64` Actions secret (base64 of the
 `.p12`); never commit a keystore. Release APKs carry no secrets: CI only passes the Trakt client ID.
 
-Most persistence uses profile-specific `SharedPreferences`; there is no Room database for watch state. Tokens and user keys belong in `TokenStore` and the gitignored `local.properties`. Never print, commit, or copy credentials into notes, tests, screenshots, or documentation.
+Most persistence uses profile-specific `SharedPreferences`; there is no Room database for watch state. If the encrypted store cannot be opened after three tries, `TokenStore` rebuilds it empty and the setup asks for the keys again; it never falls back to plain text. Tokens and user keys belong in `TokenStore` and the gitignored `local.properties`. Never print, commit, or copy credentials into notes, tests, screenshots, or documentation.
 
 ## Performance rules learned on the physical TV box
 
