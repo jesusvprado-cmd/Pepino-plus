@@ -293,6 +293,13 @@ The player panel (Reproducción column) has «Fuente ›» when the queue has mo
 switches without leaving, at the same position (`PlayerViewModel.pickSource`), re-applying your tracks and recording
 the left source as rejected, like a switch from Details.
 
+A cut once playback has started (`PlaybackRecovery`) is retried five times at the same position, waiting longer each
+time (about 40 s in all); links refused by the server, or still failing after two tries, are resolved again for the
+same source, since debrid links expire during long pauses. What was paused stays paused. Attempts start over only if
+playback moved on since the last cut. After that, the error screen offers «Reintentar» and «Probar otra fuente» (back
+to the Details source list; not for downloads). The sleep timer in minutes keeps counting in the next episode
+(`SelectedContentHolder.carrySleepTimer`), since each episode opens a new player.
+
 Details «Más» offers «Borrar progreso» for a half-watched movie or the selected episode (`DetailsViewModel.clearProgress`);
 it never touches something already watched («Marcar como no visto» is for that).
 

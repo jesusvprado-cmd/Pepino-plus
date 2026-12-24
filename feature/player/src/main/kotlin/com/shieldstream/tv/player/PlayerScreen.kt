@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,8 @@ import androidx.media3.ui.PlayerView
 import com.shieldstream.tv.ui.component.AppIcons
 import com.shieldstream.tv.ui.component.LineIcons
 import com.shieldstream.tv.ui.component.PlaybackMediaBadges
+import com.shieldstream.tv.ui.component.TvButton
+import com.shieldstream.tv.ui.component.TvButtonVariant
 import com.shieldstream.tv.ui.component.onBackKey
 import com.shieldstream.tv.ui.theme.AppColors
 import com.shieldstream.tv.ui.theme.FocusStyle
@@ -104,6 +107,7 @@ fun PlayerScreen(
     val videoInfo by viewModel.videoInfo.collectAsStateWithLifecycle()
     val sourceOptions by viewModel.sourceOptions.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val reconnecting by viewModel.reconnecting.collectAsStateWithLifecycle()
     val title by viewModel.title.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val externalSubs by viewModel.externalSubs.collectAsStateWithLifecycle()
@@ -251,7 +255,17 @@ fun PlayerScreen(
     }
 
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(tracksOpen) { if (!tracksOpen) runCatching { focusRequester.requestFocus() } }
+    val failed = state is PlayerUiState.Error
+    LaunchedEffect(tracksOpen, failed) { if (!tracksOpen && !failed) runCatching { focusRequester.requestFocus() } }
+    // Con el error en pantalla mandan sus botones: fuera paneles y la búsqueda en la barra.
+    LaunchedEffect(failed) {
+        if (failed) {
+            tracksOpen = false
+            syncOpen = false
+            scrubMs = null
+            controlFocus = null
+        }
+    }
 
     val skipTarget = (skipPrompt as? SkipPromptUiState.Showing)?.targetMs
     var skipExpired by remember { mutableStateOf(false) }
@@ -271,6 +285,7 @@ fun PlayerScreen(
             if (event.nativeKeyEvent.repeatCount == 0) onBack()
             return true
         }
+        if (failed) return false
         val p = player ?: return false
 
         // Cuánto se mueve con esta pulsación: 10 s al tocar; al mantener, un avance continuo que va acelerando.
@@ -528,6 +543,24 @@ fun PlayerScreen(
             }
         }
 
+        if (reconnecting && state == PlayerUiState.Playing) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 28.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator(color = AppColors.Accent, modifier = Modifier.size(36.dp))
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = localizedStringResource(StringsR.string.player_reconnecting),
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+
         if (syncOpen && state == PlayerUiState.Playing) {
             SubtitleSyncBar(timing = subtitleTiming, status = syncStatus, modifier = Modifier.align(Alignment.TopCenter))
         }
@@ -606,7 +639,13 @@ fun PlayerScreen(
 
         when (val s = state) {
             is PlayerUiState.Resolving -> StatusOverlay(title = title, message = s.message, loading = true)
-            is PlayerUiState.Error -> StatusOverlay(title = title, message = s.message, loading = false)
+            is PlayerUiState.Error -> StatusOverlay(
+                title = title,
+                message = s.message,
+                loading = false,
+                onRetry = viewModel::retry,
+                onPickOther = if (viewModel.canPickOtherSource) viewModel::pickOtherSource else null,
+            )
             PlayerUiState.Playing -> Unit
         }
     }
@@ -841,7 +880,13 @@ private fun SeekBar(playback: PlaybackState, positionMs: Long) {
 }
 
 @Composable
-private fun StatusOverlay(title: String, message: String, loading: Boolean) {
+private fun StatusOverlay(
+    title: String,
+    message: String,
+    loading: Boolean,
+    onRetry: () -> Unit = {},
+    onPickOther: (() -> Unit)? = null,
+) {
     Column(
         modifier = Modifier.fillMaxSize().background(Color.Black).padding(48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -868,8 +913,23 @@ private fun StatusOverlay(title: String, message: String, loading: Boolean) {
             modifier = Modifier.widthIn(max = 640.dp),
         )
         if (!loading) {
-            Spacer(Modifier.height(16.dp))
-            Text(localizedStringResource(StringsR.string.player_press_back_to_pick_another_source), color = Color(0xFFB3B3B3), style = MaterialTheme.typography.bodyMedium)
+            val retryFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                runCatching { retryFocus.requestFocus() }
+            }
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvButton(
+                    text = localizedStringResource(StringsR.string.player_retry),
+                    onClick = onRetry,
+                    modifier = Modifier.focusRequester(retryFocus),
+                    variant = TvButtonVariant.Primary,
+                )
+                if (onPickOther != null) {
+                    TvButton(text = localizedStringResource(StringsR.string.player_pick_other_source), onClick = onPickOther)
+                }
+            }
         }
     }
 }

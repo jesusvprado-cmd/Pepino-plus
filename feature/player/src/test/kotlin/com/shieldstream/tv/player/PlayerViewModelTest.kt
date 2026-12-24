@@ -3,11 +3,13 @@ package com.shieldstream.tv.player
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
+import com.shieldstream.tv.domain.CarriedSleepTimer
 import com.shieldstream.tv.domain.NextEpisode
 import com.shieldstream.tv.domain.ProfileRepository
 import com.shieldstream.tv.domain.ResolveState
@@ -277,6 +279,88 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `an expired link is renewed at the same position without a new player`() = runBlocking {
+        val players = FakePlayers(Tracks.EMPTY)
+        val fixture = fixture(players, flowOf(40), SubtitlePreference.OFF)
+        fixture.viewModel.start()
+        yield()
+        players.listener(0).onIsPlayingChanged(true)
+        every { players.player(0).currentPosition } returns 45_000L
+
+        players.listener(0).onPlayerError(playbackError(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
+        assertTrue(fixture.viewModel.reconnecting.value)
+        advance(1_000)
+
+        verify(exactly = 2) { fixture.resolve.invoke(any<StreamSource>()) }
+        verify(exactly = 1) { players.player(0).setMediaItem(any(), 45_000L) }
+        verify(exactly = 2) { players.player(0).prepare() }
+        // Solo al crearlo: un reintento no pone en marcha lo que estaba en pausa.
+        verify(exactly = 1) { players.player(0).playWhenReady = any() }
+        assertEquals(1, players.parameters.size)
+        players.listener(0).onPlaybackStateChanged(Player.STATE_READY)
+        assertEquals(false, fixture.viewModel.reconnecting.value)
+        fixture.viewModel.onStop()
+    }
+
+    @Test
+    fun `a lasting cut ends in the error screen and retry goes on from there`() = runBlocking {
+        val players = FakePlayers(Tracks.EMPTY)
+        val fixture = fixture(players, flowOf(40), SubtitlePreference.OFF)
+        val viewModel = fixture.viewModel
+        viewModel.start()
+        yield()
+        players.listener(0).onIsPlayingChanged(true)
+        every { players.player(0).currentPosition } returns 45_000L
+
+        repeat(5) {
+            players.listener(0).onPlayerError(playbackError(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
+            assertEquals(PlayerUiState.Playing, viewModel.uiState.value)
+            advance(21_000)
+        }
+        players.listener(0).onPlayerError(playbackError(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
+        assertTrue(viewModel.uiState.value is PlayerUiState.Error)
+        assertEquals(false, viewModel.reconnecting.value)
+
+        viewModel.retry()
+        yield()
+
+        assertEquals(PlayerUiState.Playing, viewModel.uiState.value)
+        verify(exactly = 1) { players.player(1).setMediaItem(any(), 45_000L) }
+        viewModel.onStop()
+    }
+
+    @Test
+    fun `sleep timer goes on in the next episode`() = runBlocking {
+        val next = NextEpisode("show", season = 1, episode = 2, label = "S1E2")
+        val first = fixture(FakePlayers(Tracks.EMPTY), flowOf(40), SubtitlePreference.OFF, next = next)
+        first.viewModel.start()
+        yield()
+        first.viewModel.cycleSleepTimer()
+        first.viewModel.playNextNow()
+        first.viewModel.onStop()
+        val carried = first.holder.consumeSleepTimer(season = 1, episode = 2)
+        assertEquals(15, carried?.minutes)
+
+        val second = fixture(
+            players = FakePlayers(Tracks.EMPTY),
+            bufferSecondsFlow = flowOf(40),
+            subtitlePreference = SubtitlePreference.OFF,
+            media = PlaybackMedia(MediaType.TV, null, "Show", "Show", 2020, season = 1, episode = 2),
+        )
+        second.holder.carrySleepTimer(CarriedSleepTimer(next, minutes = 30, deadlineNs = System.nanoTime() + 600_000_000_000L))
+        second.viewModel.start()
+        yield()
+
+        assertEquals(SleepTimer.Minutes(30), second.viewModel.sleepTimer.value)
+        assertEquals(10, second.viewModel.sleepTimerRemainingMinutes.value)
+        second.viewModel.onStop()
+    }
+
+    private fun advance(ms: Long) = mainDispatcher.dispatcher.scheduler.advanceTimeBy(ms)
+
+    private fun playbackError(code: Int) = PlaybackException("error", null, code)
+
+    @Test
     fun `subtitle appearance updates immediately and persists normalized values`() = runBlocking {
         val fixture = fixture(FakePlayers(Tracks.EMPTY), flowOf(40), SubtitlePreference.OFF)
         val requested = SubtitleAppearance(
@@ -297,6 +381,7 @@ class PlayerViewModelTest {
         bufferSecondsFlow: Flow<Int>,
         subtitlePreference: SubtitlePreference,
         next: NextEpisode? = null,
+        media: PlaybackMedia = PlaybackMedia(MediaType.MOVIE, "tt1", "Movie", "Movie", 2020),
     ): Fixture {
         val policy = PlaybackPolicy.automatic(512L * 1024 * 1024)
         val media3Factory = mockk<Media3Factory>()
@@ -347,7 +432,7 @@ class PlayerViewModelTest {
                 sources = listOf(source()),
                 label = "Movie",
                 progressKey = "movie:1",
-                media = PlaybackMedia(MediaType.MOVIE, "tt1", "Movie", "Movie", 2020),
+                media = media,
                 next = next,
             )
         }
@@ -357,6 +442,7 @@ class PlayerViewModelTest {
             watchProgress = watchProgress,
             holder = holder,
             media3Factory = media3Factory,
+            resolve = resolve,
             viewModel = PlayerViewModel(
                 media3Factory = media3Factory,
                 playbackPolicies = playbackPolicies,
@@ -410,6 +496,7 @@ class PlayerViewModelTest {
         val watchProgress: WatchProgressRepository,
         val holder: SelectedContentHolder,
         val media3Factory: Media3Factory,
+        val resolve: ResolveStreamUseCase,
     )
 
     private class FakePlayers(private val tracks: Tracks) {

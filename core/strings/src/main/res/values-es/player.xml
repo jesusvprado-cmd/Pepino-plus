@@ -8,7 +8,9 @@
     <string name="player_ok_jump_here_back_return">Al soltar sigue desde aquí · Atrás volver</string>
     <string name="player_ok_pause_seek_audio_subtitles">OK pausa · ◀ ▶ buscar · ▼ Audio y subtítulos</string>
     <string name="player_ok_pause_10_s_audio_subtitles">OK pausa · ◀ ▶ 10 s · ▼ Audio y subtítulos</string>
-    <string name="player_press_back_to_pick_another_source">Pulsa Atrás para elegir otra fuente</string>
+    <string name="player_retry">Reintentar</string>
+    <string name="player_pick_other_source">Probar otra fuente</string>
+    <string name="player_reconnecting">Se ha cortado. Reintentando…</string>
     <string name="player_external_subtitle">Subtítulo externo</string>
     <string name="player_sync_subtitles_3af0a4">Sincronizar subtítulos ›</string>
     <string name="player_back_to_return_to_audio_subtitles">Atrás para volver a Audio y subtítulos</string>

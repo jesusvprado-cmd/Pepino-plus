@@ -9,6 +9,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class NextEpisode(val showId: String, val season: Int, val episode: Int, val label: String)
 
+/** Temporizador de apagado que sigue contando en el siguiente episodio ([deadlineNs], de System.nanoTime()). */
+data class CarriedSleepTimer(val next: NextEpisode, val minutes: Int, val deadlineNs: Long) {
+    fun remainingMs(nowNs: Long = System.nanoTime()): Long = (deadlineNs - nowNs) / 1_000_000
+}
+
 data class EpisodeTarget(val season: Int, val number: Int)
 
 data class DetailsRequest(
@@ -31,6 +36,8 @@ data class PlaybackRequest(
     /** Logo del título (TMDB) para la cabecera del reproductor, como en Prime; sin él se escribe el título. */
     val logoUrl: String? = null,
 )
+
+private const val SLEEP_TIMER_GRACE_MS = 2 * 60_000L
 
 class SelectedContentHolder {
     @Volatile private var pickedSourceFailure: String? = null
@@ -55,6 +62,23 @@ class SelectedContentHolder {
     }
 
     fun consumeNextRequest(): NextEpisode? = nextRequested.also { nextRequested = null }
+
+    @Volatile private var sleepTimer: CarriedSleepTimer? = null
+
+    fun carrySleepTimer(timer: CarriedSleepTimer) {
+        sleepTimer = timer
+    }
+
+    /**
+     * El temporizador del episodio anterior, una sola vez y solo si se abre el episodio al que iba. Vencido hace rato
+     * ya no vale: es de otra sesión.
+     */
+    fun consumeSleepTimer(season: Int?, episode: Int?): CarriedSleepTimer? {
+        val timer = sleepTimer.also { sleepTimer = null } ?: return null
+        return timer.takeIf {
+            it.next.season == season && it.next.episode == episode && it.remainingMs() > -SLEEP_TIMER_GRACE_MS
+        }
+    }
 
     private val _prefetch = MutableStateFlow<NextEpisode?>(null)
     val prefetch: StateFlow<NextEpisode?> = _prefetch.asStateFlow()

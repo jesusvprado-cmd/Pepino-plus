@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import com.shieldstream.tv.domain.CarriedSleepTimer
 import com.shieldstream.tv.domain.ResolveState
 import com.shieldstream.tv.domain.ResolveStreamUseCase
 import com.shieldstream.tv.domain.SelectedContentHolder
@@ -176,6 +177,77 @@ class PlayerViewModel @Inject constructor(
             _uiState.value = PlayerUiState.Error(message)
         }
     }
+
+    /** Se puede volver a la ficha a elegir fuente (una descarga del disco no tiene lista). */
+    val canPickOtherSource: Boolean = queueSnapshot.isNotEmpty() && queueSnapshot.none { it.directUrl?.startsWith("file:") == true }
+
+    /** Desde la pantalla de error: se cierra el reproductor y la ficha abre la lista de fuentes. */
+    fun pickOtherSource() {
+        val message = (_uiState.value as? PlayerUiState.Error)?.message ?: return
+        if (!canPickOtherSource) return
+        holder.reportPickedSourceFailed(message.lineSequence().lastOrNull { it.isNotBlank() } ?: message)
+        _backToSources.tryEmit(Unit)
+    }
+
+    /** Desde la pantalla de error: si se cortó a medias, la misma fuente y el mismo punto; si no, la cola entera. */
+    fun retry() {
+        if (_uiState.value !is PlayerUiState.Error || queueSnapshot.isEmpty()) return
+        cancelRecovery()
+        recovery.reset()
+        playbackRetries = 0
+        val player = _player.value
+        val index = currentQueueIndex.value.takeIf { it >= 0 && resolvedUrl != null }
+        if (index != null) manualSwitchPositionMs = (player?.currentPosition ?: resumePositionMs).takeIf { it > 0 }
+        _uiState.value = PlayerUiState.Resolving(texts.get(StringsR.string.player_preparing), (index ?: 0) + 1, queueSnapshot.size)
+        player?.release()
+        _player.value = null
+        resolvedUrl = null
+        playFrom(index ?: 0)
+    }
+
+    private val recovery = PlaybackRecovery()
+    private var recoveryJob: Job? = null
+    private val _reconnecting = MutableStateFlow(false)
+
+    /** Se ha cortado y se está reintentando: la pantalla lo dice en vez de quedarse parada. */
+    val reconnecting: StateFlow<Boolean> = _reconnecting.asStateFlow()
+
+    private fun cancelRecovery() {
+        recoveryJob?.cancel()
+        recoveryJob = null
+        _reconnecting.value = false
+    }
+
+    /**
+     * Corte con la reproducción ya empezada: se reintenta varias veces en el mismo punto y, si hace falta, con un
+     * enlace nuevo de la misma fuente (caducan tras un rato en pausa). No se toca playWhenReady: lo que estaba en
+     * pausa sigue en pausa. False si ya no quedan intentos.
+     */
+    private fun recover(player: ExoPlayer, error: PlaybackException): Boolean {
+        val step = recovery.next(error.errorCode, player.currentPosition) ?: return false
+        recoveryJob?.cancel()
+        _reconnecting.value = true
+        recoveryJob = viewModelScope.launch {
+            delay(step.delayMs)
+            val fresh = if (step.refreshLink) refreshedLink() else null
+            if (_player.value !== player) return@launch
+            if (fresh != null) {
+                resolvedUrl = fresh
+                player.setMediaItem(buildMediaItem(fresh), player.currentPosition)
+            }
+            player.prepare()
+        }
+        return true
+    }
+
+    /** Otro enlace de la fuente que suena, o null si ahora no se puede conseguir (se sigue con el que había). */
+    private suspend fun refreshedLink(): String? {
+        val source = queueSnapshot.getOrNull(currentQueueIndex.value) ?: return null
+        var url: String? = null
+        resolveStreamUseCase(source).collect { if (it is ResolveState.Ready) url = it.url }
+        return url
+    }
+
     private var nextUpDismissed = false
     private var wentNext = false
     private val autoNext: StateFlow<Boolean> = settings.autoNextEpisode.stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -265,6 +337,9 @@ class PlayerViewModel @Inject constructor(
         if (started) return
         started = true
         trace("player_opened")
+        holder.consumeSleepTimer(mediaSnapshot?.season, mediaSnapshot?.episode)?.let {
+            setSleepTimer(SleepTimer.Minutes(it.minutes), it.remainingMs().coerceAtLeast(MIN_CARRIED_TIMER_MS))
+        }
 
         val queue = queueSnapshot
         if (queue.isEmpty()) {
@@ -313,13 +388,14 @@ class PlayerViewModel @Inject constructor(
         playingFileName = source.fileName ?: source.title
         // Se guarda la fuente entera (archivo, título, tamaño), no solo su id, que en algunos addons cambia cada vez.
         currentSourceId = com.shieldstream.tv.model.SourcePick.encode(source)
+        val sameSource = currentQueueIndex.value == event.index
         currentQueueIndex.value = event.index
         val resumeAt = manualSwitchPositionMs?.also { manualSwitchPositionMs = null } ?: savedResumePosition()
         trackSelectionToRestore = null // Es otra fuente: las pistas de la anterior no aplican.
         launchPlayer(event.url, startPositionMs = resumeAt)
         if (resumeAt > 0) _notice.value = texts.get(StringsR.string.player_resume_from, formatTime(resumeAt))
         // Si no es la primera de la cola es que alguna falló: se dice a cuál se ha pasado (calidad, HDR, idioma).
-        if (event.index > 0) _notice.value = texts.get(StringsR.string.player_switched_source, describeSource(source))
+        if (event.index > 0 && !sameSource) _notice.value = texts.get(StringsR.string.player_switched_source, describeSource(source))
         _uiState.value = PlayerUiState.Playing
         startProgressSaver()
         startSegmentsWatcher()
@@ -437,6 +513,7 @@ class PlayerViewModel @Inject constructor(
     private val _sleepTimerRemainingMinutes = MutableStateFlow<Int?>(null)
     val sleepTimerRemainingMinutes: StateFlow<Int?> = _sleepTimerRemainingMinutes.asStateFlow()
     private var sleepTimerJob: Job? = null
+    private var sleepDeadlineNs = 0L
     private val _sleepTimerFinished = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val sleepTimerFinished: SharedFlow<Unit> = _sleepTimerFinished.asSharedFlow()
 
@@ -456,16 +533,18 @@ class PlayerViewModel @Inject constructor(
         setSleepTimer(next)
     }
 
-    private fun setSleepTimer(timer: SleepTimer) {
+    private fun setSleepTimer(timer: SleepTimer, remainingMs: Long? = null) {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         _sleepTimer.value = timer
         when (timer) {
             SleepTimer.Off, SleepTimer.EndOfEpisode -> _sleepTimerRemainingMinutes.value = null
             is SleepTimer.Minutes -> {
-                _sleepTimerRemainingMinutes.value = timer.minutes
+                val total = remainingMs ?: (timer.minutes * 60_000L)
+                sleepDeadlineNs = System.nanoTime() + total * 1_000_000
+                _sleepTimerRemainingMinutes.value = ((total + 59_999L) / 60_000L).toInt()
                 sleepTimerJob = viewModelScope.launch {
-                    var remaining = timer.minutes * 60_000L
+                    var remaining = total
                     while (isActive && remaining > 0) {
                         val step = minOf(remaining, 5_000L)
                         delay(step)
@@ -645,6 +724,8 @@ class PlayerViewModel @Inject constructor(
         action: SourceFailoverAction.SwitchSource,
         savePosition: Boolean = false,
     ) {
+        cancelRecovery()
+        recovery.reset()
         action.notice?.let { _notice.value = it }
         if (savePosition) player.pause()
         viewModelScope.launch {
@@ -669,6 +750,8 @@ class PlayerViewModel @Inject constructor(
         wentNext = true
         markCurrentFinished()
         scrobble(ScrobbleAction.STOP, fraction = 1f)
+        // Cada episodio abre un reproductor nuevo: sin pasárselo, el temporizador se perdía en el primer cambio.
+        (_sleepTimer.value as? SleepTimer.Minutes)?.let { holder.carrySleepTimer(CarriedSleepTimer(next, it.minutes, sleepDeadlineNs)) }
         holder.requestNext(next)
         _nextUp.value = NextUpUiState.Hidden
         _goNext.tryEmit(Unit)
@@ -728,6 +811,7 @@ class PlayerViewModel @Inject constructor(
 
     fun onStop() {
         playbackVisible = false
+        cancelRecovery()
         subtitleCoordinator.onPlaybackStopped()
         sleepTimerJob?.cancel()
         sleepTimerJob = null
@@ -750,6 +834,8 @@ class PlayerViewModel @Inject constructor(
 
     fun onStart() {
         playbackVisible = true
+        // Con el error en pantalla no se arranca por detrás: decide «Reintentar».
+        if (_uiState.value is PlayerUiState.Error) return
         if (_player.value != null || playerCreationJob?.isActive == true) return
         val url = resolvedUrl ?: return
         launchPlayer(url, resumePositionMs)
@@ -851,6 +937,7 @@ class PlayerViewModel @Inject constructor(
                         diagnostics.onBuffering(player.currentPosition)
                     }
                     if (playbackState == Player.STATE_READY) {
+                        _reconnecting.value = false
                         diagnostics.onReady(player.currentPosition)
                         updateVideoInfo()
                         subtitleCoordinator.onPlayerReady(player, player.currentTracks)
@@ -877,14 +964,22 @@ class PlayerViewModel @Inject constructor(
                     if (sourceError) {
                         val action = sourceFailover.onSourceOpenError(error.errorCodeName)
                         if (action != null) {
+                            // La siguiente sigue donde se iba, también si se eligió «Desde el inicio».
+                            if (manualSwitchPositionMs == null) manualSwitchPositionMs = player.currentPosition.takeIf { it > 0 }
                             switchSource(player, action)
+                            return
+                        }
+                        if (sourceFailover.everPlayed) {
+                            if (!recover(player, error)) {
+                                cancelRecovery()
+                                sourceFailed(texts.get(StringsR.string.player_playback_stopped, error.errorCodeName))
+                            }
                             return
                         }
                     }
                     if (playbackRetries < 1) {
                         playbackRetries++
                         player.prepare()
-                        player.playWhenReady = !spanishOnly || sourceFailover.spanishChecked
                     } else {
                         sourceFailed(texts.get(StringsR.string.player_playback_stopped, error.errorCodeName))
                     }
@@ -970,6 +1065,7 @@ class PlayerViewModel @Inject constructor(
     private companion object {
         val PLAYBACK_SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
         const val AUDIO_SWITCH_GAP_MS = 120L
+        const val MIN_CARRIED_TIMER_MS = 1_000L
         const val STARTUP_TRACE_TAG = "StartupTrace"
         const val NEXT_UP_COUNTDOWN_MS = 10_000L
         const val NEXT_UP_FALLBACK_MIN_MS = 20_000L

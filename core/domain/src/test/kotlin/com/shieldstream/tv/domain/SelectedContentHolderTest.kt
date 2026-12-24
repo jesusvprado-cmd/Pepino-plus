@@ -65,6 +65,23 @@ class SelectedContentHolderTest {
         assertNull(holder.consumeNextRequest())
     }
 
+    @Test
+    fun `sleep timer only goes to the episode it was carried to, once and not long after it ran out`() {
+        val holder = SelectedContentHolder()
+        val next = NextEpisode("show", 2, 4, "Next")
+        val timer = CarriedSleepTimer(next, 30, System.nanoTime() + 60_000_000_000L)
+
+        holder.carrySleepTimer(timer)
+        assertEquals(timer, holder.consumeSleepTimer(2, 4))
+        assertNull(holder.consumeSleepTimer(2, 4))
+
+        holder.carrySleepTimer(timer)
+        assertNull(holder.consumeSleepTimer(null, null))
+
+        holder.carrySleepTimer(timer.copy(deadlineNs = System.nanoTime() - 600_000_000_000L))
+        assertNull(holder.consumeSleepTimer(2, 4))
+    }
+
     private fun item() = CatalogItem(
         id = "show",
         imdbId = "tt1",
