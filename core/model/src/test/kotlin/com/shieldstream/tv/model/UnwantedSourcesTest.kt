@@ -20,6 +20,11 @@ class UnwantedSourcesTest {
             "Pelicula 2025 HD-TS",
             "Pelicula.2025.TeleSync.720p",
             "Pelicula.2025.HDTC",
+            "Pelicula (2025) [HDCAMRip][Castellano]",
+            "Pelicula.2025.HD-CAM-Rip.x264",
+            "Pelicula.2025.HQCAM.1080p",
+            "Pelicula.2025.HDTSRip",
+            "Pelicula.2025.TCRip",
         ).forEach { assertTrue(it, UnwantedSources.isCinemaRip(source(it))) }
     }
 

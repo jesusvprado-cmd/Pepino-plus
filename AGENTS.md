@@ -287,7 +287,7 @@ The setup has four numbered steps: catalog, debrid, extra subtitles, then langua
 `SelectedContentHolder` carries the selected item, optional episode target, playback queue, and one-shot autoplay state. Continue Watching uses Details as an autoplay handoff so source resolution, Spanish-source policy, and resume-position behavior stay centralized. Do not build a second playback-resolution path in Home.
 
 Some sources are never offered (owner's request, `UnwantedSources`, applied in `PrioritizeSourcesUseCase`, so Details,
-Play, the player queue and downloads): cinema recordings (CAM, HDCAM, CAMRip, TS, HD-TS, TeleSync, HDTC, telecine;
+Play, the player queue and downloads): cinema recordings (CAM, HDCAM, CAMRip, HDCAMRip, HQCAM, TS, HD-TS, HDTSRip, TeleSync, HDTC, TCRip, telecine;
 bare CAM/TS only in capitals, because «.ts» is a file extension) and Latin-American-only Spanish (says latino/LAT and
 nothing of castellano or the Spanish flag), and other languages: with the addon's flags one must be ES or EN (or
 MULTI); without flags only a name that says another language (FRENCH, ITA, Dublado…) and nothing of Spanish or English

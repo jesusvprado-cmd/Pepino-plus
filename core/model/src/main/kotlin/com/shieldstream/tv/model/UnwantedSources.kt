@@ -10,7 +10,10 @@ object UnwantedSources {
     private const val R = """(?![\p{L}\p{N}])"""
 
     /** Nombres claros de grabación de cine, en mayúsculas o minúsculas. */
-    private val cinemaRipWords = Regex("""(?i)$L(hd[ ._-]?cam|cam[ ._-]?rip|hd[ ._-]?ts|ts[ ._-]?rip|telesync|hd[ ._-]?tc|telecine)$R""")
+    // Con «rip» detrás o sin él: «HDCAMRip» se colaba (ni «HDCAM» ni «CAMRip» encajaban como palabra suelta).
+    private val cinemaRipWords = Regex(
+        """(?i)$L((hd|hq|new)[ ._-]?(cam|ts|tc)([ ._-]?rip)?|(cam|ts|tc)[ ._-]?rip|tele[ ._-]?sync|tele[ ._-]?cine)$R""",
+    )
 
     /**
      * «CAM» y «TS» sueltos solo en mayúsculas: en minúsculas «.ts» es una extensión de vídeo y «Cam» puede ser parte
