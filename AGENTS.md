@@ -7,7 +7,8 @@
   versión y actualiza la app en todas sus teles.
 - La app se maneja con mando (D-pad): el foco tiene que verse siempre y la navegación debe ser cómoda desde el sofá.
   Color principal: verde pepino.
-- Dispositivo de prueba: Mi Box en `192.168.1.131:5555` por adb wifi (`adb connect 192.168.1.131:5555`). Tras reiniciar
+- Dispositivos de prueba, por adb wifi: Mi Box 4 en `192.168.1.129:5555` (la que mira el dueño) y Mi Box 3 en
+  `192.168.1.128:5555` (`adb connect 192.168.1.129:5555`). Cada versión nueva se instala en las dos. Tras reiniciar
   la Mi Box o el portátil hay que volver a conectar; si no conecta, puede haber cambiado la IP. Es poco potente: cuida
   el rendimiento.
 
