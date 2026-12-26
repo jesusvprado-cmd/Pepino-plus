@@ -45,6 +45,14 @@ internal object TmdbImages {
                 }.thenByDescending { it.vote_average },
             )
             .firstOrNull()
+        // Para ver qué logos llegan y cuál se elige (TMDB marca el país: ES, MX…).
+        runCatching {
+            android.util.Log.i(
+                "Logo",
+                "LOGO_PICK original=$originalLanguage ui=$languageCode chosen=${best?.iso_639_1}-${best?.iso_3166_1} " +
+                    "options=${images?.logos.orEmpty().take(8).joinToString { "${it.iso_639_1}-${it.iso_3166_1}" }}",
+            )
+        }
         return best?.let { "$ROOT/w500${it.file_path}" }
     }
 }
