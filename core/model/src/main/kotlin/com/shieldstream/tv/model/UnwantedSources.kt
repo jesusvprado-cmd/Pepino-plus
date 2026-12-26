@@ -59,6 +59,14 @@ object UnwantedSources {
     fun isDead(source: StreamSource): Boolean =
         source.seeders == 0 && !source.isCached && source.directUrl == null && source.resolveUrl == null
 
+    /** Dice de dónde sale: plataforma (WEB-DL, WEBRip, AMZN, DSNP…), disco (BluRay, BDRip, REMUX, DVDRip) o tele (HDTV). */
+    private val homeReleaseWords = Regex(
+        """(?i)$L(web[ ._-]?dl|web[ ._-]?rip|web|blu[ ._-]?ray|bd[ ._-]?rip|br[ ._-]?rip|remux|dvd[ ._-]?rip|hdtv|amzn|dsnp|atvp|hmax)$R""",
+    )
+
+    fun saysHomeRelease(source: StreamSource): Boolean =
+        homeReleaseWords.containsMatchIn(source.title + " " + source.fileName.orEmpty())
+
     fun isUnwanted(source: StreamSource): Boolean =
         isCinemaRip(source) || isLatinoOnly(source) || isOtherLanguage(source) || isDead(source)
 }

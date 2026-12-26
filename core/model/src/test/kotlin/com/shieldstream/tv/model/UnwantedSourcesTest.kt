@@ -29,6 +29,14 @@ class UnwantedSourcesTest {
     }
 
     @Test
+    fun `home release origin is recognised`() {
+        listOf("Peli.2026.1080p.WEB.H264", "Peli 2026 WEB-DL 1080p", "Peli.2026.BluRay.x265", "Peli.2026.AMZN.WEBRip")
+            .forEach { assertTrue(it, UnwantedSources.saysHomeRelease(source(it))) }
+        listOf("Peli 2026 1080p x264", "Mad.Max.2026.1080p", "Peli (2026) [4K]")
+            .forEach { assertFalse(it, UnwantedSources.saysHomeRelease(source(it))) }
+    }
+
+    @Test
     fun `normal releases and video files are kept`() {
         listOf(
             source("Pelicula.2025.1080p.WEB-DL.DTS-HD.MA"),

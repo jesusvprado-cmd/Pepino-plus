@@ -102,12 +102,13 @@ class HomeExtrasSourceTest {
         coEvery { windows.window("1") } returns ReleaseWindow.IN_CINEMAS
         val context = ApplicationProvider.getApplicationContext<Context>()
         val source = HomeExtrasSource(tmdb, context, store, mockk<Texts>(relaxed = true), windows)
-        // 1: TMDB dice cines pero ya hay enlaces (en inglés) → vale. 2: sin enlaces buenos → fuera. 3: no se pudo mirar → TMDB.
+        // 1: TMDB dice cines y se estrenó hoy → fuera aunque digan que hay enlaces. 2: sin enlaces buenos → fuera. 3: no se pudo mirar → TMDB.
         val links = mapOf(1 to true, 2 to false, 3 to null)
 
-        val ids = source.featured(HomeFilter.MOVIES) { links[it] }.map { it.item.id }
+        val ids = source.featured(HomeFilter.MOVIES) { id, _ -> links[id] }.map { it.item.id }
 
-        assertEquals(listOf("1", "3"), ids.sorted())
+        // 1 se estrenó hoy en cines: ni se miran sus enlaces (los «1080p» de estos días son grabaciones de cine).
+        assertEquals(listOf("3"), ids.sorted())
     }
 
     @Test

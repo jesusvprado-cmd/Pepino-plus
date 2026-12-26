@@ -128,7 +128,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - The billboard carousel has 5 titles in Inicio, Películas and Series alike (`HomeExtrasSource.choosePicks`).
   No movie without good links goes on the billboard of Inicio or Películas: recent ones (last year) are checked on
   Torrentio (`hasGoodMovieLinks`: no cinema rips, dead or other-language links; English is fine) and that decides,
-  whatever TMDB says; if the check fails, the TMDB release dates decide. Picks are chosen once a week.
+  whatever TMDB says; if the check fails, the TMDB release dates decide. Picks are chosen once a week. A movie TMDB
+  still has only in cinemas is left out for its first 45 days without checking (fake «1080p» links are cinema
+  recordings), and after that only links that say where they come from count (`UnwantedSources.saysHomeRelease`).
   Category rows (Películas and Series tabs) also drop movies still only in cinemas (`withoutCinemaOnlyItems`): they
   appear only in «En cines», in grey: the Inicio section and the Películas category `Category.IN_THEATERS` (second,
   after Plataformas: «En cartelera» and «Próximamente» rows, exempt from that filter).

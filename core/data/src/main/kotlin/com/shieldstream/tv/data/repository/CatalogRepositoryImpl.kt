@@ -181,14 +181,16 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> =
         if (kids) cachedFeatured("featured_kids_${filter.name}") { extras.kidsFeatured(filter) }
-        // «featured3»: la portada de Películas también deja fuera las que solo están en cines.
-        else cachedFeatured("featured3_${filter.name}") { extras.featured(filter, ::hasGoodMovieLinks) }
+        // «featured4»: fuera de la portada los estrenos de cine, aunque tengan enlaces «1080p» falsos.
+        else cachedFeatured("featured4_${filter.name}") { extras.featured(filter, ::hasGoodMovieLinks) }
 
     /**
      * ¿Tiene ya la película algún enlace bueno? Torrentio sin debrid, quitando grabaciones de cine, otros idiomas (el
      * inglés vale), las de 0 semillas y las de otro título. Null si no se pudo comprobar.
+     * [strict]: la película sigue en cines según TMDB; entonces solo cuentan los enlaces que dicen de dónde salen
+     * (WEB-DL, BluRay…): los que solo ponen «1080p» son grabaciones de cine con la etiqueta cambiada (Doomsday).
      */
-    private suspend fun hasGoodMovieLinks(tmdbId: Int): Boolean? = runCatching {
+    private suspend fun hasGoodMovieLinks(tmdbId: Int, strict: Boolean): Boolean? = runCatching {
         val d = tmdb.movieDetails(tmdbId, key, append = "")
         val imdb = d.imdb_id?.takeIf { it.startsWith("tt") } ?: return@runCatching false
         val item = CatalogItem(
@@ -205,8 +207,8 @@ class CatalogRepositoryImpl @Inject constructor(
         val good = torrentio.streams("movie", imdb).streams
             .withoutOtherShows(item, checkRecentMovies = true)
             .mapNotNull { it.toStreamSource(item) }
-            .count { !UnwantedSources.isUnwanted(it) }
-        Log.i("Catalog", "Portada: ${d.title} tiene $good enlaces buenos")
+            .count { !UnwantedSources.isUnwanted(it) && (!strict || UnwantedSources.saysHomeRelease(it)) }
+        Log.i("Catalog", "Portada: ${d.title} tiene $good enlaces buenos (estricto=$strict)")
         good > 0
     }.onFailure { Log.w("Catalog", "Portada: no se pudieron mirar los enlaces de $tmdbId: ${it.message}") }.getOrNull()
 

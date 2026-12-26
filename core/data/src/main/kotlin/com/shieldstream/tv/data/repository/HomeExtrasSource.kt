@@ -49,7 +49,7 @@ class HomeExtrasSource @Inject constructor(
 
     private data class Pick(val type: MediaType, val id: Int, val badge: FeaturedBadge)
 
-    suspend fun featured(filter: HomeFilter, hasGoodLinks: suspend (Int) -> Boolean? = { null }): List<FeaturedItem> {
+    suspend fun featured(filter: HomeFilter, hasGoodLinks: suspend (Int, Boolean) -> Boolean? = { _, _ -> null }): List<FeaturedItem> {
         val week = weekKey()
         val prefKey = picksKey(filter)
         val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter, hasGoodLinks).also { picks ->
@@ -64,8 +64,8 @@ class HomeExtrasSource @Inject constructor(
     }
 
     /** «week2» en el Inicio: lo elegido antes podía traer películas que siguen en cines. */
-    // «week3»: ahora se miran los enlaces de las películas recientes, también en Películas.
-    private fun picksKey(filter: HomeFilter) = "week3_${filter.name}"
+    // «week4»: se vuelve a elegir sin los estrenos de cine con enlaces falsos.
+    private fun picksKey(filter: HomeFilter) = "week4_${filter.name}"
 
     suspend fun kidsFeatured(filter: HomeFilter): List<FeaturedItem> = coroutineScope {
         val movieParams = mapOf(
@@ -115,7 +115,7 @@ class HomeExtrasSource @Inject constructor(
         picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
     }
 
-    private suspend fun choosePicks(filter: HomeFilter, hasGoodLinks: suspend (Int) -> Boolean?): List<Pick> {
+    private suspend fun choosePicks(filter: HomeFilter, hasGoodLinks: suspend (Int, Boolean) -> Boolean?): List<Pick> {
         val trending = (tmdb.trendingAllWeek(key, 1).results + runCatching { tmdb.trendingAllWeek(key, 2).results }.getOrDefault(emptyList()))
             .filter { it.media_type == "movie" || it.media_type == "tv" }
             .filterNot { it.isTurkish }
@@ -137,7 +137,7 @@ class HomeExtrasSource @Inject constructor(
                 .take(6)
                 .let { list ->
                     // Novedades ya en casa según TMDB; además, que tengan algún enlace bueno.
-                    val ok = coroutineScope { list.map { m -> async { hasGoodLinks(m.id) != false } }.awaitAll() }
+                    val ok = coroutineScope { list.map { m -> async { hasGoodLinks(m.id, false) != false } }.awaitAll() }
                     list.filterIndexed { i, _ -> ok[i] }
                 }
         } else {
@@ -188,15 +188,26 @@ class HomeExtrasSource @Inject constructor(
      */
     private suspend fun watchableMovies(
         titles: List<TmdbSearchResultDto>,
-        hasGoodLinks: suspend (Int) -> Boolean?,
+        hasGoodLinks: suspend (Int, Boolean) -> Boolean?,
         limit: Int = 8,
     ): List<TmdbSearchResultDto> {
         val yearAgo = isoDate(Date(System.currentTimeMillis() - 365L * 24 * 3600 * 1000))
         val movies = titles.filter { it.media_type == "movie" }
         val byTmdb = releaseWindows.withoutCinemaOnly(movies, releaseDate = { it.release_date }, id = { it.id }).toSet()
         val recent = movies.filter { it.release_date.isNullOrBlank() || it.release_date!! >= yearAgo }.take(limit)
+        // Recién estrenada en cines (menos de 45 días) y TMDB sin salida en casa: no hay copias buenas, aunque digan
+        // «1080p» (son grabaciones de cine con otra etiqueta). Ni se miran los enlaces.
+        val freshLimit = isoDate(Date(System.currentTimeMillis() - 45L * 24 * 3600 * 1000))
         val verdict = coroutineScope {
-            recent.map { m -> async { m.id to hasGoodLinks(m.id) } }.awaitAll().toMap()
+            recent.map { m ->
+                async {
+                    val cinema = m !in byTmdb
+                    m.id to when {
+                        cinema && !m.release_date.isNullOrBlank() && m.release_date!! >= freshLimit -> false
+                        else -> hasGoodLinks(m.id, cinema)
+                    }
+                }
+            }.awaitAll().toMap()
         }
         return titles.filter { t ->
             when {
