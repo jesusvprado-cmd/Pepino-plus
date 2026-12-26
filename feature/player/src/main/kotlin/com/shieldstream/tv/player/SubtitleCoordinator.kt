@@ -173,6 +173,8 @@ internal class SubtitleCoordinator(
         item: ExternalSubtitle,
         query: SubtitleQuery,
         fallbacks: List<ExternalSubtitle> = emptyList(),
+        /** Al reanudar: se pone en cuanto baja, sin esperar a la sincronización automática, que sigue detrás. */
+        restoring: Boolean = false,
     ) {
         subtitleDefaultHandled = true
         val previous = _externalSubs.value
@@ -205,7 +207,12 @@ internal class SubtitleCoordinator(
                     )
                     pendingCandidate = candidate
                     Log.i(TAG, "SUBTITLE_DOWNLOAD_SUCCESS ${externalContext(item)}")
-                    if (experimentalSyncEnabled) startSync(candidate) else attachWithoutSync(candidate)
+                    if (restoring) {
+                        // Antes esperaba a leer el archivo para sincronizar (a veces más de un minuto, o nunca si
+                        // fallaba la red) y mientras no se veía ningún subtítulo: parecía que no lo recordaba.
+                        attachWithoutSync(candidate, quiet = true)
+                        if (experimentalSyncEnabled) startSync(candidate, quiet = true)
+                    } else if (experimentalSyncEnabled) startSync(candidate) else attachWithoutSync(candidate)
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
@@ -260,13 +267,13 @@ internal class SubtitleCoordinator(
 
     fun onTracksChanged(player: Player, tracks: Tracks) = applySubtitlePreference(player, tracks)
 
-    private fun startSync(candidate: PendingCandidate, forceFresh: Boolean = false) {
+    private fun startSync(candidate: PendingCandidate, forceFresh: Boolean = false, quiet: Boolean = false) {
         val ext = candidate.active
         syncJob?.cancel()
         val generation = ++operationGeneration
         pendingCandidate = candidate
         if (_activeExternal.value == null) _syncStatus.value = SyncStatus.Collecting(0)
-        notify(texts.get(StringsR.string.player_sync_please_wait))
+        if (!quiet) notify(texts.get(StringsR.string.player_sync_please_wait))
         syncJob = scope.launch {
             when (val referenceResult = readReference(generation, forceFresh)) {
                 null -> if (generation == operationGeneration) failCandidate(candidate, SyncStatus.Unsure)
@@ -335,14 +342,14 @@ internal class SubtitleCoordinator(
         )
     }
 
-    private fun attachWithoutSync(candidate: PendingCandidate) {
+    private fun attachWithoutSync(candidate: PendingCandidate, quiet: Boolean = false) {
         pendingCandidate = null
         currentExternal = candidate.item
         _activeExternal.value = candidate.active
         _subtitleTiming.value = SubtitleTiming()
         _syncStatus.value = SyncStatus.Off
         _externalSubs.value = ExternalSubsState.Attached(candidate.active.label)
-        notify(texts.get(StringsR.string.player_subtitles_attached, candidate.active.label))
+        if (!quiet) notify(texts.get(StringsR.string.player_subtitles_attached, candidate.active.label))
     }
 
     private fun failCandidate(candidate: PendingCandidate, status: SyncStatus) {
@@ -415,12 +422,18 @@ internal class SubtitleCoordinator(
             }
             // Al reanudar se vuelve a bajar el mismo subtítulo de internet que tenías puesto.
             is TrackChoice.External -> {
-                download(remembered.subtitle)
+                Log.i(TAG, "SUBTITLE_RESTORE external ${externalContext(remembered.subtitle)}")
+                val query = buildQuery(remembered.subtitle.language) ?: return
+                downloadAndSync(remembered.subtitle, query, restoring = true)
                 return
             }
             is TrackChoice.Embedded -> {
+                // Las pistas pueden llegar antes que las de texto: se espera a tenerlas en vez de dar por perdida la
+                // elegida y poner otra.
+                if (tracks.groups.none { it.type == C.TRACK_TYPE_TEXT } && player.playbackState != Player.STATE_READY) return
                 val options = tracks.supported(C.TRACK_TYPE_TEXT)
                 val best = remembered.bestMatch(options.candidates(C.TRACK_TYPE_TEXT))
+                Log.i(TAG, "SUBTITLE_RESTORE embedded found=${best != null}")
                 if (best != null) {
                     subtitleDefaultHandled = true
                     val (group, index) = options[best]
