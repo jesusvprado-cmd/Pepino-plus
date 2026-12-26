@@ -187,4 +187,7 @@ Así se verán los subtítulos</string>
         <item quantity="other">%1$d episodios nuevos</item>
     </plurals>
     <string name="home_latest_episode">Último: %1$s</string>
+    <string name="category_in_theaters">En cines</string>
+    <string name="category_in_theaters_now">En cartelera</string>
+    <string name="category_in_theaters_soon">Próximamente</string>
 </resources>

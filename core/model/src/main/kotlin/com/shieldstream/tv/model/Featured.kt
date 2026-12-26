@@ -21,6 +21,8 @@ data class FeaturedItem(
 enum class Category(val forMovies: Boolean = true, val forTv: Boolean = true) {
     /** Una fila por plataforma (Netflix, Prime Video, Max, Disney+, Apple TV+) con lo incluido en su suscripción. */
     PLATFORMS,
+    /** Películas en cartelera y las que llegan pronto: aquí sí salen, en gris (no se pueden ver aún). */
+    IN_THEATERS(forTv = false),
     ACCLAIMED,
     CLASSICS(forTv = false),
     DRAMAS,
@@ -56,7 +58,7 @@ enum class Category(val forMovies: Boolean = true, val forTv: Boolean = true) {
     ;
 
     companion object {
-        val DEFAULT_VISIBLE = setOf(PLATFORMS, ACCLAIMED, CLASSICS, DRAMAS, SPANISH, NEW_RELEASES, ACTION, COMEDY, SCIFI, KIDS, FAMILY, DOCUMENTARY)
+        val DEFAULT_VISIBLE = setOf(PLATFORMS, IN_THEATERS, ACCLAIMED, CLASSICS, DRAMAS, SPANISH, NEW_RELEASES, ACTION, COMEDY, SCIFI, KIDS, FAMILY, DOCUMENTARY)
         val DEFAULT_HIDDEN: Set<String> = entries.filterNot { it in DEFAULT_VISIBLE }.map { it.name }.toSet()
 
         val KIDS_SAFE = setOf(KIDS, FAMILY)

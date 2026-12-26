@@ -318,6 +318,7 @@ class HomeExtrasSource @Inject constructor(
         Category.STANDUP -> Spec(Query(keyword = "stand-up comedy"), Query(keyword = "stand-up comedy"))
         Category.MOODS -> Spec(null, null)
         Category.PLATFORMS -> Spec(null, null)
+        Category.IN_THEATERS -> Spec(null, null)
         Category.HORROR -> Spec(Query("27"), Query(keyword = "horror"))
         Category.SPANISH -> Spec(Query(country = "ES"), Query(country = "ES"))
         Category.NEW_RELEASES -> Spec(Query(), null)
@@ -347,12 +348,15 @@ class HomeExtrasSource @Inject constructor(
             Category.CLASSICS -> classicRows(filter, n)
             Category.NEW_RELEASES -> newReleaseRows(filter, n)
             Category.PLATFORMS -> platformRows(filter, n)
+            Category.IN_THEATERS -> inTheatersRows(filter, n)
             else -> standardRows(category, filter, n)
         }
         loaders.mapIndexed { index, (title, load) ->
             async {
                 runCatching {
-                    val items = withoutCinemaOnlyItems(load().filter { it.posterUrl != null }.distinctBy { it.key }).take(maxItems)
+                    val loaded = load().filter { it.posterUrl != null }.distinctBy { it.key }
+                    // «En cines» es justo para estas: ahí no se quitan.
+                    val items = (if (category == Category.IN_THEATERS) loaded else withoutCinemaOnlyItems(loaded)).take(maxItems)
                     CatalogRow(id = "cat_${category.name}_$index", title = title, items = items)
                 }.getOrNull()
             }
@@ -471,6 +475,31 @@ class HomeExtrasSource @Inject constructor(
     }
 
     /** Estrenos del año en curso: lo más visto, lo mejor valorado y lo último en salir (solo ya estrenadas). */
+    /** «En cines» en Películas: lo que está en cartelera en España y lo que llega pronto, como la sección del Inicio. */
+    private fun inTheatersRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
+        if (filter == HomeFilter.TV) return emptyList()
+        val tomorrow = isoDate(Date(System.currentTimeMillis() + 24L * 3600 * 1000))
+        return listOf(
+            texts.get(StringsR.string.category_in_theaters_now) to suspend {
+                pagesOf(1, 1, n.single) { p ->
+                    tmdb.nowPlayingMovies(key, page = p).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
+                }
+            },
+            texts.get(StringsR.string.category_in_theaters_soon) to suspend {
+                movies(
+                    Query(),
+                    mapOf(
+                        "region" to "ES",
+                        "with_release_type" to "2|3",
+                        "release_date.gte" to tomorrow,
+                        "sort_by" to "popularity.desc",
+                    ),
+                    1, 1, n.single,
+                )
+            },
+        )
+    }
+
     private fun newReleaseRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
         val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()

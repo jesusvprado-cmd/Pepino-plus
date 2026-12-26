@@ -187,4 +187,7 @@ This is how subtitles will look</string>
         <item quantity="other">%1$d new episodes</item>
     </plurals>
     <string name="home_latest_episode">Latest: %1$s</string>
+    <string name="category_in_theaters">In theaters</string>
+    <string name="category_in_theaters_now">Now playing</string>
+    <string name="category_in_theaters_soon">Coming soon</string>
 </resources>
