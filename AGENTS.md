@@ -129,6 +129,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   No movie without good links goes on the billboard of Inicio or Películas: recent ones (last year) are checked on
   Torrentio (`hasGoodMovieLinks`: no cinema rips, dead or other-language links; English is fine) and that decides,
   whatever TMDB says; if the check fails, the TMDB release dates decide. Picks are chosen once a week.
+  Category rows (Películas and Series tabs) also drop movies still only in cinemas (`withoutCinemaOnlyItems`): they
+  appear only in Inicio's «En cines», in grey.
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing
   and cluttered the picture. `FeaturedBadge` still exists only to vary which titles the carousel picks.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,

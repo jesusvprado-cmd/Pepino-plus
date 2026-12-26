@@ -352,11 +352,26 @@ class HomeExtrasSource @Inject constructor(
         loaders.mapIndexed { index, (title, load) ->
             async {
                 runCatching {
-                    val items = load().filter { it.posterUrl != null }.distinctBy { it.key }.take(maxItems)
+                    val items = withoutCinemaOnlyItems(load().filter { it.posterUrl != null }.distinctBy { it.key }).take(maxItems)
                     CatalogRow(id = "cat_${category.name}_$index", title = title, items = items)
                 }.getOrNull()
             }
         }.awaitAll().filterNotNull().filter { it.items.isNotEmpty() }
+    }
+
+    /**
+     * Las películas que siguen solo en cines no salen en las categorías de Películas (a petición del dueño): solo en
+     * la sección «En cines» del Inicio, en gris. Solo se pregunta por las de este año o el anterior.
+     */
+    private suspend fun withoutCinemaOnlyItems(items: List<CatalogItem>): List<CatalogItem> {
+        val movies = items.filter { it.type == MediaType.MOVIE }
+        if (movies.isEmpty()) return items
+        val kept = releaseWindows.withoutCinemaOnly(
+            movies,
+            releaseDate = { m -> m.year?.let { "$it-12-31" } },
+            id = { m -> m.id.toIntOrNull() ?: 0 },
+        ).toSet()
+        return items.filter { it.type != MediaType.MOVIE || it in kept }
     }
 
     /** Páginas por fila: [single] si la fila es solo de películas o de series, [half] por lado si las mezcla. */
