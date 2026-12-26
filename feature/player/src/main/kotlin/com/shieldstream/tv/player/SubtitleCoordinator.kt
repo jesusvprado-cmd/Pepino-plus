@@ -133,12 +133,15 @@ internal class SubtitleCoordinator(
                         _externalSubs.value = ExternalSubsState.Results(language, items)
                         if (automatic) notify(texts.get(StringsR.string.player_no_external_subtitles_found_in_this_language))
                     } else if (automatic) {
-                        val best = items.sortedWith(
-                            compareByDescending<ExternalSubtitle> { it.matchScore }.thenBy { it.hearingImpaired },
-                        ).first()
-                        downloadAndSync(best, query)
+                        val ranked = items.sortedWith(
+                            compareBy<ExternalSubtitle> { isLatino(it) }
+                                .thenByDescending { it.matchScore }
+                                .thenBy { it.hearingImpaired },
+                        )
+                        // Si el elegido resulta latino al leerlo, se prueba el siguiente (hasta 3 más).
+                        downloadAndSync(ranked.first(), query, fallbacks = ranked.drop(1).take(AUTO_LATINO_RETRIES))
                     } else {
-                        _externalSubs.value = ExternalSubsState.Results(language, items)
+                        _externalSubs.value = ExternalSubsState.Results(language, withLatinoMarks(items))
                     }
                 }
                 .onFailure {
@@ -156,7 +159,21 @@ internal class SubtitleCoordinator(
         downloadAndSync(item, query)
     }
 
-    private fun downloadAndSync(item: ExternalSubtitle, query: SubtitleQuery) {
+    /** Subtítulos «es» que al descargarlos resultaron latinos: en la lista llevan «(Latino)» y van al final. */
+    private val knownLatino = mutableSetOf<Pair<String, String>>()
+
+    private fun isLatino(item: ExternalSubtitle) =
+        item.release.startsWith("(Latino)") || (item.provider to item.id) in knownLatino
+
+    private fun withLatinoMarks(items: List<ExternalSubtitle>): List<ExternalSubtitle> = items
+        .map { if ((it.provider to it.id) in knownLatino && !it.release.startsWith("(Latino)")) it.copy(release = "(Latino) ${it.release}".trim()) else it }
+        .sortedBy { it.release.startsWith("(Latino)") }
+
+    private fun downloadAndSync(
+        item: ExternalSubtitle,
+        query: SubtitleQuery,
+        fallbacks: List<ExternalSubtitle> = emptyList(),
+    ) {
         subtitleDefaultHandled = true
         val previous = _externalSubs.value
         subsJob?.cancel()
@@ -173,6 +190,15 @@ internal class SubtitleCoordinator(
             }
                 .onSuccess { (file, segments) ->
                     if (generation != operationGeneration) return@onSuccess
+                    if (file.latino) {
+                        knownLatino += item.provider to item.id
+                        val next = fallbacks.firstOrNull { !isLatino(it) }
+                        if (next != null) {
+                            Log.i(TAG, "SUBTITLE_LATINO_SKIP ${externalContext(item)}")
+                            downloadAndSync(next, query, fallbacks.drop(fallbacks.indexOf(next) + 1))
+                            return@onSuccess
+                        }
+                    }
                     val candidate = PendingCandidate(
                         item = item,
                         active = ActiveExternalSubtitle(file.label, segments, SubtitleSync.intervalsOf(segments)),
@@ -461,6 +487,7 @@ internal class SubtitleCoordinator(
 
 
     private companion object {
+        const val AUTO_LATINO_RETRIES = 3
         const val TAG = "SubSync"
     }
 }

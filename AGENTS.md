@@ -90,6 +90,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance
   preview in widescreen films.
+- Downloaded Spanish subtitles are read to tell Castilian from Latin American (`SpanishVariant`: vosotros/os/-áis
+  vs ustedes and regional words), since sites tag both as «es». A Latin one is labelled «Español (Latino)», goes to
+  the end of the search list, and the automatic pick skips to the next result (up to 3 more).
 - Track memory: the audio and subtitle picked by hand are remembered per title (`TrackMemoryRepository`, per
   profile) as a whole track (`TrackChoice`: language, label, forced, format and its position among same-language
   tracks), not just the language, and restored on resume (castellano vs latino, forced vs full, two identical

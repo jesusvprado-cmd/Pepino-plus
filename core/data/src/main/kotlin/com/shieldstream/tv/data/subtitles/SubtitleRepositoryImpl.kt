@@ -4,6 +4,7 @@ import com.shieldstream.tv.strings.R as StringsR
 import android.content.Context
 import android.util.Log
 import com.shieldstream.tv.domain.SubtitleRepository
+import com.shieldstream.tv.model.SpanishVariant
 import com.shieldstream.tv.model.ExternalSubtitle
 import com.shieldstream.tv.model.SubtitleFile
 import com.shieldstream.tv.strings.Texts
@@ -84,7 +85,9 @@ class SubtitleRepositoryImpl @Inject constructor(
             }
             .distinctBy { it.provider to it.id }
             .sortedWith(
-                compareBy<ExternalSubtitle> { hasPartMismatch(it.release, query.fileName) }
+                // Los ya marcados latinos, al final.
+                compareBy<ExternalSubtitle> { it.release.startsWith("(Latino)") }
+                    .thenBy { hasPartMismatch(it.release, query.fileName) }
                     .thenByDescending { it.matchScore }
                     .thenBy { it.hearingImpaired },
             )
@@ -110,13 +113,17 @@ class SubtitleRepositoryImpl @Inject constructor(
             val dir = File(context.cacheDir, "subs").apply { mkdirs() }
             val file = File(dir, "${subtitle.provider}_${subtitle.id.hashCode().toUInt()}.$ext")
             file.writeText(text, Charsets.UTF_8)
+            // Casi todas las webs llaman «es» a los dos: se lee el texto para saber si es latino.
+            val latino = subtitle.language == "es" &&
+                (subtitle.release.startsWith("(Latino)") || SpanishVariant.detect(text) == SpanishVariant.LATIN)
 
             SubtitleFile(
                 path = file.absolutePath,
                 mimeType = mimeFor(ext),
                 language = subtitle.language,
-                label = "${texts.subtitleLanguage(subtitle.language)} · ${subtitle.provider}" +
+                label = "${texts.subtitleLanguage(subtitle.language)}${if (latino) " (Latino)" else ""} · ${subtitle.provider}" +
                     if (subtitle.hearingImpaired) " (SDH)" else "",
+                latino = latino,
             )
         }
 

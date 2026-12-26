@@ -32,6 +32,8 @@ data class SubtitleFile(
     val mimeType: String,
     val language: String,
     val label: String,
+    /** Marcado «es» pero el texto es latino (`SpanishVariant`). */
+    val latino: Boolean = false,
 )
 
 object SubtitleLanguages {
