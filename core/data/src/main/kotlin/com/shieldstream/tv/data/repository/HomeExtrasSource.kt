@@ -49,10 +49,10 @@ class HomeExtrasSource @Inject constructor(
 
     private data class Pick(val type: MediaType, val id: Int, val badge: FeaturedBadge)
 
-    suspend fun featured(filter: HomeFilter): List<FeaturedItem> {
+    suspend fun featured(filter: HomeFilter, hasGoodLinks: suspend (Int) -> Boolean? = { null }): List<FeaturedItem> {
         val week = weekKey()
         val prefKey = picksKey(filter)
-        val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter).also { picks ->
+        val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter, hasGoodLinks).also { picks ->
             if (picks.isNotEmpty()) prefs.edit().putString(prefKey, writePicks(week, picks)).apply()
         }
         // Series y Películas no empiezan con lo mismo que el Inicio (la novedad de la semana solía ser la misma).
@@ -64,7 +64,8 @@ class HomeExtrasSource @Inject constructor(
     }
 
     /** «week2» en el Inicio: lo elegido antes podía traer películas que siguen en cines. */
-    private fun picksKey(filter: HomeFilter) = if (filter == HomeFilter.ALL) "week2_${filter.name}" else "week_${filter.name}"
+    // «week3»: ahora se miran los enlaces de las películas recientes, también en Películas.
+    private fun picksKey(filter: HomeFilter) = "week3_${filter.name}"
 
     suspend fun kidsFeatured(filter: HomeFilter): List<FeaturedItem> = coroutineScope {
         val movieParams = mapOf(
@@ -114,7 +115,7 @@ class HomeExtrasSource @Inject constructor(
         picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
     }
 
-    private suspend fun choosePicks(filter: HomeFilter): List<Pick> {
+    private suspend fun choosePicks(filter: HomeFilter, hasGoodLinks: suspend (Int) -> Boolean?): List<Pick> {
         val trending = (tmdb.trendingAllWeek(key, 1).results + runCatching { tmdb.trendingAllWeek(key, 2).results }.getOrDefault(emptyList()))
             .filter { it.media_type == "movie" || it.media_type == "tv" }
             .filterNot { it.isTurkish }
@@ -127,12 +128,18 @@ class HomeExtrasSource @Inject constructor(
                 }
             }
             .distinctBy { it.media_type + it.id }
-            .let { if (filter == HomeFilter.ALL) withoutCinemaOnly(it) else it }
+            .let { if (filter != HomeFilter.TV) watchableMovies(it, hasGoodLinks) else it }
         if (trending.isEmpty()) return emptyList()
         // La portada del Inicio enseña novedades que ya se pueden ver en casa, no estrenos de cine (a petición del dueño).
         val newMovies = if (filter == HomeFilter.ALL) {
             runCatching { tmdb.discoverMovieQuery(key, newMoviesQuery()).results }.getOrDefault(emptyList())
                 .filter { !it.isTurkish && it.backdrop_path != null && it.poster_path != null }
+                .take(6)
+                .let { list ->
+                    // Novedades ya en casa según TMDB; además, que tengan algún enlace bueno.
+                    val ok = coroutineScope { list.map { m -> async { hasGoodLinks(m.id) != false } }.awaitAll() }
+                    list.filterIndexed { i, _ -> ok[i] }
+                }
         } else {
             emptyList()
         }
@@ -173,10 +180,33 @@ class HomeExtrasSource @Inject constructor(
         return picks.take(5)
     }
 
-    private suspend fun withoutCinemaOnly(titles: List<TmdbSearchResultDto>): List<TmdbSearchResultDto> {
+    /**
+     * Fuera de la portada las películas sin enlaces buenos (solo en cines o en grabación de cine), a petición del
+     * dueño. Las recientes (último año) se deciden por sus enlaces: si los hay, aunque sea en inglés, valen, diga lo
+     * que diga TMDB. Si no se pueden mirar, manda lo que dice TMDB de los estrenos. Las antiguas se dan por buenas.
+     * Se miran pocas (las primeras de la lista), una vez por semana: la portada se elige una vez por semana.
+     */
+    private suspend fun watchableMovies(
+        titles: List<TmdbSearchResultDto>,
+        hasGoodLinks: suspend (Int) -> Boolean?,
+        limit: Int = 8,
+    ): List<TmdbSearchResultDto> {
+        val yearAgo = isoDate(Date(System.currentTimeMillis() - 365L * 24 * 3600 * 1000))
         val movies = titles.filter { it.media_type == "movie" }
-        val watchable = releaseWindows.withoutCinemaOnly(movies, releaseDate = { it.release_date }, id = { it.id }).toSet()
-        return titles.filter { it.media_type != "movie" || it in watchable }
+        val byTmdb = releaseWindows.withoutCinemaOnly(movies, releaseDate = { it.release_date }, id = { it.id }).toSet()
+        val recent = movies.filter { it.release_date.isNullOrBlank() || it.release_date!! >= yearAgo }.take(limit)
+        val verdict = coroutineScope {
+            recent.map { m -> async { m.id to hasGoodLinks(m.id) } }.awaitAll().toMap()
+        }
+        return titles.filter { t ->
+            when {
+                t.media_type != "movie" -> true
+                t.id in verdict -> verdict[t.id] ?: (t in byTmdb)
+                // Recientes que no se llegaron a mirar: fuera, para no arriesgar.
+                t.release_date.isNullOrBlank() || t.release_date!! >= yearAgo -> false
+                else -> t in byTmdb
+            }
+        }
     }
 
     private suspend fun loadFeatured(pick: Pick): FeaturedItem? {

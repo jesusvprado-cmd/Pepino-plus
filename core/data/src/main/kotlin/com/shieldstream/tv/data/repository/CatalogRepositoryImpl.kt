@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import com.shieldstream.tv.domain.SourceProvider
+import com.shieldstream.tv.model.UnwantedSources
 import com.shieldstream.tv.model.Lang
 import android.net.Uri
 import kotlinx.coroutines.joinAll
@@ -180,7 +181,34 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> =
         if (kids) cachedFeatured("featured_kids_${filter.name}") { extras.kidsFeatured(filter) }
-        else cachedFeatured("featured2_${filter.name}") { extras.featured(filter) }
+        // «featured3»: la portada de Películas también deja fuera las que solo están en cines.
+        else cachedFeatured("featured3_${filter.name}") { extras.featured(filter, ::hasGoodMovieLinks) }
+
+    /**
+     * ¿Tiene ya la película algún enlace bueno? Torrentio sin debrid, quitando grabaciones de cine, otros idiomas (el
+     * inglés vale), las de 0 semillas y las de otro título. Null si no se pudo comprobar.
+     */
+    private suspend fun hasGoodMovieLinks(tmdbId: Int): Boolean? = runCatching {
+        val d = tmdb.movieDetails(tmdbId, key, append = "")
+        val imdb = d.imdb_id?.takeIf { it.startsWith("tt") } ?: return@runCatching false
+        val item = CatalogItem(
+            id = tmdbId.toString(),
+            imdbId = imdb,
+            type = MediaType.MOVIE,
+            title = d.title,
+            overview = "",
+            posterUrl = null,
+            backdropUrl = null,
+            year = d.release_date?.take(4)?.toIntOrNull(),
+            rating = null,
+        )
+        val good = torrentio.streams("movie", imdb).streams
+            .withoutOtherShows(item, checkRecentMovies = true)
+            .mapNotNull { it.toStreamSource(item) }
+            .count { !UnwantedSources.isUnwanted(it) }
+        Log.i("Catalog", "Portada: ${d.title} tiene $good enlaces buenos")
+        good > 0
+    }.onFailure { Log.w("Catalog", "Portada: no se pudieron mirar los enlaces de $tmdbId: ${it.message}") }.getOrNull()
 
     override suspend fun getCategoryRows(category: Category, filter: HomeFilter, maxItems: Int): List<CatalogRow> =
         if (kids && category !in Category.KIDS_SAFE) emptyList() else extras.categoryRows(category, filter, maxItems)

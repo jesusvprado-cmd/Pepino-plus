@@ -88,6 +88,29 @@ class HomeExtrasSourceTest {
     }
 
     @Test
+    fun `movies billboard goes by real links, even against TMDB`() = runTest {
+        val today = java.time.LocalDate.now().toString()
+        fun trending(id: Int) =
+            TmdbSearchResultDto(id = id, media_type = "movie", poster_path = "/p.jpg", backdrop_path = "/b.jpg", release_date = today, vote_count = 500)
+        val tmdb = mockk<TmdbApi>()
+        val store = mockk<TokenStore>()
+        every { store.tmdbKey } returns "tmdb-key"
+        coEvery { tmdb.trendingAllWeek(any(), any()) } returns TmdbPaginated(results = listOf(1, 2, 3).map(::trending))
+        coEvery { tmdb.movieDetails(any(), any(), any()) } answers { TmdbMovieDetailDto(id = firstArg(), title = "Movie", backdrop_path = "/b.jpg") }
+        val windows = mockk<ReleaseWindowRepository>()
+        coEvery { windows.window(any()) } returns ReleaseWindow.AVAILABLE
+        coEvery { windows.window("1") } returns ReleaseWindow.IN_CINEMAS
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = HomeExtrasSource(tmdb, context, store, mockk<Texts>(relaxed = true), windows)
+        // 1: TMDB dice cines pero ya hay enlaces (en inglés) → vale. 2: sin enlaces buenos → fuera. 3: no se pudo mirar → TMDB.
+        val links = mapOf(1 to true, 2 to false, 3 to null)
+
+        val ids = source.featured(HomeFilter.MOVIES) { links[it] }.map { it.item.id }
+
+        assertEquals(listOf("1", "3"), ids.sorted())
+    }
+
+    @Test
     fun `only recent movies are checked and unknown ones stay`() = runTest {
         val today = java.time.LocalDate.parse("2026-12-23")
         val windows = mockk<ReleaseWindowRepository>()
