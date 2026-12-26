@@ -49,7 +49,7 @@
     <string name="details_rate_movie">Valorar película</string>
     <string name="details_rate_show">Valorar serie</string>
     <string name="details_rate_episode">Valorar episodio %1$s</string>
-    <string name="details_rating_picker_help">Izquierda/Derecha para elegir · OK para guardar</string>
+    <string name="details_rating_picker_help">◀ ▶ para elegir · OK para guardar</string>
     <string name="details_rating_value">%1$d / 10</string>
     <string name="details_remove_rating">Quitar valoración</string>
     <string name="details_rating_saving">Guardando…</string>

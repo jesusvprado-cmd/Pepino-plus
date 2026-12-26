@@ -49,7 +49,7 @@
     <string name="details_rate_movie">Rate movie</string>
     <string name="details_rate_show">Rate show</string>
     <string name="details_rate_episode">Rate episode %1$s</string>
-    <string name="details_rating_picker_help">Left/Right to choose · OK to save</string>
+    <string name="details_rating_picker_help">◀ ▶ to choose · OK to save</string>
     <string name="details_rating_value">%1$d / 10</string>
     <string name="details_remove_rating">Remove rating</string>
     <string name="details_rating_saving">Saving…</string>

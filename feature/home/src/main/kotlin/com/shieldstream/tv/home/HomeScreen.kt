@@ -487,10 +487,13 @@ internal fun RowsBrowser(
                 verticalArrangement = Arrangement.Top,
             ) {
                 // En «Nuevos episodios», cuántos hay y el último van aquí, no escritos sobre la carátula.
+                // Seguir viendo y Mi lista tampoco lo escriben sobre la carátula: el número sale aquí.
                 val newRow = rows.firstOrNull { it.style == RowStyle.NEW_EPISODES && hero.key in it.newEpisodes }
+                val newCount = newRow?.newEpisodeCounts?.get(hero.key)
+                    ?: rows.firstNotNullOfOrNull { it.newEpisodeCounts[hero.key] } ?: 0
                 HeroInfo(
                     item = hero,
-                    newCount = newRow?.newEpisodeCounts?.get(hero.key) ?: 0,
+                    newCount = newCount,
                     latest = newRow?.newEpisodes?.get(hero.key),
                 )
             }
@@ -701,7 +704,7 @@ private fun CatalogRowView(
                                 onClick = { onItemClick(item) },
                                 onFocused = { onFocused(virtual) },
                                 onLongClick = { onMyListMenu(virtual, item) },
-                                newEpisodeCount = row.newEpisodeCounts[item.key] ?: 0,
+                                // Sin etiqueta «3 NUEVOS» sobre la carátula: cuántos hay sale en la cabecera.
                                 modifier = itemModifier,
                             )
                             RowStyle.CONTINUE -> {
@@ -716,7 +719,6 @@ private fun CatalogRowView(
                                     },
                                     onLongClick = { onContinueMenu(virtual, item) },
                                     onFocused = { onFocused(virtual) },
-                                    newEpisodeCount = row.newEpisodeCounts[item.key] ?: 0,
                                     modifier = itemModifier,
                                 )
                             }

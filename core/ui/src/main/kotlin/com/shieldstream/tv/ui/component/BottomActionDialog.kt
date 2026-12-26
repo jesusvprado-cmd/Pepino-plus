@@ -75,17 +75,18 @@ fun BottomActionDialog(
             )
             .then(if (consumeOpeningKeyRelease) Modifier.consumeInitialConfirmationKeyUp() else Modifier)
             .onBackKey(enabled = true, onBack = onDismiss),
-        contentAlignment = Alignment.BottomCenter,
+        // En el centro, como los demás menús (antes abajo del todo).
+        contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(bottom = bottomPadding),
+            Modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
                 text = title,
                 color = Color.White,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

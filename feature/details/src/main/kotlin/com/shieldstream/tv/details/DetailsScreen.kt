@@ -26,7 +26,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1202,9 +1201,8 @@ private fun RatingStarsControl(
                     else -> false
                 }
             }
-            .clip(AppShapes.Control)
-            .background(if (focused) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-            .border(if (focused) FocusStyle.Border else 1.dp, if (focused) FocusStyle.Frame else Color.Transparent, AppShapes.Control)
+            // Sin marco verde ni recuadro (a petición del dueño, como el resto): con el cursor, el globo suave.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .tvClickable(enabled = enabled, onClick = onSave)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -1222,7 +1220,7 @@ private fun RatingStarsControl(
         Text(
             text = localizedStringResource(StringsR.string.details_rating_value, value),
             color = if (focused) FocusStyle.Content else Grey,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
         )
     }
 }

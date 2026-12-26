@@ -221,6 +221,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Seguir viendo or Mi lista are left alone.
 - «Nuevos episodios» in Inicio uses clean posters (no «8 EPISODIOS NUEVOS» label, no episode text on the image): the
   header adds «8 episodios nuevos» to the green line and «Último: T1:E8 · 24 nov.» in grey under it.
+- No «3 NUEVOS» label on posters in Seguir viendo or Mi lista either: in the Inicio rows the count goes in the
+  header's green line.
+- Trakt rating window (`RatingPickerDialog`, `BottomActionDialog`): centred over the dimmed screen like the other
+  menus, title not bold, the stars on the soft pill under the cursor (no green frame), «◀ ▶ para elegir · OK para guardar».
 - Top 10 rows show plain posters with title and caption like any row: no big rank numbers (removed at the owner's
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles

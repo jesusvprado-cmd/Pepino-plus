@@ -157,7 +157,7 @@ fun MyListScreen(
                         onClick = { onItemClick(item) },
                         onFocused = { lastCardKey = item.key },
                         onLongClick = { menuItem = item },
-                        newEpisodeCount = s.newEpisodeCounts[item.key] ?: 0,
+                        // Sin la etiqueta «3 NUEVOS» encima (a petición del dueño): carátula limpia.
                         width = PosterWidth,
                         showCaption = true,
                         modifier = Modifier
