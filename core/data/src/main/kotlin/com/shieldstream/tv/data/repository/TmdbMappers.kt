@@ -18,16 +18,29 @@ internal object TmdbImages {
     fun still(path: String) = "$ROOT/w300$path"
     fun profile(path: String) = "$ROOT/w185$path"
 
-    fun logo(images: TmdbImagesDto?, languageCode: String): String? {
+    /**
+     * Logo del título: el de España (español y país ES, no el de México: «Mi pobre angelito» frente a «Solo en casa»);
+     * si no hay, el original, en el idioma del país de producción; luego uno sin texto, y por último cualquiera.
+     * En inglés, el de EE. UU. primero.
+     */
+    fun logo(images: TmdbImagesDto?, languageCode: String, originalLanguage: String? = null): String? {
+        val region = if (languageCode == "en") "US" else "ES"
         val best = images?.logos.orEmpty()
             .filter { it.file_path.isNotBlank() && !it.file_path.endsWith(".svg") }
             .sortedWith(
                 compareBy<TmdbImageDto> {
-                    when (it.iso_639_1) {
-                        languageCode -> 0
-                        "en" -> 1
-                        null -> 2
-                        else -> 3
+                    val lang = it.iso_639_1
+                    val country = it.iso_3166_1?.uppercase()
+                    when {
+                        lang == languageCode && country == region -> 0
+                        // Logos antiguos de TMDB, sin país: suelen ser los del idioma sin más.
+                        lang == languageCode && country.isNullOrBlank() &&
+                            (originalLanguage == null || originalLanguage == languageCode) -> 0
+                        originalLanguage != null && lang == originalLanguage -> 1
+                        lang == null -> 2
+                        lang == languageCode && country.isNullOrBlank() -> 3
+                        lang == "en" -> 4
+                        else -> 5
                     }
                 }.thenByDescending { it.vote_average },
             )

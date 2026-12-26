@@ -122,7 +122,8 @@ interface TmdbApi {
         @Path("id") id: Int,
         @Query("api_key") key: String,
         @Query("append_to_response") append: String = "images,translations",
-        @Query("include_image_language") imageLanguages: String = if (Lang.isEnglish) "en,null" else "es,en,null",
+        // Además de español e inglés, los idiomas originales más comunes: sin logo de España se usa el original.
+        @Query("include_image_language") imageLanguages: String = if (Lang.isEnglish) "en,null,$ORIGINAL_LOGO_LANGUAGES" else "es,en,null,$ORIGINAL_LOGO_LANGUAGES",
         @Query("include_video_language") videoLanguages: String = if (Lang.isEnglish) "en,null" else "es,en,null",
     ): TmdbMovieDetailDto
 
@@ -131,7 +132,8 @@ interface TmdbApi {
         @Path("id") id: Int,
         @Query("api_key") key: String,
         @Query("append_to_response") append: String = "images,external_ids,translations",
-        @Query("include_image_language") imageLanguages: String = if (Lang.isEnglish) "en,null" else "es,en,null",
+        // Además de español e inglés, los idiomas originales más comunes: sin logo de España se usa el original.
+        @Query("include_image_language") imageLanguages: String = if (Lang.isEnglish) "en,null,$ORIGINAL_LOGO_LANGUAGES" else "es,en,null,$ORIGINAL_LOGO_LANGUAGES",
         @Query("include_video_language") videoLanguages: String = if (Lang.isEnglish) "en,null" else "es,en,null",
     ): TmdbTvDetailDto
 
@@ -173,3 +175,6 @@ interface TmdbApi {
         @Query("api_key") key: String,
     ): TmdbExternalIdsDto
 }
+
+/** Idiomas originales frecuentes cuyos logos se piden para usar el del país de producción. */
+private const val ORIGINAL_LOGO_LANGUAGES = "ja,ko,fr,it,de,pt,zh,da,sv,no,nl,hi,ca"

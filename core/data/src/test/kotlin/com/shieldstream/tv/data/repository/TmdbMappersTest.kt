@@ -66,14 +66,29 @@ class TmdbMappersTest {
             ),
         )
 
-        assertEquals(
-            "https://image.tmdb.org/t/p/w500/spanish-high.png",
-            TmdbImages.logo(images, "es"),
+        assertEquals("https://image.tmdb.org/t/p/w500/spanish-high.png", TmdbImages.logo(images, "es"))
+    }
+
+    @Test
+    fun `logo de España antes que el de México, y si no hay, el original`() {
+        val homeAlone = TmdbImagesDto(
+            logos = listOf(
+                TmdbImageDto("/us.png", "en", 10.0, "US"),
+                TmdbImageDto("/mx.png", "es", 3.3, "MX"),
+                TmdbImageDto("/es.png", "es", 2.2, "ES"),
+            ),
         )
-        assertEquals(
-            "https://image.tmdb.org/t/p/w500/english.png",
-            TmdbImages.logo(images, "fr"),
+        assertEquals("https://image.tmdb.org/t/p/w500/es.png", TmdbImages.logo(homeAlone, "es", "en"))
+
+        val noSpain = TmdbImagesDto(
+            logos = listOf(
+                TmdbImageDto("/mx.png", "es", 9.0, "MX"),
+                TmdbImageDto("/en.png", "en", 1.0, "US"),
+                TmdbImageDto("/ja.png", "ja", 5.0, "JP"),
+            ),
         )
+        assertEquals("https://image.tmdb.org/t/p/w500/en.png", TmdbImages.logo(noSpain, "es", "en"))
+        assertEquals("https://image.tmdb.org/t/p/w500/ja.png", TmdbImages.logo(noSpain, "es", "ja"))
     }
 
     @Test

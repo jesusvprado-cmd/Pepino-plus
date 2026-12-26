@@ -118,6 +118,8 @@ data class TmdbImageDto(
     val file_path: String = "",
     val iso_639_1: String? = null,
     val vote_average: Double = 0.0,
+    /** País del logo (TMDB separa ya el de España, «ES», del de México, «MX»). */
+    val iso_3166_1: String? = null,
 )
 
 @Serializable
@@ -145,6 +147,7 @@ data class TmdbMovieDetailDto(
     val credits: TmdbCreditsDto? = null,
     val videos: TmdbVideosDto? = null,
     val belongs_to_collection: TmdbCollectionRefDto? = null,
+    val original_language: String? = null,
 )
 
 @Serializable

@@ -199,7 +199,7 @@ class HomeExtrasSource @Inject constructor(
                 genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             ),
             badge = pick.badge,
-            logoUrl = pickLogo(d.images),
+            logoUrl = pickLogo(d.images, d.original_language),
             genre = d.genres.firstOrNull()?.let { texts.tmdbGenre(it.id, it.name) },
             durationText = d.runtime?.takeIf { it > 0 }?.let { formatRuntime(it) },
             certification = movieCertification(d.release_dates),
@@ -223,7 +223,7 @@ class HomeExtrasSource @Inject constructor(
                 genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
             ),
             badge = pick.badge,
-            logoUrl = pickLogo(d.images),
+            logoUrl = pickLogo(d.images, d.original_language),
             genre = d.genres.firstOrNull()?.let { texts.tmdbGenre(it.id, it.name) },
             durationText = seasons.takeIf { it > 0 }?.let { if (it == 1) texts.get(StringsR.string.data_1_season) else texts.get(StringsR.string.data_season_count, it) },
             certification = tvCertification(d.content_ratings),
@@ -566,7 +566,8 @@ class HomeExtrasSource @Inject constructor(
     // Utilidades
     // =====================================================================================
 
-    private fun pickLogo(images: TmdbImagesDto?): String? = TmdbImages.logo(images, Lang.current.code)
+    private fun pickLogo(images: TmdbImagesDto?, originalLanguage: String?): String? =
+        TmdbImages.logo(images, Lang.current.code, originalLanguage)
 
     private fun movieCertification(dates: TmdbReleaseDatesDto?): String? {
         fun of(country: String) = dates?.results?.firstOrNull { it.iso_3166_1 == country }

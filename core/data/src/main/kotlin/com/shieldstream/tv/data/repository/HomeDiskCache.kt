@@ -141,6 +141,7 @@ class HomeDiskCache @Inject constructor(@ApplicationContext context: Context) {
 
     private companion object {
         const val TAG = "HomeDiskCache"
-        const val VERSION = 1
+        // 2: logos de España (antes podía guardarse el de México).
+        const val VERSION = 2
     }
 }
