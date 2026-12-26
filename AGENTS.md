@@ -77,8 +77,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Progress bars are thin: 2 dp on posters, cards and episode rows, 3 dp in Details and the player. The watched part is
   white everywhere (posters, Seguir viendo, episodes, Details, player), owner's request: green is for the cursor. In
   the player only the 12 dp dot is green (the dot is what you move).
-- Player controls: the times sit at both ends of the bar (elapsed left, remaining right); below it, the play/pause
-  state and three line icons (audio, subtitles, playback), no help text. ▼ with the controls showing moves the cursor
+- Player controls: the times sit at both ends of the bar (elapsed left, remaining right); below it, play/pause
+  and three line icons (audio, subtitles, playback), no help text. Play/pause is selectable like the icons (◀ from
+  Audio; OK pauses or resumes). With the cursor on the icons the bar dims (thinner, grey times, no green dot). ▼ with the controls showing moves the cursor
   to the icons (on Subtitles), ◄ ► pick one and OK opens that icon's own small panel (only audio, only subtitles or
   only playback), in the top left corner, over the lightly dimmed film (`TracksPanel(initialColumn)`), not
   one big panel with three columns. Menu/Captions open the subtitles one directly. While the controls show, subtitles

@@ -377,9 +377,18 @@ fun PlayerScreen(
         }
         controlFocus?.let { focus ->
             when (event.key) {
-                Key.DirectionLeft -> { controlFocus = (focus - 1).coerceAtLeast(0); showControls(); return true }
+                Key.DirectionLeft -> { controlFocus = (focus - 1).coerceAtLeast(PLAY_FOCUS); showControls(); return true }
                 Key.DirectionRight -> { controlFocus = (focus + 1).coerceAtMost(CONTROL_ICONS - 1); showControls(); return true }
-                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { openTracks(focus); return true }
+                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                    // El play/pausa es el primero de la fila: OK pausa o sigue, sin abrir panel.
+                    if (focus == PLAY_FOCUS) {
+                        if (p.isPlaying) p.pause() else p.play()
+                        showControls()
+                    } else {
+                        openTracks(focus)
+                    }
+                    return true
+                }
                 Key.DirectionUp -> { controlFocus = null; showControls(); return true }
                 Key.DirectionDown -> { showControls(); return true }
                 else -> Unit
@@ -740,6 +749,9 @@ private fun ControlsOverlay(
     controlFocus: Int?,
 ) {
     val shownMs = scrubMs ?: playback.positionMs
+    // Con el cursor en los iconos la barra se apaga: ◀ ▶ ya no mueven la película.
+    val barActive = controlFocus == null
+    val timeColor = if (barActive) Color.White else AppColors.TextSecondary
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -794,16 +806,16 @@ private fun ControlsOverlay(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = formatTime(shownMs),
-                    color = Color.White,
+                    color = timeColor,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.widthIn(min = 64.dp),
                 )
                 Spacer(Modifier.width(14.dp))
-                Box(Modifier.weight(1f)) { SeekBar(playback, shownMs) }
+                Box(Modifier.weight(1f)) { SeekBar(playback, shownMs, active = barActive) }
                 Spacer(Modifier.width(14.dp))
                 Text(
                     text = if (playback.durationMs > 0) "-" + formatTime(playback.durationMs - shownMs) else "",
-                    color = Color.White,
+                    color = timeColor,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.widthIn(min = 64.dp),
@@ -812,13 +824,13 @@ private fun ControlsOverlay(
             Spacer(Modifier.height(12.dp))
             // Debajo, sin textos de ayuda: el estado (play/pausa) y los iconos de audio, subtítulos y reproducción.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (playback.isPlaying) AppIcons.Pause else AppIcons.Play,
-                    contentDescription = if (playback.isPlaying) localizedStringResource(StringsR.string.player_pause) else localizedStringResource(StringsR.string.player_play),
-                    tint = Color.White,
-                    modifier = Modifier.size(28.dp),
+                // Play/pausa: se puede elegir como los otros iconos (◀ desde Audio) y OK pausa o sigue.
+                ControlIcon(
+                    if (playback.isPlaying) AppIcons.Pause else AppIcons.Play,
+                    if (playback.isPlaying) localizedStringResource(StringsR.string.player_pause) else localizedStringResource(StringsR.string.player_play),
+                    controlFocus == PLAY_FOCUS,
                 )
-                Spacer(Modifier.width(28.dp))
+                Spacer(Modifier.width(24.dp))
                 ControlIcon(LineIcons.Audio, "Audio", controlFocus == 0)
                 Spacer(Modifier.width(10.dp))
                 ControlIcon(LineIcons.Subtitles, localizedStringResource(StringsR.string.player_subtitles), controlFocus == 1)
@@ -850,6 +862,8 @@ private fun ControlIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 /** Cuánto suben los subtítulos con los controles a la vista (barra, iconos y margen). */
 private val SUBTITLE_LIFT = 118.dp
 private const val CONTROL_ICONS = 3
+/** El play/pausa, a la izquierda de Audio (0). */
+private const val PLAY_FOCUS = -1
 
 /**
  * Fraction of [durationMs] covered by [ms], or null while the duration is unknown (0 or less).
@@ -859,22 +873,27 @@ internal fun seekFraction(ms: Long, durationMs: Long): Float? =
     if (durationMs > 0) (ms.toFloat() / durationMs).coerceIn(0f, 1f) else null
 
 @Composable
-private fun SeekBar(playback: PlaybackState, positionMs: Long) {
+private fun SeekBar(playback: PlaybackState, positionMs: Long, active: Boolean = true) {
     val played = seekFraction(positionMs, playback.durationMs)
     val buffered = seekFraction(playback.bufferedMs, playback.durationMs)
     BoxWithConstraints(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
         // Barra fina; lo visto en blanco y solo el punto en verde (el punto es lo que mueves).
-        Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.2f)))
+        // Sin el cursor (está en los iconos): más fina, apagada y sin punto verde.
+        val h = if (active) 3.dp else 2.dp
+        val dim = if (active) 1f else 0.5f
+        Box(Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.2f * dim)))
         if (played != null && buffered != null) {
-            Box(Modifier.fillMaxWidth(buffered).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.35f)))
-            Box(Modifier.fillMaxWidth(played).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.9f)))
-            Box(
-                Modifier
-                    .offset(x = maxWidth * played - 6.dp)
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(AppColors.Accent),
-            )
+            Box(Modifier.fillMaxWidth(buffered).height(h).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.35f * dim)))
+            Box(Modifier.fillMaxWidth(played).height(h).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.9f * dim)))
+            if (active) {
+                Box(
+                    Modifier
+                        .offset(x = maxWidth * played - 6.dp)
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.Accent),
+                )
+            }
         }
     }
 }
