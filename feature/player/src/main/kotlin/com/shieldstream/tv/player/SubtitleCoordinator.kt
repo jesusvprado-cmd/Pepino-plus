@@ -211,6 +211,13 @@ internal class SubtitleCoordinator(
                     pendingCandidate = candidate
                     Log.i(TAG, "SUBTITLE_DOWNLOAD_SUCCESS ${externalContext(item)}")
                     val savedTiming = if (restoring) SavedTiming.decode(rememberedTiming()) else null
+                    if (restoring) {
+                        Log.i(
+                            TAG,
+                            "SUBTITLE_TIMING_CHECK saved=${savedTiming?.let { "${it.timing.offsetMs}ms sub=${it.subtitle.hashCode().toUInt()} file=${it.fileName.take(60)}" }} " +
+                                "now sub=${"${item.provider}:${item.id}".hashCode().toUInt()} file=${playingFileName()?.take(60)}",
+                        )
+                    }
                     if (savedTiming != null && savedTiming.matches(item, playingFileName())) {
                         // Mismo subtítulo y mismo archivo: el ajuste que dejaste, sin volver a sincronizar.
                         Log.i(TAG, "SUBTITLE_RESTORE timing offsetMs=${savedTiming.timing.offsetMs}")
@@ -339,7 +346,9 @@ internal class SubtitleCoordinator(
 
     /** Se guarda con el subtítulo y el archivo: con otra fuente o con otro subtítulo el ajuste no vale. */
     private fun rememberTiming(timing: SubtitleTiming) {
-        val item = currentExternal ?: return
+        val item = currentExternal ?: pendingCandidate?.item
+        Log.i(TAG, "SUBTITLE_TIMING_SAVE offsetMs=${timing.offsetMs} item=${item != null} file=${playingFileName()?.take(60)}")
+        item ?: return
         saveTiming(SavedTiming(timing, "${item.provider}:${item.id}", playingFileName().orEmpty()).encode())
     }
 
