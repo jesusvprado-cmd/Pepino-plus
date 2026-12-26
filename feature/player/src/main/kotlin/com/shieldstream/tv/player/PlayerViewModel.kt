@@ -327,6 +327,8 @@ class PlayerViewModel @Inject constructor(
         referenceReader = Media3EmbeddedReferenceReader(media3Factory.dataSourceFactory),
         experimentalSyncEnabled = experimentalSubtitleSync,
         rememberedSubtitle = { trackMemoryKey?.let(trackMemory::subtitle)?.let(TrackChoice::decode) },
+        rememberedTiming = { trackMemoryKey?.let(trackMemory::subtitleTiming) },
+        saveTiming = { value -> trackMemoryKey?.let { trackMemory.saveSubtitleTiming(it, value) } },
     )
     val externalSubs: StateFlow<ExternalSubsState> = subtitleCoordinator.externalSubs
     val activeExternal: StateFlow<ActiveExternalSubtitle?> = subtitleCoordinator.activeExternal

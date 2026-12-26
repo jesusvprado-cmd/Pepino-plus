@@ -99,7 +99,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   tracks), not just the language, and restored on resume (castellano vs latino, forced vs full, two identical
   Spanish subtitles). A downloaded subtitle is remembered too and downloaded again on resume; it shows as soon as it is downloaded
   (automatic sync runs behind it, quietly), since waiting for the sync left the film without subtitles for a minute or
-  more. A remembered file subtitle waits for the text tracks instead of giving up on the first track list.
+  more. Its sync adjustment (by hand or automatic) is remembered too (`SavedTiming`) and reapplied, without
+  syncing again, only for the same subtitle and the same video file. A remembered file subtitle waits for the text tracks instead of giving up on the first track list.
 - Player track panel (audio, subtitles, playback): the chosen option only carries the green ✓; the veil and green
   text belong to the cursor (no green frame or fill on the selected option).
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use

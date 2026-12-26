@@ -15,6 +15,11 @@ interface TrackMemoryRepository {
 
     fun saveSubtitlesOff(mediaKey: String)
 
+    /** Ajuste de sincronización del subtítulo descargado (texto opaco del reproductor), o null para olvidarlo. */
+    fun subtitleTiming(mediaKey: String): String?
+
+    fun saveSubtitleTiming(mediaKey: String, value: String?)
+
     companion object {
         const val SUBTITLES_OFF = "off"
     }

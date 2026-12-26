@@ -63,6 +63,9 @@ internal class SubtitleCoordinator(
     private val experimentalSyncEnabled: Boolean = true,
     /** Subtítulo elegido a mano para este título: una pista del archivo, uno descargado o apagados. */
     private val rememberedSubtitle: () -> TrackChoice? = { null },
+    /** Ajuste guardado del subtítulo descargado: retraso, escala, cuál era y con qué archivo. */
+    private val rememberedTiming: () -> String? = { null },
+    private val saveTiming: (String?) -> Unit = {},
 ) {
     private val _externalSubs = MutableStateFlow<ExternalSubsState>(ExternalSubsState.Idle)
     val externalSubs: StateFlow<ExternalSubsState> = _externalSubs.asStateFlow()
@@ -207,7 +210,14 @@ internal class SubtitleCoordinator(
                     )
                     pendingCandidate = candidate
                     Log.i(TAG, "SUBTITLE_DOWNLOAD_SUCCESS ${externalContext(item)}")
-                    if (restoring) {
+                    val savedTiming = if (restoring) SavedTiming.decode(rememberedTiming()) else null
+                    if (savedTiming != null && savedTiming.matches(item, playingFileName())) {
+                        // Mismo subtítulo y mismo archivo: el ajuste que dejaste, sin volver a sincronizar.
+                        Log.i(TAG, "SUBTITLE_RESTORE timing offsetMs=${savedTiming.timing.offsetMs}")
+                        attachWithoutSync(candidate, quiet = true)
+                        _subtitleTiming.value = savedTiming.timing
+                        _syncStatus.value = SyncStatus.Manual(savedTiming.timing)
+                    } else if (restoring) {
                         // Antes esperaba a leer el archivo para sincronizar (a veces más de un minuto, o nunca si
                         // fallaba la red) y mientras no se veía ningún subtítulo: parecía que no lo recordaba.
                         attachWithoutSync(candidate, quiet = true)
@@ -254,6 +264,7 @@ internal class SubtitleCoordinator(
         val timing = _subtitleTiming.value.let { it.copy(offsetMs = it.offsetMs + deltaMs) }
         _subtitleTiming.value = timing
         _syncStatus.value = SyncStatus.Manual(timing)
+        rememberTiming(timing)
     }
 
     fun autoSyncNow() {
@@ -326,12 +337,19 @@ internal class SubtitleCoordinator(
         return result
     }
 
+    /** Se guarda con el subtítulo y el archivo: con otra fuente o con otro subtítulo el ajuste no vale. */
+    private fun rememberTiming(timing: SubtitleTiming) {
+        val item = currentExternal ?: return
+        saveTiming(SavedTiming(timing, "${item.provider}:${item.id}", playingFileName().orEmpty()).encode())
+    }
+
     private fun commitCandidate(candidate: PendingCandidate, timing: SubtitleTiming) {
         pendingCandidate = null
         currentExternal = candidate.item
         _activeExternal.value = candidate.active
         _subtitleTiming.value = timing
         _syncStatus.value = SyncStatus.Auto(timing)
+        rememberTiming(timing)
         _externalSubs.value = ExternalSubsState.Attached(candidate.active.label)
         notify(
             if (abs(timing.offsetMs) < 200 && timing.scale == 1.0) {
@@ -502,5 +520,22 @@ internal class SubtitleCoordinator(
     private companion object {
         const val AUTO_LATINO_RETRIES = 3
         const val TAG = "SubSync"
+    }
+}
+
+/** Ajuste de sincronización recordado: «retraso|escala|proveedor:id|archivo». */
+internal data class SavedTiming(val timing: SubtitleTiming, val subtitle: String, val fileName: String) {
+    fun encode() = "${timing.offsetMs}|${timing.scale}|$subtitle|$fileName"
+
+    fun matches(item: ExternalSubtitle, playingFileName: String?) =
+        subtitle == "${item.provider}:${item.id}" && fileName == playingFileName.orEmpty()
+
+    companion object {
+        fun decode(raw: String?): SavedTiming? {
+            val parts = raw?.split("|", limit = 4)?.takeIf { it.size == 4 } ?: return null
+            val offset = parts[0].toLongOrNull() ?: return null
+            val scale = parts[1].toDoubleOrNull() ?: return null
+            return SavedTiming(SubtitleTiming(offset, scale), parts[2], parts[3])
+        }
     }
 }

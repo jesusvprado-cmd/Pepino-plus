@@ -29,6 +29,12 @@ class TrackMemoryRepositoryImpl @Inject constructor(
         prefs().edit().putString(key("s", mediaKey), TrackMemoryRepository.SUBTITLES_OFF).apply()
     }
 
+    override fun subtitleTiming(mediaKey: String): String? = prefs().getString(key("t", mediaKey), null)
+
+    override fun saveSubtitleTiming(mediaKey: String, value: String?) {
+        prefs().edit().apply { if (value == null) remove(key("t", mediaKey)) else putString(key("t", mediaKey), value) }.apply()
+    }
+
     private fun prefs() = context.getSharedPreferences(
         "track_memory_${profiles.active.value.id}",
         Context.MODE_PRIVATE,
