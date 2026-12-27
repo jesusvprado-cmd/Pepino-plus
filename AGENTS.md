@@ -155,6 +155,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Tráiler» and «Más» are text only (owner's request: mixed icons looked uneven).
   Without the cursor they are white, not grey, and the lower half of the backdrop gets an extra left-to-right veil
   (masked to the bottom half), so the buttons read over bright images while the top right of the image stays clear.
+- Details of a series: logo, buttons, seasons and the episode row (with title and duration) fit on screen together, so
+  going down to the episodes barely scrolls and never cuts the logo (it used to rise 64 dp): 28 dp top padding (44 for
+  movies), 12 dp before the seasons, `ProvideMinimalScroll(margin = 56.dp)`.
 - Details progress bar: 26 dp under the buttons (the cursor pill made it look glued to «Reanudar»); only «Quedan 21 min» beside it, no episode code (the button above already says «Reanudar T7:E2»).
   Details rows that grow with the cursor leave room for it: 28 dp between episodes and collection posters, 24 dp
   between cast cards, so the focused one never touches its neighbours.

@@ -303,12 +303,15 @@ private fun DetailsContent(
 
         val pageScroll = rememberScrollState()
         val pageScope = rememberCoroutineScope()
-        ProvideMinimalScroll(margin = 72.dp) {
+        // En las series, logo, botones, temporadas y episodios (con su título y duración) caben juntos en pantalla: al
+        // bajar a los episodios la página casi no sube y el logo no se corta (antes subía 64 dp y lo cortaba). Por eso
+        // menos aire arriba y antes de las temporadas, y el margen justo para el texto bajo el episodio (56 dp).
+        ProvideMinimalScroll(margin = 56.dp) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(pageScroll)
-                .padding(top = 44.dp, bottom = 72.dp),
+                .padding(top = if (state.isSeries) 28.dp else 44.dp, bottom = 72.dp),
         ) {
             InfoBlock(
                 details = state.details,
@@ -331,7 +334,7 @@ private fun DetailsContent(
             )
 
             if (state.isSeries) {
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(12.dp))
                 SeasonsAndEpisodes(
                     state = state,
                     interactive = !panelOpen && !actionsOpen && episodeMenu == null,
