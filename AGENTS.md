@@ -180,6 +180,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   off the screen with no way to reach it.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
   best source's media badges.
+- Details text sizes, like Netflix (logo and buttons stand out, the rest is small and light): the «★ …» line and the
+  synopsis 14 sp, normal weight (the synopsis grey, `TextSecondary`); buttons stay 16 sp; season tabs 14 sp; «0/13
+  vistos» 12 sp; episode titles 14 sp not bold and their duration/date 12 sp.
 - The exit prompt (Back in the Inicio menu, `ExitConfirmationDialog`) is not a menu box: «¿Salir de Pepino+?» centred
   over the dimmed screen and two text buttons in a row, «Volver» and «Salir», with the tabs' pill; no logo, no icons,
   the cursor starts on «Volver» (owner's request: the list box looked cheap).

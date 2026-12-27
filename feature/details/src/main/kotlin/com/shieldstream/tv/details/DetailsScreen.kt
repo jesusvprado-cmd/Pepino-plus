@@ -631,8 +631,9 @@ private fun InfoBlock(
 private fun Synopsis(text: String, onCut: (Boolean) -> Unit) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.9f),
-        style = MaterialTheme.typography.bodyLarge,
+        // 14 sp en gris (antes 16 en blanco): se lee sin cargar la pantalla.
+        color = AppColors.TextSecondary,
+        style = MaterialTheme.typography.bodyMedium,
         maxLines = SYNOPSIS_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { onCut(it.hasVisualOverflow) },
@@ -1288,19 +1289,20 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
     FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
         item.rating?.takeIf { it > 0f }?.let {
-            Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(4.dp))
             Text(
                 // Nota con un decimal y coma («8,3»), como en el Inicio; antes, «83 % valoración».
                 text = String.format(Lang.locale, "%.1f", it),
                 color = AppColors.Accent,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                // 14 sp y sin negrita (antes 16 en negrita): pequeña y fina, como en Netflix; lo grande es el logo.
+                style = MaterialTheme.typography.bodyMedium,
             )
             if (facts.isNotEmpty()) MetaDot()
         }
         facts.forEachIndexed { index, fact ->
             if (index > 0) MetaDot()
-            Text(fact, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            Text(fact, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
         }
     }
         (state.sources as? SourcesState.Ready)?.sources?.firstOrNull {
@@ -1316,7 +1318,7 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
 
 @Composable
 private fun MetaDot() {
-    Text("  ·  ", color = AppColors.TextTertiary, style = MaterialTheme.typography.bodyLarge)
+    Text("  ·  ", color = AppColors.TextTertiary, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -1418,7 +1420,7 @@ private fun SeasonsAndEpisodes(
                     Text(
                         text = localizedStringResource(StringsR.string.details_watched_count_short, watched, loadedEpisodes.size),
                         color = WatchedCountColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     )
                 }
             }
@@ -1429,7 +1431,7 @@ private fun SeasonsAndEpisodes(
                 Text(
                     text = localizedStringResource(StringsR.string.details_watched_count_short, watched, loadedEpisodes.size),
                     color = WatchedCountColor,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     modifier = Modifier.padding(start = 56.dp, bottom = 2.dp),
                 )
             }
@@ -1506,7 +1508,8 @@ private fun SeasonChip(
             selected && !rowFocused -> FocusStyle.Content
             else -> AppColors.TextPrimary
         },
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+        // 14 sp (antes 16): las temporadas no compiten con los botones.
+        style = MaterialTheme.typography.bodyMedium,
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(20.dp))
@@ -1604,7 +1607,8 @@ private fun EpisodeCard(
                 selected -> Color.White
                 else -> AppColors.TextSecondary
             },
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            // Sin negrita (antes en negrita), como el resto de títulos bajo las imágenes.
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1621,7 +1625,7 @@ private fun EpisodeCard(
             ).joinToString(" · ")
         }
         if (metadata.isNotEmpty()) {
-            Text(metadata, color = Grey, style = MaterialTheme.typography.bodySmall)
+            Text(metadata, color = Grey, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp))
         }
     }
 }
