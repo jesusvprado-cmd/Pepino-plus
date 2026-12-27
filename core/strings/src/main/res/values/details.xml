@@ -34,7 +34,6 @@
     <string name="details_no_sources_available_for_this_right_now">No sources available for this right now</string>
     <string name="details_next_episode_label">S%1$d:E1</string>
     <string name="details_sources_load_error">Couldn\'t load sources: %1$s</string>
-    <string name="details_coming_soon">Coming soon: %1$s</string>
     <string name="details_resume_episode">Resume%1$s</string>
     <string name="details_play_episode">Play%1$s</string>
     <string name="details_season_watched">S%1$d watched</string>

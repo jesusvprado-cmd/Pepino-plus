@@ -34,7 +34,6 @@
     <string name="details_no_sources_available_for_this_right_now">No hay fuentes disponibles para esto ahora mismo</string>
     <string name="details_next_episode_label">T%1$d:E1</string>
     <string name="details_sources_load_error">No se pudieron cargar las fuentes: %1$s</string>
-    <string name="details_coming_soon">Próximamente: %1$s</string>
     <string name="details_resume_episode">Reanudar%1$s</string>
     <string name="details_play_episode">Reproducir%1$s</string>
     <string name="details_season_watched">T%1$d vista</string>

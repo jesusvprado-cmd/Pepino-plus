@@ -537,22 +537,7 @@ private fun InfoBlock(
 
         MetaRow(details, state)
         // Sin «Creada por» / «Dirigida por» (a petición del dueño): está en «Reparto y equipo».
-        details.nextEpisode?.let { next ->
-            val nextCode = next.localizedCode()
-            val release = remember(next, nextCode) {
-                listOf(nextCode, next.title, formatEpisodeDate(next.airDate, includeYear = true))
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · ")
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = localizedStringResource(StringsR.string.details_coming_soon, release),
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // Sin la línea «Próximamente: T2:E5 · …» (a petición del dueño): la fecha ya sale en la miniatura del episodio.
         Spacer(Modifier.height(12.dp))
         Synopsis(
             text = item.overview.ifBlank { details.tagline.orEmpty() },
