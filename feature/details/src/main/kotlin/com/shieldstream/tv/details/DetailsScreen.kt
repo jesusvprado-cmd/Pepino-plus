@@ -1554,6 +1554,9 @@ private fun EpisodeCard(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                // Crece desde el borde de abajo de la imagen (no desde el centro): ese borde no se mueve, así que la
+                // página no tiene que bajar «un poquito» al ponerse el cursor encima (crecía 4 dp y la empujaba).
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.75f)
             },
     ) {
         Box(
