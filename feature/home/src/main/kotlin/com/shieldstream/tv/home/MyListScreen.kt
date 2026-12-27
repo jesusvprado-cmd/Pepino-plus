@@ -157,9 +157,11 @@ fun MyListScreen(
                         onClick = { onItemClick(item) },
                         onFocused = { lastCardKey = item.key },
                         onLongClick = { menuItem = item },
-                        // Sin la etiqueta «3 NUEVOS» encima (a petición del dueño): carátula limpia.
+                        // Sin la etiqueta «3 NUEVOS» encima (a petición del dueño): carátula limpia; los episodios
+                        // nuevos se dicen debajo, en lugar de «año · género».
                         width = PosterWidth,
                         showCaption = true,
+                        captionNewEpisodes = s.newEpisodeCounts[item.key] ?: 0,
                         modifier = Modifier
                             // ◀ ▶ en los bordes de una fila no deben saltar a los filtros de arriba.
                             .focusProperties {

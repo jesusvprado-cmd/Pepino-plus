@@ -37,6 +37,9 @@ interface CatalogRepository {
      */
     suspend fun searchOutsideKids(query: String): List<CatalogItem> = emptyList()
 
+    /** Logo del título (el de España primero, como en la ficha), para la cabecera de las filas. Null si no hay. */
+    suspend fun titleLogo(item: CatalogItem): String? = null
+
     suspend fun getDetails(item: CatalogItem): CatalogDetails
 
     suspend fun getItem(type: MediaType, id: String): CatalogItem?

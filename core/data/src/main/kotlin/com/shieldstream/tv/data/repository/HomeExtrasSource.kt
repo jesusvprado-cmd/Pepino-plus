@@ -444,7 +444,9 @@ class HomeExtrasSource @Inject constructor(
     ): List<Pair<String, suspend () -> List<CatalogItem>>> {
         val since = Calendar.getInstance().apply { add(Calendar.YEAR, -5) }.let { isoDate(it.time) }
         val today = isoDate(Date())
-        val allTime = SharedRow { load(acclaimed(allTimeVotes), n.single) }
+        // Solo las que tienen más de 5 años: las recientes van en «De los últimos años». Sin esto se colaban estrenos
+        // de este año con muchos votos de golpe («Super Mario Galaxy», «Obsession»).
+        val allTime = SharedRow { load(acclaimed(allTimeVotes) + mapOf("$dateField.lte" to since), n.single) }
         val recent = SharedRow {
             val shown = allTime.get().map { it.key }.toSet()
             // Una página más: se quitan las que ya están en «De todos los tiempos».

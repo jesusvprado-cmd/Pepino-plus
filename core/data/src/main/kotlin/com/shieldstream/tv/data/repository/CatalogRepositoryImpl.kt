@@ -330,6 +330,20 @@ class CatalogRepositoryImpl @Inject constructor(
             ) + extra,
         ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
 
+    /** Logos ya buscados («» = no tiene): la cabecera de las filas lo pide al pararse en cada carátula. */
+    private val titleLogos = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    override suspend fun titleLogo(item: CatalogItem): String? {
+        titleLogos[item.key]?.let { return it.ifEmpty { null } }
+        val id = item.id.toIntOrNull() ?: return null
+        val logo = runCatching {
+            if (item.type == MediaType.TV) tmdb.tvDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language) }
+            else tmdb.movieDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language) }
+        }.getOrElse { return null } // Sin red no se guarda: se vuelve a intentar la próxima vez.
+        titleLogos[item.key] = logo.orEmpty()
+        return logo
+    }
+
     override suspend fun getDetails(item: CatalogItem): CatalogDetails {
         val id = item.id.toIntOrNull() ?: return CatalogDetails(item)
         return if (item.type == MediaType.TV) {

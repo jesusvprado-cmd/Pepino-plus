@@ -135,6 +135,7 @@ fun PosterCard(
     onLongClick: (() -> Unit)? = null,
     newEpisodeCount: Int = 0,
     showCaption: Boolean = false,
+    captionNewEpisodes: Int = 0,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -198,7 +199,7 @@ fun PosterCard(
     } else {
         Column(Modifier.zIndex(if (focused) 1f else 0f).width(width)) {
             poster(modifier)
-            PosterCaption(item, focused, scale, width, window)
+            PosterCaption(item, focused, scale, width, window, captionNewEpisodes)
         }
     }
 }
@@ -214,6 +215,7 @@ internal fun PosterCaption(
     scale: Float,
     width: Dp,
     window: com.shieldstream.tv.model.ReleaseWindow? = null,
+    newEpisodes: Int = 0,
 ) {
     // Las listas de TMDB solo traen el número del género: se traduce aquí, al idioma de la app.
     val genreRes = remember(item.genres, item.genreIds) {
@@ -225,9 +227,11 @@ internal fun PosterCaption(
         com.shieldstream.tv.model.ReleaseWindow.UPCOMING -> localizedStringResource(R.string.poster_coming_soon)
         else -> null
     }
+    // Mi lista: los episodios nuevos de la serie van en lugar de «año · género», en blanco para que se vean.
+    val newText = if (newEpisodes > 0) localizedPluralResource(R.plurals.home_new_episodes_count, newEpisodes, newEpisodes) else null
     // Sin fuentes todavía se dice por qué en lugar del género.
-    val details = remember(item.year, genre, note) {
-        note ?: listOfNotNull(item.year?.toString(), genre).joinToString(" · ")
+    val details = remember(item.year, genre, note, newText) {
+        newText ?: note ?: listOfNotNull(item.year?.toString(), genre).joinToString(" · ")
     }
     Column(
         Modifier
@@ -251,7 +255,7 @@ internal fun PosterCaption(
         )
         Text(
             text = details,
-            color = AppColors.TextTertiary,
+            color = if (newText != null) Color.White else AppColors.TextTertiary,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             maxLines = 1,

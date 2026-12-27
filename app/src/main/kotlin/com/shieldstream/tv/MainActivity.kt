@@ -77,6 +77,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository
 
+    @Inject
+    lateinit var catalog: com.shieldstream.tv.domain.CatalogRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrace.mark("Activity.onCreate")
         super.onCreate(savedInstanceState)
@@ -101,6 +104,7 @@ class MainActivity : ComponentActivity() {
             val releaseLookup = remember { com.shieldstream.tv.ui.component.ReleaseWindowLookup(releaseMap, releaseWindows::request) }
             CompositionLocalProvider(
                 com.shieldstream.tv.ui.component.LocalReleaseWindows provides releaseLookup,
+                com.shieldstream.tv.ui.component.LocalTitleLogos provides catalog::titleLogo,
                 LocalLightweightUi provides lightweightUi,
                 LocalSoftBackdrops provides softBackdrops,
                 LocalHighResBackdrops provides highResBackdrops,

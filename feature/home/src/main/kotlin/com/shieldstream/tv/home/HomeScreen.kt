@@ -118,6 +118,7 @@ import com.shieldstream.tv.ui.theme.LocalSoftBackdrops
 import com.shieldstream.tv.ui.theme.LocalHighResBackdrops
 import com.shieldstream.tv.model.BackdropUrls
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.heightIn
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -833,16 +834,22 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
     // Con el título en dos líneas, la sinopsis se queda en dos para que todo quepa en la cabecera.
     var titleLines by remember(item.key) { mutableIntStateOf(1) }
     Column {
-        Text(
-            text = item.title,
-            // Antes 44 sp (el de las portadas): al bajar por las filas o dentro de una categoría se veía demasiado
-            // grande. 32 sp, como el título de la ficha.
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { titleLines = it.lineCount },
-        )
+        // El logo del título, como en la portada y la ficha; si no tiene o es demasiado oscuro, el título escrito.
+        val logo = com.shieldstream.tv.ui.component.TitleLogoOr(
+            item = item,
+            modifier = Modifier.widthIn(max = 340.dp).heightIn(max = 76.dp),
+        ) {
+            Text(
+                text = item.title,
+                // Antes 44 sp (el de las portadas): al bajar por las filas o dentro de una categoría se veía demasiado
+                // grande. 32 sp, como el título de la ficha.
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { titleLines = it.lineCount },
+            )
+        }
         Spacer(Modifier.height(8.dp))
         val newLabel = if (newCount > 0) localizedPluralResource(StringsR.plurals.home_new_episodes_count, newCount, newCount) else null
         Text(
@@ -869,7 +876,8 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
             style = MaterialTheme.typography.bodyMedium,
             color = AppColors.TextSecondary,
             // Con el título en dos líneas o la línea del último episodio, una línea menos de sinopsis para caber.
-            maxLines = if (titleLines > 1 || !latestLabel.isNullOrEmpty()) 2 else 3,
+            // El logo ocupa como un título de dos líneas.
+            maxLines = if (logo || titleLines > 1 || !latestLabel.isNullOrEmpty()) 2 else 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 520.dp),
         )
