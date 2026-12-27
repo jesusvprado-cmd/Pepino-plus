@@ -55,7 +55,7 @@ fun TitleLogoOr(
         model = request,
         contentDescription = item.title,
         contentScale = ContentScale.Fit,
-        alignment = Alignment.TopStart,
+        alignment = Alignment.BottomStart,
         modifier = modifier,
         onError = { failed = true },
         onSuccess = { state ->

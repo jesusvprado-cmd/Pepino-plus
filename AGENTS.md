@@ -57,8 +57,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Rows backdrop (`HeroBackdrop`, behind `RowsBrowser`): the whole screen, dark on the left for the text and darkening
   from the middle down to ~88 % behind the posters (it used to cover only the top right and leave a flat black third).
 - Rows header title is the title's TMDB logo (`TitleLogoOr`, `CatalogRepository.titleLogo`, same choice as Details),
-  up to 340×76 dp, with the synopsis cut to 2 lines; the written title when there is no logo or it is too dark to read
-  (average brightness of its visible pixels < 0.28). Nothing is drawn while it is looked up, so text never jumps to logo.
+  up to 340×76 dp, always in the same 76 dp slot aligned bottom left (logo, one- or two-line written title, or empty
+  while it is looked up), and the synopsis is always exactly 2 lines: the header never changes height, so the rows
+  below never move (they used to jump with each logo). The written title when there is no logo or it is too dark to
+  read (average brightness of its visible pixels < 0.28).
 - Mi lista: a series with new episodes says «3 episodios nuevos» under its poster, in white, instead of «year · genre».
 - «Aclamadas · De todos los tiempos» only takes titles older than 5 years (newer ones are in «De los últimos años»):
   this year's releases with a burst of votes crept in.
