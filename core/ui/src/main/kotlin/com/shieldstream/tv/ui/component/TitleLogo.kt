@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
@@ -21,11 +23,11 @@ import java.util.concurrent.ConcurrentHashMap
 /** Busca el logo de un título (CatalogRepository.titleLogo); lo da MainActivity. */
 val LocalTitleLogos = staticCompositionLocalOf<(suspend (CatalogItem) -> String?)?> { null }
 
-/** Logos ya medidos: true = demasiado oscuro para leerse sobre el fondo (se pone el título escrito). */
+/** Logos ya medidos: true = demasiado oscuro para leerse sobre el fondo (se pinta en blanco). */
 private val darkLogos = ConcurrentHashMap<String, Boolean>()
 
 /**
- * Logo del título, si lo tiene y se lee bien; si no, [fallback] (el título escrito). Mientras se busca no se pinta
+ * Logo del título (en blanco si es negro); si no tiene o no carga, [fallback] (el título escrito). Mientras se busca no se pinta
  * nada, para que no salte del texto al logo. Devuelve si se ve el logo.
  */
 @Composable
@@ -42,8 +44,11 @@ fun TitleLogoOr(
     // null = aún buscando; "" = no tiene.
     val url by produceState<String?>(initialValue = null, item.key) { value = lookup(item).orEmpty() }
     val current = url ?: return false
-    var failed by remember(current) { mutableStateOf(current.isEmpty() || darkLogos[current] == true) }
-    var shown by remember(current) { mutableStateOf(darkLogos[current] == false) }
+    var failed by remember(current) { mutableStateOf(current.isEmpty()) }
+    // Un logo negro (como el de «Yo soy Rocky») no se leería sobre el fondo oscuro: se pinta en blanco, como hacen
+    // las plataformas, en vez de cambiarlo por el título escrito.
+    var dark by remember(current) { mutableStateOf(darkLogos[current] == true) }
+    var shown by remember(current) { mutableStateOf(darkLogos[current] != null) }
     if (failed) {
         fallback()
         return false
@@ -56,23 +61,16 @@ fun TitleLogoOr(
         contentDescription = item.title,
         contentScale = ContentScale.Fit,
         alignment = Alignment.BottomStart,
+        colorFilter = if (dark) ColorFilter.tint(Color.White) else null,
+        // Hasta saber si es oscuro no se enseña: un logo negro no asoma un instante antes de volverse blanco.
+        alpha = if (shown) 1f else 0f,
         modifier = modifier,
         onError = { failed = true },
         onSuccess = { state ->
-            val known = darkLogos[current]
-            if (known != null) {
-                failed = known
-                shown = !known
-            } else {
-                val bitmap = (state.result.drawable as? BitmapDrawable)?.bitmap
-                if (bitmap == null) shown = true
-                else {
-                    val dark = isDark(bitmap)
-                    darkLogos[current] = dark
-                    failed = dark
-                    shown = !dark
-                }
-            }
+            val known = darkLogos[current] ?: (state.result.drawable as? BitmapDrawable)?.bitmap
+                ?.let(::isDark)?.also { darkLogos[current] = it } ?: false
+            dark = known
+            shown = true
         },
     )
     return shown
