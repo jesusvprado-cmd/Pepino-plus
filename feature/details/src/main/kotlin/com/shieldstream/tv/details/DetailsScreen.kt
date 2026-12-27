@@ -520,8 +520,8 @@ private fun InfoBlock(
                 contentDescription = item.title,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
-                // Antes, hasta 110 × 420 dp: se veía demasiado grande.
-                modifier = Modifier.heightIn(max = 80.dp).widthIn(max = 320.dp),
+                // Antes, hasta 110 × 420 dp y luego 80 dp de alto: 70 deja sitio a los episodios sin que la página suba.
+                modifier = Modifier.heightIn(max = 70.dp).widthIn(max = 300.dp),
             )
         } else {
             Text(
@@ -1547,16 +1547,14 @@ private fun EpisodeCard(
     LaunchedEffect(focused) { if (focused) onFocused() }
     val scale by animateFloatAsState(if (focused) FocusStyle.PosterScale else 1f, label = "episodeScale")
     val shape = RoundedCornerShape(6.dp)
+    // 180 dp (antes 200): con todo un poco más pequeño, el episodio crece con el cursor sin empujar la página.
     Column(
         modifier
-            .width(200.dp)
+            .width(180.dp)
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                // Crece desde el borde de abajo de la imagen (no desde el centro): ese borde no se mueve, así que la
-                // página no tiene que bajar «un poquito» al ponerse el cursor encima (crecía 4 dp y la empujaba).
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.75f)
             },
     ) {
         Box(
