@@ -78,7 +78,10 @@ fun TitleLogoOr(
     return shown
 }
 
-/** Brillo medio de los píxeles visibles del logo: por debajo de ~0,28 no se lee sobre el fondo oscuro. */
+/**
+ * Brillo medio de los píxeles visibles del logo, contando el canal más fuerte de cada uno (no la luminancia: un rojo
+ * vivo como el de Spider-Man se lee bien pero su luminancia es baja). Por debajo de 0,3 es negro o casi.
+ */
 internal fun isDark(bitmap: Bitmap): Boolean {
     val stepX = maxOf(1, bitmap.width / 60)
     val stepY = maxOf(1, bitmap.height / 30)
@@ -93,12 +96,12 @@ internal fun isDark(bitmap: Bitmap): Boolean {
                 val r = (p shr 16) and 0xFF
                 val g = (p shr 8) and 0xFF
                 val b = p and 0xFF
-                sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+                sum += maxOf(r, g, b) / 255.0
                 count++
             }
             x += stepX
         }
         y += stepY
     }
-    return count > 0 && sum / count < 0.28
+    return count > 0 && sum / count < 0.3
 }
