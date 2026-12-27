@@ -396,21 +396,30 @@ class HomeExtrasSource @Inject constructor(
      * «Plataformas»: una fila por plataforma con lo más popular incluido en su suscripción en España (no alquiler ni
      * compra). Varios id por plataforma porque TMDB tiene más de uno (Netflix con anuncios, HBO Max y Max…).
      */
-    private fun platformRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> =
-        PLATFORMS.map { (name, ids) ->
+    private fun platformRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
+        // Cada título sale en una sola plataforma, la primera de la lista donde está (antes «El mentalista» o «Ley y
+        // orden» salían en Netflix, Prime Video y Max y parecía el mismo catálogo). Las de abajo piden una página más
+        // por cada plataforma de arriba, para llenar los huecos de lo que se quita.
+        val rows = ArrayList<SharedRow>()
+        PLATFORMS.forEachIndexed { index, (_, ids) ->
             val extra = POPULAR + mapOf(
                 "with_watch_providers" to ids,
                 "watch_region" to "ES",
                 "with_watch_monetization_types" to "flatrate",
             )
-            name to suspend {
-                when (filter) {
-                    HomeFilter.MOVIES -> movies(Query(), extra, 1, 1, n.single)
-                    HomeFilter.TV -> series(Query(), extra, 1, 1, n.single)
-                    HomeFilter.ALL -> mix(movies(Query(), extra, 1, 1, n.half), series(Query(), extra, 1, 1, n.half))
+            val above = rows.toList()
+            rows += SharedRow {
+                val own = when (filter) {
+                    HomeFilter.MOVIES -> movies(Query(), extra, 1, 1, n.single + index)
+                    HomeFilter.TV -> series(Query(), extra, 1, 1, n.single + index)
+                    HomeFilter.ALL -> mix(movies(Query(), extra, 1, 1, n.half + index), series(Query(), extra, 1, 1, n.half + index))
                 }
+                val shown = above.flatMap { it.get() }.map { it.key }.toSet()
+                own.filter { it.key !in shown }
             }
         }
+        return PLATFORMS.mapIndexed { index, (name, _) -> name to suspend { rows[index].get() } }
+    }
 
     private fun acclaimedRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> = when (filter) {
         HomeFilter.ALL -> listOf(
