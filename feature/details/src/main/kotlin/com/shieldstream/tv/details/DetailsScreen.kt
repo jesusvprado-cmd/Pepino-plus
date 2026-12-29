@@ -1846,11 +1846,9 @@ private fun ProviderHeader(name: String, count: Int, cached: Int, expanded: Bool
             style = MaterialTheme.typography.bodyMedium,
         )
         if (note == null && cached > 0) {
-            Text(
-                "  ·  " + localizedPluralResource(StringsR.plurals.details_instant_count, cached, cached),
-                color = secondary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            // «22 fuentes · 12 ⚡»: el mismo rayo fino que las fuentes, en vez de «12 al instante».
+            Text("  ·  $cached ", color = secondary, style = MaterialTheme.typography.bodyMedium)
+            Icon(LineIcons.Bolt, contentDescription = null, tint = secondary, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -1943,11 +1941,12 @@ private fun SourceRow(
 /** «Al instante»: la fuente está ya en el servicio debrid y empieza al momento. Solo texto en verde (es un estado). */
 @Composable
 private fun CachedPill() {
-    Text(
-        localizedStringResource(StringsR.string.player_source_instant),
-        color = AppColors.Accent,
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-        maxLines = 1,
+    // Rayo fino en vez de «Al instante» (a petición del dueño): sale al momento.
+    Icon(
+        LineIcons.Bolt,
+        contentDescription = localizedStringResource(StringsR.string.player_source_instant),
+        tint = AppColors.Accent,
+        modifier = Modifier.size(18.dp),
     )
 }
 

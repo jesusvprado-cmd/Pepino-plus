@@ -171,9 +171,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
   panel has no box (like «Más»): the Details dimmed to 92 % and, on the right, the title «Elegir fuente» (22 sp, not
   bold), «Mostrar todas» and «Solo en español» as plain words (pill only under the cursor, ✓ when on) and the list.
-  No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No
-  bolt icons or chevron: a provider says «12 fuentes · 5 al instante» and opens/closes with OK; a cached source says
-  «Al instante» in green text (a state), not a solid pill. Media badges stay text only.
+  No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,
+  `AppColors.Accent`; owner's choice over the «Al instante» text, the old filled bolt was too heavy), and a provider
+  says «12 fuentes · 5 ⚡» with the same bolt in grey; it opens/closes with OK. Media badges stay text only.
 - Details: holding OK on an episode plays it like OK (no options menu: download, watched and rating are in «Más»,
   which acts on the last focused episode). «Más» has no «Episodio al azar».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the

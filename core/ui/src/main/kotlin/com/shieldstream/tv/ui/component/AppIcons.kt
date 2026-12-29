@@ -157,6 +157,9 @@ object LineIcons {
             "M4,17H7 M11,17H20 M11,17A2,2 0,1 1,7,17A2,2 0,1 1,11,17Z",
     )
 
+    /** Rayo fino: la fuente sale al momento (ya está en el debrid). */
+    val Bolt = line("line_bolt", "M13,3L5.5,13.5H11.5L10.5,21L18.5,10.5H12.5Z")
+
     private fun line(name: String, path: String): ImageVector =
         ImageVector.Builder(
             name = name,
