@@ -335,7 +335,7 @@ private fun DetailsContent(
             )
 
             if (state.isSeries) {
-                Spacer(Modifier.height(12.dp))
+                // Sin aire extra: el hueco fijo del aviso de fuentes ya separa los botones de las temporadas.
                 SeasonsAndEpisodes(
                     state = state,
                     interactive = !panelOpen && !actionsOpen && episodeMenu == null,
@@ -618,9 +618,11 @@ private fun InfoBlock(
                 )
             }
         }
-        // Con barra, lo que ganó arriba se quita aquí, para que lo de abajo no baje.
-        Spacer(Modifier.height(if (resumable) 0.dp else 12.dp))
-        SourcesStatus(state)
+        // Hueco fijo para el aviso de fuentes («No hay fuentes en español…»), esté o no: así nada se mueve cuando
+        // aparece o se va (antes «Buscando fuentes…» salía un segundo y al irse subía el reparto).
+        Box(Modifier.height(if (resumable) 24.dp else 28.dp), contentAlignment = Alignment.BottomStart) {
+            SourcesStatus(state)
+        }
     }
 }
 
@@ -1325,24 +1327,25 @@ private fun MetaDot() {
 @Composable
 private fun SourcesStatus(state: DetailsUiState.Content) {
     state.message?.let {
-        Text(it, color = Grey, style = MaterialTheme.typography.bodyMedium)
+        Text(it, color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         return
     }
     when (val s = state.sources) {
         SourcesState.Idle -> Unit
-        SourcesState.Loading -> Text(localizedStringResource(StringsR.string.details_finding_sources), color = Grey, style = MaterialTheme.typography.bodyMedium)
-        is SourcesState.Error -> Text(s.message, color = Grey, style = MaterialTheme.typography.bodyMedium)
+        // Sin «Buscando fuentes…» (a petición del dueño): duraba un segundo y movía la ficha; se puede pulsar ya.
+        SourcesState.Loading -> Unit
+        is SourcesState.Error -> Text(s.message, color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         is SourcesState.Ready -> {
             val sources = state.sourceExclusions.filter(s.sources)
                 .filter { !state.spanishOnly || it.advertisesSpanishAudio }
                 .distinctBy { it.infoHash.lowercase() }
             val scope = state.selectedEpisode?.takeIf { state.isSeries }?.let { localizedStringResource(StringsR.string.details_for_episode, it.localizedCode()) }.orEmpty()
             when {
-                sources.isEmpty() && s.pending.isNotEmpty() -> Text(localizedStringResource(StringsR.string.details_finding_sources), color = Grey, style = MaterialTheme.typography.bodyMedium)
-                sources.isEmpty() && state.spanishOnly -> Text(localizedStringResource(StringsR.string.details_no_spanish_sources_available_for_this_profile), color = Grey, style = MaterialTheme.typography.bodyMedium)
+                sources.isEmpty() && s.pending.isNotEmpty() -> Unit
+                sources.isEmpty() && state.spanishOnly -> Text(localizedStringResource(StringsR.string.details_no_spanish_sources_available_for_this_profile), color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 sources.isEmpty() && s.sources.isNotEmpty() && !state.sourceExclusions.isEmpty ->
-                    Text(localizedStringResource(StringsR.string.details_no_sources_match_exclusions), color = Grey, style = MaterialTheme.typography.bodyMedium)
-                sources.isEmpty() -> Text(localizedStringResource(StringsR.string.details_no_sources_for, scope), color = Grey, style = MaterialTheme.typography.bodyMedium)
+                    Text(localizedStringResource(StringsR.string.details_no_sources_match_exclusions), color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                sources.isEmpty() -> Text(localizedStringResource(StringsR.string.details_no_sources_for, scope), color = Grey, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // Con fuentes no se dice nada aquí (a petición del dueño): el recuento está en la sección Fuentes.
                 else -> Unit
             }
