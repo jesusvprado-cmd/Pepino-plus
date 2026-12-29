@@ -109,8 +109,6 @@
     <string name="settings_accepts_all">Accepts all</string>
     <string name="settings_accepts_values">Accepts: %1$s</string>
     <string name="settings_accepts_none">Accepts none</string>
-    <string name="settings_excluded">Excluded</string>
-    <string name="settings_shown">Shown</string>
     <string name="settings_home">Home</string>
     <string name="settings_items_per_home_row">Items per home row</string>
     <string name="settings_items_per_home_row_explanation">Continue Watching always shows them all.</string>
@@ -139,7 +137,6 @@
     <string name="settings_sources_and_links_through_torrentio">Sources from Torrentio, Comet and the built-in searches.</string>
     <string name="settings_direct_connection_to_real_debrid">Direct connection to Real-Debrid.</string>
     <string name="settings_lightweight_ui">Lightweight UI</string>
-    <string name="settings_castellano_finder">Spanish sites, Castilian audio only.</string>
     <string name="settings_intro_always">Pepino+ intro every time</string>
     <string name="settings_intro_always_summary">Otherwise only after half an hour away.</string>
     <string name="settings_soft_backdrops">Soft backgrounds</string>
@@ -169,14 +166,6 @@
     <string name="settings_10_s_skips">10 s skips</string>
     <string name="settings_app_language">App language</string>
     <string name="settings_menus_titles_and_synopses_and_preferred_audio">Menus, titles and preferred audio.</string>
-    <string name="settings_on_5f22c1">On</string>
-    <string name="settings_off_25e189">Off</string>
-    <string name="settings_the_main_finder_like_in_stremio">The main finder, like in Stremio.</string>
-    <string name="settings_spanish_torrents_from_spanish_sites_dontorrent_mejortorrent">Spanish sites. Real-Debrid only.</string>
-    <string name="settings_bambi_s_own_finders_together_the_pirate">The Pirate Bay, Knaben and Nyaa.</string>
-    <string name="settings_own_anime_finder_cocoscrapers_real_debrid_only">Anime. Real-Debrid only.</string>
-    <string name="settings_comet_with_your_real_debrid_token_sent">Comet with your Real-Debrid.</string>
-    <string name="settings_any_stremio_addon_aiostreams_comet_mediafusion_paste">Add them in Other services → Stremio addon.</string>
     <string name="settings_player_buffer">Player buffer</string>
     <string name="settings_chosen_automatically_from_the_available_memory">Chosen from available memory.</string>
     <string name="settings_lightweight_5_s_back_buffer_up_to">Lightweight. ◀ ▶ to change.</string>

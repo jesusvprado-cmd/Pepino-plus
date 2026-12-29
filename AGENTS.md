@@ -276,6 +276,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   right, the disk with its arrows and «X libres de Y»: no explanation lines.
 - Settings → Sistema rows that open a screen show only the title and a › (no «OK para abrir», no explanation line);
   OK on the version row opens `AboutLogoScreen`: the big logo with the start-up animation, «Pepino+» and the version.
+- Settings → Fuentes: each source finder and each hideable source is its name plus a `SettingSwitch` (on = active /
+  shown); no «Activado/Desactivado» or «Se muestra/Oculta» words and no grey description line.
 - Switches (`SettingSwitch`): on = white knob on the right over a solid `AppColors.Success` track; off = white knob
   on the left over a grey track. Never the cursor green.
 - Settings texts are short: most options have no grey line at all (`OnOffCard`/`CyclingSettingCard` skip a blank
