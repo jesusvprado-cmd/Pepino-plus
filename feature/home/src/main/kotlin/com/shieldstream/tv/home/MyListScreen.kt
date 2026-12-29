@@ -98,7 +98,13 @@ fun MyListScreen(
         // Una sola fila (a petición del dueño: antes había título, dos filas con siete botones y un aviso): el tipo a la
         // izquierda y un botón de orden a la derecha, que con OK pasa al siguiente. Sin «Mi lista» (ya está en verde
         // arriba) ni «Mantén OK para opciones». Las series terminadas van al final en vez de un botón para ocultarlas.
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Como las pestañas de arriba: el globo solo bajo el cursor. El filtro elegido va en verde sin globo cuando el
+        // cursor está en las carátulas; con el cursor en esta fila, solo es verde donde está.
+        var rowFocused by remember { mutableStateOf(false) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.onFocusChanged { rowFocused = it.hasFocus },
+        ) {
             val current = when (val s = state) {
                 is MyListUiState.Content -> s.filter
                 is MyListUiState.Empty -> s.filter
@@ -109,7 +115,7 @@ fun MyListScreen(
                 MyListFilter.TV to localizedStringResource(StringsR.string.home_tv_shows),
                 MyListFilter.MOVIES to localizedStringResource(StringsR.string.home_movies),
             ).forEach { (f, label) ->
-                FilterChip(label = label, selected = f == current, onClick = { viewModel.setFilter(f) })
+                FilterChip(label = label, selected = f == current && !rowFocused, onClick = { viewModel.setFilter(f) })
                 Spacer(Modifier.width(8.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -225,26 +231,15 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
         Modifier
-            .background(
-                when {
-                    focused -> FocusStyle.Fill
-                    selected -> AppColors.SelectedFill
-                    else -> Color.White.copy(alpha = 0.08f)
-                },
-                RoundedCornerShape(50),
-            )
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(50))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 7.dp),
     ) {
         Text(
             label,
-            color = when {
-                focused -> FocusStyle.Content
-                selected -> AppColors.Selected
-                else -> Color.White
-            },
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = if (focused || selected) FocusStyle.Content else Color.White,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

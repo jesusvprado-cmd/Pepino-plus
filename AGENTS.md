@@ -120,7 +120,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
   short (non-looping) row never sends the cursor to another row.
 - Mi lista has one row above the posters: Todo · Series · Películas on the left and one «Orden: …» button on the right
-  that cycles Recientes → Nuevos primero → A-Z. No «Mi lista» title, no «Mantén OK para opciones» hint, no «Ocultar
+  that cycles Recientes → Nuevos primero → A-Z. They follow the tabs rule: no fill or bold, the pill only under the cursor;
+  the chosen filter is green text without pill while the cursor is on the posters, and only the focused word is green
+  while the cursor is in that row. No «Mi lista» title, no «Mantén OK para opciones» hint, no «Ocultar
   completadas»: finished shows simply go to the end (`EpisodeReleaseRepository.isComplete` first checks the local
   watched list, so it only asks TMDB for shows that are nearly finished).
 - «Elementos por fila» (Settings) applies to the Inicio sections and every category row: categories ask TMDB
