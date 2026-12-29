@@ -73,6 +73,25 @@ class UnwantedSourcesTest {
     }
 
     @Test
+    fun `a movie from another year is another movie`() {
+        fun other(name: String, year: Int, title: String, file: String? = null) =
+            UnwantedSources.isOtherYear(source(name).copy(fileName = file), year, listOf(title))
+        val sunrise = "Los juegos del hambre: Amanecer en la cosecha"
+        assertTrue(other("Hunger Games Mockingjay Part 2 (2015) VF2-ENG AC3 BluRay 1080p x264.GHT.mkv", 2026, sunrise))
+        assertTrue(other("The Hunger Games Collection", 2026, sunrise, file = "Hunger.Games.Mockingjay.2015.mkv"))
+        assertTrue(other("Hunger Games 2012-2026", 2026, sunrise, file = "Mockingjay (2015).mkv"))
+        assertFalse(other("Hunger Games 2012-2026", 2026, sunrise))
+        assertFalse(other("The Hunger Games Sunrise on the Reaping 2026 1080p 10bit WEBRip", 2026, sunrise))
+        assertFalse(other("The.Hunger.Games.Sunrise.on.the.Reaping.1080p.WEB", 2026, sunrise))
+        // Estreno entre dos años, y números que son parte del título o de la resolución.
+        assertFalse(other("Film.2025.1080p.WEB", 2026, "Film"))
+        assertFalse(other("Blade.Runner.2049.1080p.BluRay", 2017, "Blade Runner 2049"))
+        assertFalse(other("Blade.Runner.2049.2017.1080p.BluRay", 2017, "Blade Runner 2049"))
+        assertFalse(other("1917.1080p.BluRay", 2019, "1917"))
+        assertFalse(other("Film 1920x1080 WEB", 2026, "Film"))
+    }
+
+    @Test
     fun `zero seeds go away unless the debrid already has it`() {
         val base = source("Film.2025.1080p.WEB")
         assertTrue(UnwantedSources.isDead(base.copy(seeders = 0, isCached = false)))

@@ -67,6 +67,23 @@ object UnwantedSources {
     fun saysHomeRelease(source: StreamSource): Boolean =
         homeReleaseWords.containsMatchIn(source.title + " " + source.fileName.orEmpty())
 
+    private val yearInName = Regex("""(?<![\p{L}\p{N}])(?:19|20)\d{2}(?![\p{L}\p{N}])""")
+
+    /**
+     * Es otra película: su nombre dice un año que no es el de esta ([movieYear], con uno de margen por los estrenos
+     * entre dos años). Para «Amanecer en la cosecha» (2026) se ofrecía la primera «Sinsajo Parte 2 (2015)».
+     * Manda el nombre del archivo; si no trae año, el del torrent. Los números que son parte del título ([titles]:
+     * «1917», «Blade Runner 2049») no cuentan como año, y un pack «2012-2026» vale para lo que cae dentro.
+     */
+    fun isOtherYear(source: StreamSource, movieYear: Int, titles: List<String>): Boolean {
+        val inTitle = titles.flatMap(::yearsIn).toSet()
+        val years = (yearsIn(source.fileName.orEmpty()) - inTitle).ifEmpty { yearsIn(source.title) - inTitle }
+        if (years.isEmpty()) return false
+        return movieYear !in (years.min() - 1)..(years.max() + 1)
+    }
+
+    private fun yearsIn(text: String): Set<Int> = yearInName.findAll(text).map { it.value.toInt() }.toSet()
+
     fun isUnwanted(source: StreamSource): Boolean =
         isCinemaRip(source) || isLatinoOnly(source) || isOtherLanguage(source) || isDead(source)
 }

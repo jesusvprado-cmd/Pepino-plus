@@ -207,6 +207,7 @@ class CatalogRepositoryImpl @Inject constructor(
         val good = torrentio.streams("movie", imdb).streams
             .withoutOtherShows(item, checkRecentMovies = true)
             .mapNotNull { it.toStreamSource(item) }
+            .filterNot { s -> item.year?.let { UnwantedSources.isOtherYear(s, it, listOfNotNull(d.title, d.original_title)) } ?: false }
             .count { !UnwantedSources.isUnwanted(it) && (!strict || UnwantedSources.saysHomeRelease(it)) }
         Log.i("Catalog", "Portada: ${d.title} tiene $good enlaces buenos (estricto=$strict)")
         good > 0

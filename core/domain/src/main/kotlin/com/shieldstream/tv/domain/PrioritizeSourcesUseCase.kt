@@ -6,6 +6,7 @@ import com.shieldstream.tv.model.Quality
 import com.shieldstream.tv.model.withInferredQuality
 import com.shieldstream.tv.model.SpanishAudio
 import com.shieldstream.tv.model.StreamSource
+import com.shieldstream.tv.model.UnwantedSources
 import com.shieldstream.tv.model.VideoCodec
 
 class PrioritizeSourcesUseCase {
@@ -24,9 +25,13 @@ class PrioritizeSourcesUseCase {
         preferSpanish: Boolean = false,
         preferred: PreferredQuality = PreferredQuality.DV_4K,
         preferNebula: Boolean = false,
+        /** Solo en películas: quita las que dicen ser de otro año (ver [UnwantedSources.isOtherYear]). */
+        movieYear: Int? = null,
+        movieTitles: List<String> = emptyList(),
     ): List<StreamSource> {
         val sorted = sources
-            .filterNot(com.shieldstream.tv.model.UnwantedSources::isUnwanted)
+            .filterNot(UnwantedSources::isUnwanted)
+            .filterNot { movieYear != null && UnwantedSources.isOtherYear(it, movieYear, movieTitles) }
             .filterNot {
                 it.videoCodec == VideoCodec.AV1 && AV1_4K.containsMatchIn(it.title) &&
                     !it.title.contains("1080p", ignoreCase = true) && VideoCodec.AV1 !in hardwareVideoCodecs

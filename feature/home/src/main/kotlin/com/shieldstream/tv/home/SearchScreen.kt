@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -178,8 +179,9 @@ fun SearchScreen(
             .fillMaxSize()
             .background(AppColors.Background)
             // Al bajar desde el menú de arriba, el cursor va al teclado (a la «A»), no a la carátula que quede debajo
-            // de la lupa: antes caía en una de «Lo más visto hoy».
-            .focusProperties { enter = { firstKey } }
+            // de la lupa: antes caía en una de «Lo más visto hoy». Solo al bajar: si no, también desviaba al teclado el
+            // cursor que vuelve a la carátula al cerrar una ficha.
+            .focusProperties { enter = { if (it == FocusDirection.Down) firstKey else FocusRequester.Default } }
             .focusGroup(),
     ) {
         Column(

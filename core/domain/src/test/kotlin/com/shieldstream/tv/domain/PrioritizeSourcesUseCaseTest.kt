@@ -13,6 +13,14 @@ class PrioritizeSourcesUseCaseTest {
     private val prioritize = PrioritizeSourcesUseCase()
 
     @Test
+    fun `another movie of the saga is not offered even with better HDR`() {
+        val wrong = source(id = "wrong").copy(title = "Hunger Games Mockingjay Part 2 (2015)", hdrType = HdrType.DOLBY_VISION)
+        val right = source(id = "right").copy(title = "The Hunger Games Sunrise on the Reaping 2026 1080p")
+        val result = prioritize(listOf(wrong, right), supportedHdr = emptySet(), movieYear = 2026, movieTitles = listOf("Amanecer en la cosecha"))
+        assertEquals(listOf("right"), result.map { it.id })
+    }
+
+    @Test
     fun `hardware AV1 is not penalized or labelled as CPU decoding`() {
         val av1 = source(id = "av1", videoCodec = VideoCodec.AV1, softwareDecode = true)
         val hevc = source(id = "hevc", videoCodec = VideoCodec.HEVC)

@@ -764,6 +764,8 @@ class DetailsViewModel @Inject constructor(
                         preferSpanish = spanishFirst || spanishOnly,
                         preferred = preferredQuality,
                         preferNebula = true,
+                        movieYear = c.details.item.year.takeIf { episode == null },
+                        movieTitles = listOfNotNull(c.details.item.title, c.details.originalTitle),
                     )
                 }
                 // Keep provider parsing, snapshot construction, enrichment and sorting off the UI thread.

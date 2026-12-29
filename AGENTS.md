@@ -212,7 +212,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   under the cursor. A–Z with Ñ in 7 columns and the digits as their own row; «Espacio», ⌫ and «Borrar todo», then «QWERTY»
   and «Teclado del sistema» in grey. The field is as wide as the keyboard and has no box, only a thin line below; the words of
   the last two rows start under the «A» and end under the «G»; ⌫ is the outline `LineIcons.Backspace`. Posters fill their column. Recent searches sit above «Lo más visto hoy» and
-  store the title of the result opened, never what was typed.
+  store the title of the result opened, never what was typed. Coming down from the menu lands on the «A»; coming back from
+  Details lands on the poster that was opened.
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over `MoreMenuScrim`
@@ -356,6 +357,8 @@ bare CAM/TS only in capitals, because «.ts» is a file extension) and Latin-Ame
 nothing of castellano or the Spanish flag), and other languages: with the addon's flags one must be ES or EN (or
 MULTI); without flags only a name that says another language (FRENCH, ITA, Dublado…) and nothing of Spanish or English
 is dropped, since unlabelled releases are usually English.
+Movies also drop sources whose name says another year (`isOtherYear`, one year of slack, file name first; numbers in the
+title do not count): «Amanecer en la cosecha» (2026) offered «Mockingjay Part 2 (2015)» first because of its DV label.
 Sources with 0 seeds are dropped too unless the debrid already has them («Al instante»), which play anyway.
 Stremio addons that say things their own way are read too: `behaviorHints.cached` counts as «Al instante» (the Play
 fallback queue only keeps addon sources that are), `behaviorHints.videoSize` is the size, «1,5 GB» has a decimal

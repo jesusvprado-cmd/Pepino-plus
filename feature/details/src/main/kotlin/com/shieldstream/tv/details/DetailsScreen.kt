@@ -1988,7 +1988,7 @@ private fun ProviderHeader(name: String, count: Int, cached: Int, expanded: Bool
         Text(name, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
         val secondary = if (focused) FocusStyle.Content.copy(alpha = 0.8f) else Grey
         Text(
-            note ?: localizedStringResource(StringsR.string.details_source_count, count),
+            note ?: localizedPluralResource(StringsR.plurals.details_source_count, count, count),
             color = secondary,
             style = MaterialTheme.typography.bodyMedium,
         )

@@ -79,7 +79,7 @@ class DownloadPlanner @Inject constructor(
                         skipped++
                         return@forEachIndexed
                     }
-                    val source = runCatching { pickSource(item, episode, quality) }
+                    val source = runCatching { pickSource(item, originalTitle, episode, quality) }
                         .onFailure { Log.w(TAG, "Fuentes para descargar: ${it.message}") }
                         .getOrNull()
                     if (source == null) {
@@ -132,7 +132,7 @@ class DownloadPlanner @Inject constructor(
     }
 
     /** La misma elección que al reproducir (castellano primero, exclusiones, fuentes rotas), solo entre las cacheadas. */
-    private suspend fun pickSource(item: CatalogItem, episode: Episode?, quality: DownloadQuality): StreamSource? {
+    private suspend fun pickSource(item: CatalogItem, originalTitle: String?, episode: Episode?, quality: DownloadQuality): StreamSource? {
         val spanishFirst = settings.spanishFirst.first()
         val spanishOnly = settings.spanishOnlySources.first()
         val exclusions = settings.sourceExclusions.first()
@@ -159,6 +159,8 @@ class DownloadPlanner @Inject constructor(
             hardwareVideoCodecs = hardwareCodecs,
             preferSpanish = spanishFirst || spanishOnly,
             preferred = preferred,
+            movieYear = item.year.takeIf { episode == null },
+            movieTitles = listOfNotNull(item.title, originalTitle),
         )
             .filter { !it.isMarkedBroken(broken) && !exclusions.excludes(it) && (!spanishOnly || it.advertisesSpanishAudio) }
             .filter { it.isCached || it.directUrl != null }
