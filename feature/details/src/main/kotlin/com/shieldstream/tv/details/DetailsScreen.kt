@@ -768,15 +768,16 @@ private fun DetailsActions(
             if (state.mainProgress?.isResumable == true) {
                 MoreRow(localizedStringResource(StringsR.string.details_clear_progress), LineIcons.Close, { onClearProgress(key) })
             }
+            // Mismo orden que en series: visto, descargar, valorar, Mi lista.
+            DownloadMoreRow(download, onOpenOptions = { downloadMenu = true }, onDownloadAction = onDownloadAction)
+            val movie = TraktRatingTarget.Movie(item.id)
+            MoreRow(localizedStringResource(StringsR.string.details_more_rate_plain) + ratingSuffix(ratings?.overallRating), null, { onRate(movie) })
             MoreRow(
-                text = if (state.inMyList) localizedStringResource(StringsR.string.details_in_my_list) else localizedStringResource(StringsR.string.details_my_list),
-                icon = if (state.inMyList) AppIcons.Check else AppIcons.Add,
+                text = localizedStringResource(StringsR.string.details_my_list),
+                icon = null,
                 highlighted = state.inMyList,
                 onClick = onToggleMyList,
             )
-            DownloadMoreRow(download, onOpenOptions = { downloadMenu = true }, onDownloadAction = onDownloadAction)
-            val movie = TraktRatingTarget.Movie(item.id)
-            MoreRow(ratingTargetLabel(state, movie) + ratingSuffix(ratings?.overallRating), LineIcons.Star, { onRate(movie) })
         }
     }
 }
@@ -791,7 +792,7 @@ private fun DownloadMoreRow(
 ) {
     when {
         download == null || download.status == DownloadStatus.FAILED -> MoreRow(
-            text = localizedStringResource(StringsR.string.downloads_download_options),
+            text = localizedStringResource(StringsR.string.details_more_download),
             icon = LineIcons.Download,
             detail = download?.error,
             onClick = onOpenOptions,

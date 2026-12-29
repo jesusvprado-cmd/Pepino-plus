@@ -184,6 +184,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   half-watched), «Descargar ›» (the download choices; pause/delete of this episode at their top), «Valorar ›» (this
   episode / the show) and «Mi lista». «Mi lista» and «Seguir» are one option: adding a series to Mi lista follows it
   for new-episode notices, removing it stops them.
+  Movies use the same order: «Sinopsis», «Marcar vista», «Borrar progreso», «Descargar ›», «Valorar», «Mi lista».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
 - Sources from Stremio addons say which addon brought them under the source («Nebula · 12 seeds»): the name from the

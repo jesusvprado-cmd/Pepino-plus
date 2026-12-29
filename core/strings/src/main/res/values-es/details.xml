@@ -108,4 +108,5 @@
     <string name="details_more_this_episode">Este episodio (%1$s)</string>
     <string name="details_more_whole_season">Toda la temporada %1$d</string>
     <string name="details_more_the_series">La serie</string>
+    <string name="details_more_rate_plain">Valorar</string>
 </resources>
