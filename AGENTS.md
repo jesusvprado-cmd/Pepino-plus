@@ -169,7 +169,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   between cast cards, so the focused one never touches its neighbours.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
-  panel has no box (like «Más»): the Details dimmed to 92 % and, on the right, the title «Elegir fuente» (22 sp, not
+  panel has no box (like «Más»): the Details dimmed by the same `SidePanelScrim` and, on the right, the title «Elegir fuente» (22 sp, not
   bold), «Mostrar todas» and «Solo en español» as plain words (pill only under the cursor, ✓ when on) and the list.
   No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,
   `AppColors.Accent`; owner's choice over the «Al instante» text, the old filled bolt was too heavy), and a provider
@@ -195,8 +195,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor starts on «Volver» (owner's request: the list box looked cheap).
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
-- Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed to 92 %
-  (80 % let the cast photos show through), text only, not bold, the pill under the cursor as wide as its text; the
+- Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed by `SidePanelScrim`
+  (70 % on the left so the Details still shows, rising to 95 % behind the options; a flat 92 % hid the Details), text only, not bold, the pill under the cursor as wide as its text; the
   block is as wide as its longest option and sits against the right edge (text 56 dp from it, like the left margin); what is already done («En mi lista», «Visto») carries a green ✓ at
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Pill width: in text-only menus (Details «Más», the profile dropdown, the Settings side menu, option menus) the pill is

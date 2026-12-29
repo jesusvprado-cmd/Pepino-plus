@@ -966,8 +966,7 @@ private fun MoreSidePanel(
         Modifier
             .fillMaxSize()
             // Sin caja (a petición del dueño, como los demás menús): la pantalla oscurecida y las opciones a la derecha.
-            // Al 92 % (antes 80), como los demás menús: las fotos del reparto se veían a través de las opciones.
-            .background(Color.Black.copy(alpha = 0.92f))
+            .background(SidePanelScrim)
             .onBackKey(enabled = true, onBack = onBack),
     ) {
         // Pegado a la derecha (antes un panel de 380 dp con las opciones muy hacia dentro): el bloque mide lo que su
@@ -988,6 +987,18 @@ private fun MoreSidePanel(
 }
 
 private val MorePanelWidth = 380.dp
+
+/**
+ * Fondo de «Más» y «Elegir fuente»: la ficha se sigue viendo a la izquierda (70 %) y se oscurece hacia la derecha
+ * hasta el 95 % detrás de las opciones, para que se lean limpias sobre fotos y carátulas (antes, 92 % en toda la
+ * pantalla: la ficha casi desaparecía).
+ */
+private val SidePanelScrim = Brush.horizontalGradient(
+    0f to Color.Black.copy(alpha = 0.7f),
+    0.45f to Color.Black.copy(alpha = 0.78f),
+    0.68f to Color.Black.copy(alpha = 0.95f),
+    1f to Color.Black.copy(alpha = 0.95f),
+)
 
 @Composable
 private fun MoreSectionHeader(text: String) {
@@ -1676,9 +1687,9 @@ private fun SourcesPanel(
         }
     }
 
-    // Sin caja (a petición del dueño, como «Más»): la ficha oscurecida al 92 % y, a la derecha, solo las palabras;
+    // Sin caja (a petición del dueño, como «Más»): la ficha oscurecida ([SidePanelScrim]) y, a la derecha, solo las palabras;
     // el globo va por donde está el cursor. Sin «Mantén OK…» ni «59 visibles · 84 en total».
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f))) {
+    Box(Modifier.fillMaxSize().background(SidePanelScrim)) {
         Column(
             Modifier
                 .align(Alignment.CenterEnd)
