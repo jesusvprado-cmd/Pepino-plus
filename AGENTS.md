@@ -170,7 +170,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   An episode without a TMDB still (not aired yet) shows the series backdrop darkened, never an empty box.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
-  panel has no box (like «Más»), is 480 dp wide on the right over `SourcesPanelScrim` (Details at 70 % on the left,
+  panel has no box (like «Más»), is 480 dp wide on the right over `SourcesPanelScrim` (Details at 50 % on the left,
   95 % behind the panel) and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
   plain words (pill only under the cursor, ✓ when on), the episode («T1:E3 · Name», grey) on the left for series, and
   the list. The size of each source is not bold.
@@ -183,7 +183,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Sinopsis» (when cut), «Marcar como visto ›» (this episode / whole season, ✓ when done), «Borrar progreso» (only
   half-watched), «Descargar ›» (the download choices; pause/delete of this episode at their top), «Valorar ›» (this
   episode / the show) and «Mi lista». «Mi lista» and «Seguir» are one option: adding a series to Mi lista follows it
-  for new-episode notices, removing it stops them.
+  for new-episode notices, removing it stops them. While «Más» or «Fuentes» is open the Details page does not scroll
+  (it used to jump up and push the logo against the top edge).
   Movies use the same order: «Sinopsis», «Marcar vista», «Borrar progreso», «Descargar ›», «Valorar», «Mi lista».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
@@ -205,7 +206,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed by `SidePanelScrim`
-  (70 % on the left so the Details still shows, rising to 95 % behind the options; a flat 92 % hid the Details), text only, not bold, the pill under the cursor as wide as its text; the
+  (50 % on the left so the Details and its logo still show, rising to 95 % behind the options; a flat 92 % hid the Details), text only, not bold, the pill under the cursor as wide as its text; the
   block is as wide as its longest option and sits against the right edge (text 56 dp from it, like the left margin); what is already done («En mi lista», «Visto») carries a green ✓ at
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Pill width: in text-only menus (Details «Más», the profile dropdown, the Settings side menu, option menus) the pill is

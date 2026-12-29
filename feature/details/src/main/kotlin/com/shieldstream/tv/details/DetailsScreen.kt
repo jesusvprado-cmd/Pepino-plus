@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -304,6 +305,14 @@ private fun DetailsContent(
 
         val pageScroll = rememberScrollState()
         val pageScope = rememberCoroutineScope()
+        // Con «Más» o «Fuentes» abierto la ficha no se mueve: al desactivarse sus botones el cursor caía un instante en la
+        // colección o los episodios y la página subía, pegando el logo al borde de la tele.
+        LaunchedEffect(actionsOpen, panelOpen) {
+            if (actionsOpen || panelOpen) {
+                val keep = pageScroll.value
+                snapshotFlow { pageScroll.value }.collect { if (it != keep) pageScroll.scrollTo(keep) }
+            }
+        }
         // En las series, logo, botones, temporadas y episodios (con su título y duración) caben juntos en pantalla: al
         // bajar a los episodios la página casi no sube y el logo no se corta (antes subía 64 dp y lo cortaba). Por eso
         // menos aire arriba y antes de las temporadas, y el margen justo para el texto bajo el episodio (56 dp).
@@ -1025,22 +1034,22 @@ private fun MoreSidePanel(
 
 private val MorePanelWidth = 380.dp
 
-/** «Fuentes»: el panel ocupa la mitad derecha, así que es oscuro del todo desde ahí; la ficha a la izquierda, al 70 %. */
+/** «Fuentes»: el panel ocupa la mitad derecha, así que es oscuro del todo desde ahí; la ficha a la izquierda, al 50 %. */
 private val SourcesPanelScrim = Brush.horizontalGradient(
-    0f to Color.Black.copy(alpha = 0.7f),
-    0.44f to Color.Black.copy(alpha = 0.72f),
+    0f to Color.Black.copy(alpha = 0.5f),
+    0.44f to Color.Black.copy(alpha = 0.55f),
     0.5f to Color.Black.copy(alpha = 0.95f),
     1f to Color.Black.copy(alpha = 0.95f),
 )
 
 /**
- * Fondo de «Más» y «Elegir fuente»: la ficha se sigue viendo a la izquierda (70 %) y se oscurece hacia la derecha
+ * Fondo de «Más» y «Elegir fuente»: la ficha se sigue viendo a la izquierda (50 %) y se oscurece hacia la derecha
  * hasta el 95 % detrás de las opciones, para que se lean limpias sobre fotos y carátulas (antes, 92 % en toda la
  * pantalla: la ficha casi desaparecía).
  */
 private val SidePanelScrim = Brush.horizontalGradient(
-    0f to Color.Black.copy(alpha = 0.7f),
-    0.45f to Color.Black.copy(alpha = 0.78f),
+    0f to Color.Black.copy(alpha = 0.5f),
+    0.45f to Color.Black.copy(alpha = 0.6f),
     0.68f to Color.Black.copy(alpha = 0.95f),
     1f to Color.Black.copy(alpha = 0.95f),
 )
