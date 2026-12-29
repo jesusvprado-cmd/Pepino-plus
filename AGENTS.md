@@ -167,6 +167,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Details progress bar: 26 dp under the buttons (the cursor pill made it look glued to «Reanudar»); only «Quedan 21 min» beside it, no episode code (the button above already says «Reanudar T7:E2»).
   Details rows that grow with the cursor leave room for it: 28 dp between episodes and collection posters, 24 dp
   between cast cards, so the focused one never touches its neighbours.
+  An episode without a TMDB still (not aired yet) shows the series backdrop darkened, never an empty box.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
   panel has no box (like «Más»): the Details dimmed by the same `SidePanelScrim` and, on the right, the title «Elegir fuente» (22 sp, not

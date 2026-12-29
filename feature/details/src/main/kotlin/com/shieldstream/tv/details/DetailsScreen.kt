@@ -1486,6 +1486,7 @@ private fun SeasonsAndEpisodes(
                         EpisodeCard(
                             modifier = if (ep == state.selectedEpisode) Modifier.focusRequester(selectedRequester) else Modifier,
                             episode = ep,
+                            fallbackImage = state.details.item.backdropUrl,
                             progress = state.progressOf(ep),
                             selected = ep == state.selectedEpisode,
                             loading = ep == state.selectedEpisode && state.pendingPlay,
@@ -1537,6 +1538,7 @@ private fun SeasonChip(
 @Composable
 private fun EpisodeCard(
     episode: Episode,
+    fallbackImage: String?,
     progress: WatchProgress?,
     selected: Boolean,
     loading: Boolean,
@@ -1574,6 +1576,19 @@ private fun EpisodeCard(
                     model = episode.stillUrl,
                     contentDescription = episode.title,
                     contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (fallbackImage != null) {
+                // Sin imagen en TMDB (episodios que aún no han salido): el fondo de la serie, oscurecido, en vez de un
+                // recuadro vacío. Es la misma imagen que la ficha, así que ya está cargada.
+                AsyncImage(
+                    model = fallbackImage,
+                    contentDescription = episode.title,
+                    contentScale = ContentScale.Crop,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                        Color.Black.copy(alpha = 0.45f),
+                        androidx.compose.ui.graphics.BlendMode.SrcAtop,
+                    ),
                     modifier = Modifier.fillMaxSize(),
                 )
             }
