@@ -99,7 +99,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Title logos (billboard, Details, player): the Spanish one from Spain (TMDB `iso_3166_1 = ES`, not the Mexican
   «Mi pobre angelito»); without one, the original in the production language, then a textless one
   (`TmdbImages.logo`). When the original language is not written in the Latin alphabet (Korean, Japanese…), the
-  English logo goes before the original; without an English one, the original stays (owner's choice: no written title).
+  English logo goes before the original; without an English one, the original stays (owner's choice: no big written title). A
+  logo in neither the app language nor English is marked (`TitleLogos`) and the title is written first in the small data
+  line of the billboard, the rows header and Details («Signal • Serie • Crimen • 2016»), same size as the rest.
 - The «3 NUEVOS» label is never drawn over a poster in Inicio, Series or Mi lista: the count is in the rows header.
 - Coming back from a person or a saga film opened from Details, or from a page opened in Ajustes → Sistema, the cursor
   returns to the card or row that opened it.

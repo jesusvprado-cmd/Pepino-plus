@@ -28,12 +28,13 @@ private val darkLogos = ConcurrentHashMap<String, Boolean>()
 
 /**
  * Logo del título (en blanco si es negro); si no tiene o no carga, [fallback] (el título escrito). Mientras se busca no se pinta
- * nada, para que no salte del texto al logo. Devuelve si se ve el logo.
+ * nada, para que no salte del texto al logo. Devuelve si se ve el logo. [onLogo] recibe la dirección del que se enseña.
  */
 @Composable
 fun TitleLogoOr(
     item: CatalogItem,
     modifier: Modifier = Modifier,
+    onLogo: (String?) -> Unit = {},
     fallback: @Composable () -> Unit,
 ): Boolean {
     val lookup = LocalTitleLogos.current
@@ -71,6 +72,7 @@ fun TitleLogoOr(
                 ?.let(::isDark)?.also { darkLogos[current] = it } ?: false
             dark = known
             shown = true
+            onLogo(current)
         },
     )
     return shown

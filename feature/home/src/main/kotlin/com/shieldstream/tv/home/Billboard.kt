@@ -305,6 +305,8 @@ private fun FeaturedSlide(featured: FeaturedItem, bottomInset: Dp) {
 private fun MetaLine(featured: FeaturedItem) {
     val item = featured.item
     val text = listOfNotNull(
+        // Con el logo en coreano, japonés…, el título va aquí, como un dato más (a petición del dueño).
+        com.shieldstream.tv.model.TitleLogos.titleBeside(featured.logoUrl, item.title),
         if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie),
         featured.genre,
         item.year?.toString(),

@@ -834,6 +834,7 @@ private fun HeroBackdrop(item: CatalogItem) {
 @Composable
 private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = null) {
     // Con el título en dos líneas, la sinopsis se queda en dos para que todo quepa en la cabecera.
+    var logoUrl by remember(item.key) { mutableStateOf<String?>(null) }
     Column {
         // El logo del título, como en la portada y la ficha; si no tiene o es demasiado oscuro, el título escrito.
         // Siempre en el mismo hueco de 76 dp (como Netflix o Prime Video): tenga logo alto, apaisado, título de una o
@@ -842,6 +843,7 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
         com.shieldstream.tv.ui.component.TitleLogoOr(
             item = item,
             modifier = Modifier.widthIn(max = 340.dp).heightIn(max = 76.dp),
+            onLogo = { logoUrl = it },
         ) {
             Text(
                 text = item.title,
@@ -857,7 +859,14 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
         Spacer(Modifier.height(8.dp))
         val newLabel = if (newCount > 0) localizedPluralResource(StringsR.plurals.home_new_episodes_count, newCount, newCount) else null
         Text(
-            text = listOfNotNull(metaLine(item), newLabel).joinToString("  ·  "),
+            text = listOfNotNull(
+                // Con el logo en coreano, japonés…, el título va aquí, como un dato más.
+                com.shieldstream.tv.model.TitleLogos.titleBeside(logoUrl, item.title),
+                metaLine(item),
+                newLabel,
+            ).joinToString("  ·  "),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             // El verde suave del acento: el verde vivo es solo para estados.
             color = AppColors.Accent,

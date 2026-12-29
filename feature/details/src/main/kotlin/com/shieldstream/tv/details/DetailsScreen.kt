@@ -1455,6 +1455,18 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
     // última se estrechaba y partía la palabra («Atm / os»).
     FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
+        // Con el logo en coreano, japonés…, el título va aquí, como un dato más (a petición del dueño).
+        com.shieldstream.tv.model.TitleLogos.titleBeside(details.logoUrl, item.title)?.let {
+            Text(
+                it,
+                color = AppColors.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            MetaDot()
+        }
         item.rating?.takeIf { it > 0f }?.let {
             Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(4.dp))

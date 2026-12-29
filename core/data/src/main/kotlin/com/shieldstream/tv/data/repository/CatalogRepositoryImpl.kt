@@ -338,8 +338,8 @@ class CatalogRepositoryImpl @Inject constructor(
         titleLogos[item.key]?.let { return it.ifEmpty { null } }
         val id = item.id.toIntOrNull() ?: return null
         val logo = runCatching {
-            if (item.type == MediaType.TV) tmdb.tvDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language) }
-            else tmdb.movieDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language) }
+            if (item.type == MediaType.TV) tmdb.tvDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language, it.name, it.original_name) }
+            else tmdb.movieDetails(id, key, append = "images").let { pickLogo(it.images, it.original_language, it.title, it.original_title) }
         }.getOrElse { return null } // Sin red no se guarda: se vuelve a intentar la próxima vez.
         titleLogos[item.key] = logo.orEmpty()
         return logo
@@ -355,7 +355,7 @@ class CatalogRepositoryImpl @Inject constructor(
                     overview = d.overview.ifBlank { item.overview },
                     backdropUrl = d.backdrop_path?.let { backdrop(it) } ?: item.backdropUrl,
                 ),
-                logoUrl = pickLogo(d.images, d.original_language),
+                logoUrl = pickLogo(d.images, d.original_language, d.name, d.original_name),
                 originalTitle = englishTitle(d.translations) ?: d.original_name,
                 runtimeMinutes = d.episode_run_time.firstOrNull(),
                 genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
@@ -378,7 +378,7 @@ class CatalogRepositoryImpl @Inject constructor(
                     overview = d.overview.ifBlank { item.overview },
                     backdropUrl = d.backdrop_path?.let { backdrop(it) } ?: item.backdropUrl,
                 ),
-                logoUrl = pickLogo(d.images, d.original_language),
+                logoUrl = pickLogo(d.images, d.original_language, d.title, d.original_title),
                 originalTitle = englishTitle(d.translations) ?: d.original_title,
                 runtimeMinutes = d.runtime?.takeIf { it > 0 },
                 genres = d.genres.map { texts.tmdbGenre(it.id, it.name) },
@@ -1052,8 +1052,8 @@ class CatalogRepositoryImpl @Inject constructor(
             ?.let { it.title ?: it.name }
             ?.takeIf { it.isNotBlank() }
 
-    private fun pickLogo(images: TmdbImagesDto?, originalLanguage: String?): String? =
-        TmdbImages.logo(images, Lang.current.code, originalLanguage)
+    private fun pickLogo(images: TmdbImagesDto?, originalLanguage: String?, title: String, originalTitle: String?): String? =
+        TmdbImages.logo(images, Lang.current.code, originalLanguage, sameTitle = title.equals(originalTitle, ignoreCase = true))
 
     private fun poster(path: String) = TmdbImages.poster(path)
     private fun backdrop(path: String) = TmdbImages.backdrop(path)

@@ -2,6 +2,7 @@ package com.shieldstream.tv.data.repository
 
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.MediaType
+import com.shieldstream.tv.model.TitleLogos
 import com.shieldstream.tv.network.dto.TmdbImageDto
 import com.shieldstream.tv.network.dto.TmdbImagesDto
 import com.shieldstream.tv.network.dto.TmdbMovieDto
@@ -27,9 +28,11 @@ internal object TmdbImages {
      * si no hay, el original, en el idioma del país de producción; luego uno sin texto, y por último cualquiera.
      * En inglés, el de EE. UU. primero.
      * Si el original no usa nuestro alfabeto (coreano, japonés…), el inglés va antes que el original; sin inglés, el
-     * original (a petición del dueño: mejor eso que un título escrito).
+     * original (a petición del dueño: mejor eso que un título escrito). Un logo que no está ni en el idioma de la app ni
+     * en inglés sale marcado ([TitleLogos]) para escribir el título en la línea de datos; no, si el título es el mismo
+     * en los dos idiomas ([sameTitle]) y se puede leer.
      */
-    fun logo(images: TmdbImagesDto?, languageCode: String, originalLanguage: String? = null): String? {
+    fun logo(images: TmdbImagesDto?, languageCode: String, originalLanguage: String? = null, sameTitle: Boolean = false): String? {
         val region = if (languageCode == "en") "US" else "ES"
         val foreignScript = originalLanguage in NON_LATIN_LANGUAGES
         val best = images?.logos.orEmpty()
@@ -61,7 +64,11 @@ internal object TmdbImages {
                     "options=${images?.logos.orEmpty().take(8).joinToString { "${it.iso_639_1}-${it.iso_3166_1}" }}",
             )
         }
-        return best?.let { "$ROOT/w500${it.file_path}" }
+        if (best == null) return null
+        val url = "$ROOT/w500${best.file_path}"
+        val lang = best.iso_639_1
+        val readable = lang == languageCode || lang == "en" || (!foreignScript && (lang == null || sameTitle))
+        return if (readable) url else TitleLogos.markOriginal(url)
     }
 }
 

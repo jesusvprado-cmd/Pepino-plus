@@ -101,9 +101,11 @@ class TmdbMappersTest {
         )
         assertEquals("https://image.tmdb.org/t/p/w500/en.png", TmdbImages.logo(anime, "es", "ja"))
         val korean = TmdbImagesDto(logos = listOf(TmdbImageDto("/ko.png", "ko", 9.0, "KR"), TmdbImageDto("/none.png", null, 9.0)))
-        assertEquals("https://image.tmdb.org/t/p/w500/ko.png", TmdbImages.logo(korean, "es", "ko"))
+        assertEquals("https://image.tmdb.org/t/p/w500/ko.png#original", TmdbImages.logo(korean, "es", "ko"))
         val french = TmdbImagesDto(logos = listOf(TmdbImageDto("/fr.png", "fr", 1.0, "FR"), TmdbImageDto("/en.png", "en", 9.0, "US")))
-        assertEquals("https://image.tmdb.org/t/p/w500/fr.png", TmdbImages.logo(french, "es", "fr"))
+        assertEquals("https://image.tmdb.org/t/p/w500/fr.png#original", TmdbImages.logo(french, "es", "fr"))
+        // «Lupin» se llama igual en los dos idiomas: no hace falta escribirlo.
+        assertEquals("https://image.tmdb.org/t/p/w500/fr.png", TmdbImages.logo(french, "es", "fr", sameTitle = true))
     }
 
     @Test
