@@ -4,6 +4,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import com.shieldstream.tv.ui.perf.FluencyMeter
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.layout.heightIn
@@ -599,8 +600,9 @@ private fun SettingsSideMenu(
             val selected = item == current
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                // El globo, solo del ancho del nombre (antes todo el menú lateral), como en los demás menús.
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .width(IntrinsicSize.Max)
                     .padding(vertical = 4.dp)
                     .focusRequester(requesters.getValue(item))
                     .onFocusChanged {

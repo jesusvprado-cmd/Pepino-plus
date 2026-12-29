@@ -595,7 +595,8 @@ private fun OptionRow(option: TrackOption, onClick: () -> Unit, modifier: Modifi
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)
-            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.05f))
+            // Sin tarjeta gris de fondo (a petición del dueño): el globo solo bajo el cursor.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent)
             .tvClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

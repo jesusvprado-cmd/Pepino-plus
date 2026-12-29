@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -441,7 +442,8 @@ private fun MenuEntry(
     Row(
         modifier
             .padding(horizontal = 6.dp)
-            .fillMaxWidth()
+            // El globo, solo del ancho de lo que pone (antes todo el desplegable), como en los demás menús.
+            .width(IntrinsicSize.Max)
             .background(if (focused) FocusStyle.Fill else Color.Transparent, AppShapes.Pill)
             .focusProperties {
                 left = FocusRequester.Cancel

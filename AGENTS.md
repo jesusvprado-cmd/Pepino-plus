@@ -191,8 +191,13 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed to 92 %
-  (80 % let the cast photos show through), text only, not bold, the pill under the cursor as wide as its text; what is already done («En mi lista», «Visto») carries a green ✓ at
+  (80 % let the cast photos show through), text only, not bold, the pill under the cursor as wide as its text; the
+  block is as wide as its longest option and sits against the right edge (text 56 dp from it, like the left margin); what is already done («En mi lista», «Visto») carries a green ✓ at
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
+- Pill width: in text-only menus (Details «Más», the profile dropdown, the Settings side menu, option menus) the pill is
+  as wide as the text. Rows with something on the right (Settings rows with a switch/value, Details providers and
+  sources, player rows, downloads, categories) keep a full-width pill so the value reads as part of the row. No grey
+  card behind unfocused rows (player track options and downloads had one).
 - Option menus (`ActionMenuDialog`: Details «Más», long-press on a poster or an episode, broken source…) have no box,
   border or icons (owner's request: the icons looked templated): the options are centred text over a dimmed screen
   (at least 92 %, so the text behind does not show through), the pill (as wide as its text, not the whole menu) and green text under

@@ -968,21 +968,19 @@ private fun MoreSidePanel(
             .background(Color.Black.copy(alpha = 0.92f))
             .onBackKey(enabled = true, onBack = onBack),
     ) {
-        Box(
+        // Pegado a la derecha (antes un panel de 380 dp con las opciones muy hacia dentro): el bloque mide lo que su
+        // opción más larga y termina a 44 dp del borde, que con el relleno del globo deja el texto a 56 dp, el mismo
+        // margen que la ficha por la izquierda.
+        Column(
             Modifier
                 .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .width(MorePanelWidth),
-            contentAlignment = Alignment.CenterStart,
+                .padding(end = 44.dp)
+                .widthIn(max = MorePanelWidth)
+                .width(IntrinsicSize.Max)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 36.dp),
         ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 36.dp, horizontal = 20.dp),
-            ) {
-                content()
-            }
+            content()
         }
     }
 }

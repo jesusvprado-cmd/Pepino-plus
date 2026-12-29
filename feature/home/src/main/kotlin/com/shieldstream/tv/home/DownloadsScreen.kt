@@ -224,7 +224,8 @@ private fun DownloadRow(download: Download, onClick: () -> Unit, onLongClick: ()
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(10.dp))
-            .background(if (focused) FocusStyle.Fill else Color.White.copy(alpha = 0.06f))
+            // Sin tarjeta gris de fondo (a petición del dueño): el globo solo bajo el cursor.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent)
             .tvClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(10.dp),
     ) {
