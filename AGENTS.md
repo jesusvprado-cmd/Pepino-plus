@@ -255,9 +255,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   what is coming. The billboard takes its new movies from the home releases (`newMoviesQuery`) and the top rows and Para ti
   drop them (`withoutCinemaOnly`, `ReleaseWindowRepository.window`). OK
   opens the section's rows in place (`RowsBrowser`, like a category; Back returns to the roulette). Películas and
-  Series keep the genre categories. The first time you go down to the roulette the cursor lands on «Seguir viendo»
+  Series keep the genre categories. Every time you enter Inicio, Películas or Series the roulette cursor lands on «Seguir viendo»
   when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos 2026» (Películas), else the first
-  entry; after that it remembers your last choice. Only Inicio asks TMDB for rows (`CatalogRepository.getHome`);
+  entry (`LocalTabVisit`); only coming back from a category, a section or Details keeps the one you left. Only Inicio asks TMDB for rows (`CatalogRepository.getHome`);
   the other tabs and kids profiles get none.
 - «Aclamadas» in Películas and Series has three really different rows, not one list cut in pages: «De todos los
   tiempos» (≥ 7.5 with many votes), «De los últimos años» (≥ 7.5, released in the last 5 years) and «Joyas por

@@ -375,18 +375,22 @@ internal fun CategoryChips(
     }
     if (entries.isEmpty()) return
     // Si cambia la lista (Ajustes → Categorías, o aparece «Seguir viendo»), la ruleta empieza de cero con la nueva.
-    // Al bajar por primera vez, el cursor cae en «Seguir viendo» si tienes algo a medias; si no, en «Novedades
-    // películas» (Inicio) o «Estrenos 2026» (Películas); si no está, en la primera. Después se recuerda la última.
+    // Cada vez que se entra en la pestaña (a petición del dueño), el cursor cae en «Seguir viendo» si tienes algo a
+    // medias; si no, en «Novedades películas» (Inicio) o «Estrenos 2026» (Películas); si no está, en la primera. Solo
+    // al volver de una categoría o un apartado con Atrás sigue en la que dejaste ([LocalTabVisit] no cambia).
     val preferred = listOf(
         "section_${HomeSection.CONTINUE.name}",
         "section_${HomeSection.NEW_MOVIES.name}",
         "category_${Category.NEW_RELEASES.name}",
     )
     val start = preferred.firstNotNullOfOrNull { key -> entries.indexOfFirst { it.key == key }.takeIf { it >= 0 } } ?: 0
-    key(entries.map { it.key }) {
+    key(entries.map { it.key }, LocalTabVisit.current) {
         CategoryChipsRow(entries, start, requester, upRequester, onFocused, modifier)
     }
 }
+
+/** Cuenta las veces que se ha entrado en una pestaña: al cambiar, la ruleta vuelve a su categoría de inicio. */
+internal val LocalTabVisit = androidx.compose.runtime.staticCompositionLocalOf { 0 }
 
 private data class HomeChip(
     val key: String,

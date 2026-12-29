@@ -163,6 +163,14 @@ fun MainScreen(
     }
 
     val saveable = rememberSaveableStateHolder()
+    // Cada entrada en una pestaña reinicia su ruleta (Películas cae siempre en «Estrenos 2026»); volver de una
+    // categoría, de un apartado o de la ficha no cuenta, porque la pestaña es la misma.
+    var visitedTab by rememberSaveable { mutableStateOf(tab.name) }
+    var tabVisit by rememberSaveable { mutableIntStateOf(0) }
+    if (visitedTab != tab.name) {
+        visitedTab = tab.name
+        tabVisit++
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -205,6 +213,7 @@ fun MainScreen(
                 }
             }
             else -> saveable.SaveableStateProvider("tab_${tab.name}") {
+                androidx.compose.runtime.CompositionLocalProvider(LocalTabVisit provides tabVisit) {
                 HomeScreen(
                     filter = filter,
                     onItemClick = onOpenItem,
@@ -219,6 +228,7 @@ fun MainScreen(
                     preferTopBarFocus = focusMenuAfterSwitch,
                     onTopBarFocusConsumed = { focusMenuAfterSwitch = false },
                 )
+                }
             }
         }
         if (showExitConfirmation) {
