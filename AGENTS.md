@@ -408,7 +408,8 @@ Details «Más» offers «Borrar progreso» for a half-watched movie or the sele
 it never touches something already watched («Marcar como no visto» is for that).
 
 Comet results get it only when one of the title's names has 5 letters or fewer (`matchesShortName`): it gave «Cider
-Vinegar» for «C.I.D.», but long names it gets right, and anime under its Japanese name must stay.
+Vinegar» for «C.I.D.». The title only has to appear as whole words («House MD», «Dr House» are fine). Long names it
+gets right, and anime under its Japanese name must stay.
 Recent movies (this year or last) get the title check (`ShowNameFilter`) on every Torrentio result, not just the
 Spanish sites: Torrentio hangs other films on new ids («El gato con sombrero» 2026 brought «Chlapec / The Child»,
 «Cat Cam»). Addons with their own format (Nebula) skip it, since their first line is not a release name.

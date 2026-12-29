@@ -53,11 +53,21 @@ internal object ShowNameFilter {
     /**
      * Para buscadores que aciertan con nombres largos pero con los cortos se conforman con algo parecido (Comet daba
      * «Cider Vinegar» para «C.I.D.»): solo se mira cuando alguno de los nombres es corto. [names]: nombre del torrent y
-     * del archivo; basta con que uno sea de este título.
+     * del archivo; basta con que en uno salga el título como palabras enteras. No se pide el nombre exacto, como en
+     * [matches]: «House MD», «Dr House» o «Доктор Хаус / House M.D.» son buenas y se perdían (90 de 155 en House).
      */
     fun matchesShortName(names: List<String>, titles: List<String>, movie: Boolean = false): Boolean {
-        val short = titleKeys(titles).any { it.length in 1..SHORT_NAME }
-        return !short || names.isEmpty() || names.any { matches(it, titles, movie) }
+        val keys = titleKeys(titles).filter { it.isNotEmpty() }
+        if (names.isEmpty() || keys.none { it.length <= SHORT_NAME }) return true
+        return names.any { name -> matches(name, titles, movie) || keys.any { hasWholeWords(words(name), it) } }
+    }
+
+    /** [key] sale en [words] como una o varias palabras seguidas enteras («c», «i», «d» o «cid», pero no «cider»). */
+    private fun hasWholeWords(words: List<String>, key: String): Boolean = words.indices.any { start ->
+        var rest = key
+        var i = start
+        while (rest.isNotEmpty() && i < words.size && rest.startsWith(words[i])) rest = rest.removePrefix(words[i++])
+        rest.isEmpty()
     }
 
     private const val SHORT_NAME = 5

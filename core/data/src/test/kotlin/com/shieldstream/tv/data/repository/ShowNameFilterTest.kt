@@ -61,7 +61,12 @@ class ShowNameFilterTest {
         val lost = listOf("Perdidos", "Lost")
         listOf("Lost (2004) S01E01 1080p", "Lost.S01.COMPLETE.720p", "www.UIndex.org    -    Lost S01E01 1080p", "Perdidos - Temporada 1 [Cap.101]")
             .forEach { assertTrue(it, ShowNameFilter.matchesShortName(listOf(it), lost)) }
-        assertFalse(ShowNameFilter.matchesShortName(listOf("Lost.in.Space.S01E01.1080p"), lost))
+        listOf("Lost Complete Series 720p", "Остаться в живых / Lost / Сезон: 1-6 / Серии: 1-121 из 121")
+            .forEach { assertTrue(it, ShowNameFilter.matchesShortName(listOf(it), lost)) }
+        // Nombres reales de House en Torrentio.
+        listOf("House MD S01E01 720p", "House.M.D.S01.1080p", "Dr.House.S01E01", "Dr House (Integrale) MULTI", "Доктор Хаус / House M.D. / Сезон: 1")
+            .forEach { assertTrue(it, ShowNameFilter.matchesShortName(listOf(it), listOf("House"))) }
+        assertFalse(ShowNameFilter.matchesShortName(listOf("Darkness.S01E01.1080p"), listOf("Dark")))
         // Un anime con su nombre japonés no está entre los de TMDB: sin nombre corto no se toca.
         assertTrue(ShowNameFilter.matchesShortName(listOf("Shingeki no Kyojin S01E01"), listOf("Ataque a los titanes", "Attack on Titan")))
     }

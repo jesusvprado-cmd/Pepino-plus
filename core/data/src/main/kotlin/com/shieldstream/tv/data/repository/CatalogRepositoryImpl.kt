@@ -907,7 +907,11 @@ class CatalogRepositoryImpl @Inject constructor(
             val names = listOfNotNull(s.title.lineSequence().firstOrNull { it.isNotBlank() }, s.fileName?.takeIf { it.isNotBlank() })
             ShowNameFilter.matchesShortName(names, titles, movie = item.type != MediaType.TV)
         }.also { kept ->
-            if (kept.size != sources.size) Log.w("Catalog", "Comet: ${sources.size - kept.size} fuentes de otro título descartadas")
+            val dropped = sources - kept.toSet()
+            if (dropped.isNotEmpty()) {
+                val names = dropped.map { it.title.lineSequence().first().take(50) }.distinct().take(6)
+                Log.w("Catalog", "Comet: ${dropped.size} fuentes de otro título descartadas, como $names")
+            }
         }
     }
 
