@@ -54,6 +54,19 @@ class ShowNameFilterTest {
     }
 
     @Test
+    fun `con nombres cortos se quitan los parecidos, con los largos no se mira`() {
+        val cid = listOf("C.I.D.", "CID")
+        assertFalse(ShowNameFilter.matchesShortName(listOf("Cider Vinegar (2025) - S01E01 - Toxic (1080p NF WEB-DL x265 Ghost).mkv"), cid))
+        assertTrue(ShowNameFilter.matchesShortName(listOf("CID.S01E01.720p.WEB-DL.mkv"), cid))
+        val lost = listOf("Perdidos", "Lost")
+        listOf("Lost (2004) S01E01 1080p", "Lost.S01.COMPLETE.720p", "www.UIndex.org    -    Lost S01E01 1080p", "Perdidos - Temporada 1 [Cap.101]")
+            .forEach { assertTrue(it, ShowNameFilter.matchesShortName(listOf(it), lost)) }
+        assertFalse(ShowNameFilter.matchesShortName(listOf("Lost.in.Space.S01E01.1080p"), lost))
+        // Un anime con su nombre japonés no está entre los de TMDB: sin nombre corto no se toca.
+        assertTrue(ShowNameFilter.matchesShortName(listOf("Shingeki no Kyojin S01E01"), listOf("Ataque a los titanes", "Attack on Titan")))
+    }
+
+    @Test
     fun `releases without a clear show name are kept`() {
         assertTrue(ShowNameFilter.matches("101 - The One Where Monica Gets a Roommate.mkv", listOf("Friends")))
         assertTrue(ShowNameFilter.matches("[Cap.101] 720p", listOf("Friends")))

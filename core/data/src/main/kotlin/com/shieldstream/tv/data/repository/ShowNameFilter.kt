@@ -31,6 +31,8 @@ internal object ShowNameFilter {
     /** "La Casa De Papel AKA Money Heist": vale cualquiera de los dos nombres. */
     private val AKA = Regex("(?i)(?<![a-z])a\\.?k\\.?a\\.?(?![a-z])")
     private val LEADING_TAGS = Regex("^(\\[[^\\]]*\\]\\s*)+")
+    /** «www.UIndex.org    -    Lost S01E01»: la web que lo subió no es el nombre de la serie. */
+    private val LEADING_SITE = Regex("^[^\\p{L}\\p{N}\\[]*www\\.\\S+\\s*-\\s*", RegexOption.IGNORE_CASE)
     private val YEAR_IN_PARENS = Regex("\\(\\d{4}\\)")
 
     /**
@@ -48,8 +50,20 @@ internal object ShowNameFilter {
         }
     }
 
+    /**
+     * Para buscadores que aciertan con nombres largos pero con los cortos se conforman con algo parecido (Comet daba
+     * «Cider Vinegar» para «C.I.D.»): solo se mira cuando alguno de los nombres es corto. [names]: nombre del torrent y
+     * del archivo; basta con que uno sea de este título.
+     */
+    fun matchesShortName(names: List<String>, titles: List<String>, movie: Boolean = false): Boolean {
+        val short = titleKeys(titles).any { it.length in 1..SHORT_NAME }
+        return !short || names.isEmpty() || names.any { matches(it, titles, movie) }
+    }
+
+    private const val SHORT_NAME = 5
+
     internal fun showPart(release: String): String {
-        val s = release.trim().replace(LEADING_TAGS, "")
+        val s = release.trim().replace(LEADING_SITE, "").replace(LEADING_TAGS, "")
         val m = SEPARATOR.find(s) ?: return s
         return s.substring(0, m.range.first)
     }

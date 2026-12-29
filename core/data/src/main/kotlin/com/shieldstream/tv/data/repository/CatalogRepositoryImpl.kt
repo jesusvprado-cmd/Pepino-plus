@@ -900,7 +900,15 @@ class CatalogRepositoryImpl @Inject constructor(
             .put("debridStreamProxyPassword", "")
             .toString()
         val b64 = cometConfigPath(params)
-        return aioStreams("${SourceProvider.COMET.baseUrl}/$b64", item, type, streamId, label = "Comet")
+        val sources = aioStreams("${SourceProvider.COMET.baseUrl}/$b64", item, type, streamId, label = "Comet")
+        // Con nombres cortos mezcla otros parecidos: fuera los que no son de este título.
+        val titles = showTitlesFor(item)
+        return sources.filter { s ->
+            val names = listOfNotNull(s.title.lineSequence().firstOrNull { it.isNotBlank() }, s.fileName?.takeIf { it.isNotBlank() })
+            ShowNameFilter.matchesShortName(names, titles, movie = item.type != MediaType.TV)
+        }.also { kept ->
+            if (kept.size != sources.size) Log.w("Catalog", "Comet: ${sources.size - kept.size} fuentes de otro título descartadas")
+        }
     }
 
     private suspend fun releaseTitle(item: CatalogItem): String = releaseTitleLock.withLock {
