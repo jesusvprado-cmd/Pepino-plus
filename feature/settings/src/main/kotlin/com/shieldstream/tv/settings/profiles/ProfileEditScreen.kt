@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,8 +112,7 @@ fun ProfileEditScreen(
             Text(
                 if (editing.isNew) localizedStringResource(StringsR.string.settings_add_profile) else localizedStringResource(StringsR.string.settings_edit_profile),
                 color = Color.White,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(Modifier.height(18.dp))
             Row {
@@ -152,7 +153,7 @@ fun ProfileEditScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(localizedStringResource(StringsR.string.settings_audio_for_this_profile), color = ProfileMuted, fontSize = 16.sp)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.offset(x = -OptionInset)) {
                         OptionChip(
                             text = if (profile.spanishOnlySources) localizedStringResource(StringsR.string.settings_spanish_only_on) else localizedStringResource(StringsR.string.settings_spanish_only_off),
                             highlighted = profile.spanishOnlySources,
@@ -167,7 +168,7 @@ fun ProfileEditScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(localizedStringResource(StringsR.string.settings_default_subtitles), color = ProfileMuted, fontSize = 16.sp)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.offset(x = -OptionInset)) {
                         SubtitlePreference.entries.forEach { preference ->
                             OptionChip(
                                 text = when (preference) {
@@ -187,7 +188,7 @@ fun ProfileEditScreen(
                         modifier = Modifier.padding(top = 6.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.offset(x = -OptionInset)) {
                         OptionChip(
                             text = if (profile.kids) localizedStringResource(StringsR.string.settings_kids_profile_on) else localizedStringResource(StringsR.string.settings_kids_profile_off),
                             highlighted = profile.kids,
@@ -219,7 +220,7 @@ fun ProfileEditScreen(
                                 Category.entries.count { it.name !in profile.hiddenCategories },
                                 Category.entries.size,
                             ),
-                            highlighted = profile.hiddenCategories.isNotEmpty(),
+                            highlighted = false,
                             onClick = { choosingCategories = true },
                             modifier = Modifier.focusProperties { down = saveRequester },
                         )
@@ -229,7 +230,7 @@ fun ProfileEditScreen(
             Spacer(Modifier.height(24.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(start = 186.dp),
+                modifier = Modifier.padding(start = 174.dp),
             ) {
                 TvButton(
                     text = localizedStringResource(StringsR.string.settings_save),
@@ -323,7 +324,7 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, modifier: 
         value = value,
         onValueChange = { onValueChange(it.replace("\n", "")) },
         singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold),
+        textStyle = TextStyle(color = Color.White, fontSize = 20.sp),
         cursorBrush = SolidColor(Color.White),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
@@ -370,7 +371,7 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, modifier: 
                 if (value.isEmpty()) {
                     Text(
                         if (focused) localizedStringResource(StringsR.string.settings_press_ok_to_type_the_name) else localizedStringResource(StringsR.string.settings_name),
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         color = Color.White.copy(alpha = 0.35f),
                     )
                 }
@@ -456,9 +457,9 @@ private fun ColorChoice(initial: String, avatar: Int, selected: Boolean, onClick
                     selected -> AppColors.TextTertiary
                     else -> Color.Transparent
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = CircleShape,
             )
-            .padding(4.dp)
+            .padding(5.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick),
     ) {
@@ -488,13 +489,10 @@ private fun TraktCard(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .offset(x = -OptionInset)
             .fillMaxWidth()
-            .background(if (focused) AppColors.SurfaceFocused else AppColors.Surface, RoundedCornerShape(14.dp))
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) FocusStyle.Frame else Color.White.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(14.dp),
-            )
+            // Como las filas de Ajustes: sin caja, y con el cursor un velo tenue y el título en verde.
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(14.dp))
             .onFocusChanged {
                 focused = it.isFocused
                 if (!it.isFocused) onFocusLost()
@@ -502,7 +500,7 @@ private fun TraktCard(
             .tvClickable(enabled = state.traktAvailable && !state.busy) {
                 if (user != null) onDisconnect() else onConnect()
             }
-            .padding(horizontal = 22.dp, vertical = 16.dp),
+            .padding(horizontal = OptionInset, vertical = 12.dp),
     ) {
         Box(
             Modifier.size(44.dp).background(TraktRed, RoundedCornerShape(50)),
@@ -512,11 +510,14 @@ private fun TraktCard(
         }
         Spacer(Modifier.width(18.dp))
         Column {
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = if (focused) FocusStyle.Content else Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             Text(subtitle, color = if (state.confirmDisconnect) AppColors.Warning else ProfileMuted, fontSize = 15.sp)
         }
     }
 }
+
+/** Aire a los lados de una opción: las filas se corren esto a la izquierda para que su texto cuadre con los títulos. */
+private val OptionInset = 18.dp
 
 @Composable
 private fun OptionChip(
@@ -529,16 +530,12 @@ private fun OptionChip(
     var focused by remember { mutableStateOf(false) }
     Text(
         text,
-        color = if (focused) FocusStyle.Content else Color.White,
+        // Como las pestañas: lo elegido en verde, sin relleno ni negrita; el velo, solo con el cursor.
+        color = if (focused || highlighted) FocusStyle.Content else Color.White,
         fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
         modifier = modifier
             .background(
-                when {
-                    focused -> FocusStyle.Fill
-                    highlighted -> Color.White.copy(alpha = 0.2f)
-                    else -> Color.White.copy(alpha = 0.08f)
-                },
+                if (focused) FocusStyle.Fill else Color.Transparent,
                 RoundedCornerShape(50),
             )
             .onFocusChanged {
@@ -546,6 +543,6 @@ private fun OptionChip(
                 if (!it.isFocused) onFocusLost()
             }
             .tvClickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = OptionInset, vertical = 8.dp),
     )
 }

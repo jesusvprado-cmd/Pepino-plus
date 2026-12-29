@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -72,6 +74,8 @@ internal fun PeopleRow(
     onPerson: (Person) -> Unit,
     crewIds: Set<Int> = emptySet(),
     crewLabel: String = "",
+    returnKey: String? = null,
+    returnRequester: FocusRequester? = null,
 ) {
     ProvidePivotScroll(leading = 56.dp) {
         LazyRow(
@@ -85,6 +89,7 @@ internal fun PeopleRow(
                     enabled = enabled,
                     badge = crewLabel.takeIf { person.id in crewIds },
                     onClick = { onPerson(person) },
+                    modifier = Modifier.returnTarget(personKey(person) == returnKey, returnRequester),
                 )
             }
         }
@@ -92,10 +97,10 @@ internal fun PeopleRow(
 }
 
 @Composable
-internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, badge: String? = null) {
+internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, badge: String? = null) {
     var focused by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(PersonCardWidth)
             .zIndex(if (focused) 1f else 0f)
             .onFocusChanged { focused = it.isFocused }
@@ -165,6 +170,8 @@ internal fun PosterStrip(
     items: List<CatalogItem>,
     onItem: (CatalogItem) -> Unit,
     modifier: Modifier = Modifier,
+    returnKey: String? = null,
+    returnRequester: FocusRequester? = null,
 ) {
     ProvidePivotScroll(leading = 56.dp) {
         LazyRow(
@@ -174,11 +181,23 @@ internal fun PosterStrip(
             horizontalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             items(items, key = { it.key }) { item ->
-                PosterCard(item = item, onClick = { onItem(item) }, showCaption = true)
+                PosterCard(
+                    item = item,
+                    onClick = { onItem(item) },
+                    showCaption = true,
+                    modifier = Modifier.returnTarget(item.key == returnKey, returnRequester),
+                )
             }
         }
     }
 }
+
+/** Clave de una persona en la ficha, distinta de las de los títulos (`CatalogItem.key`). */
+internal fun personKey(person: Person): String = "person:${person.id}"
+
+/** La tarjeta a la que vuelve el cursor al cerrar la pantalla que abrió. */
+private fun Modifier.returnTarget(isTarget: Boolean, requester: FocusRequester?): Modifier =
+    if (isTarget && requester != null) focusRequester(requester) else this
 
 internal fun initials(name: String): String =
     name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }

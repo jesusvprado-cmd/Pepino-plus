@@ -697,7 +697,7 @@ private fun CatalogRowView(
                                 item = item,
                                 onClick = { onItemClick(item) },
                                 onFocused = { onFocused(virtual) },
-                                newEpisodeCount = row.newEpisodeCounts[item.key] ?: 0,
+                                // Sin etiqueta «8 NUEVOS» sobre la carátula: cuántos hay sale en la cabecera.
                                 modifier = itemModifier,
                             )
                             RowStyle.MY_LIST -> CatalogPosterCard(
@@ -812,8 +812,10 @@ private fun HeroBackdrop(item: CatalogItem) {
             area.background(
                 Brush.horizontalGradient(
                     0f to AppColors.Background,
-                    0.30f to AppColors.Background.copy(alpha = 0.75f),
-                    0.62f to Color.Transparent,
+                    0.30f to AppColors.Background.copy(alpha = 0.82f),
+                    // La sinopsis acaba aquí: con el degradado a cero no se leía sobre imágenes claras.
+                    0.60f to AppColors.Background.copy(alpha = 0.55f),
+                    0.85f to Color.Transparent,
                 ),
             ),
         )

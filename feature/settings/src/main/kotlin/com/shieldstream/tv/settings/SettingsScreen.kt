@@ -288,12 +288,21 @@ private fun SettingsList(
     val menuRequesters = remember { SettingsSection.entries.associateWith { FocusRequester() } }
     val contentRequester = remember { FocusRequester() }
     var contentFocused by remember { mutableStateOf(false) }
+    // Fila de Sistema que abrió otra pantalla (registro de errores, copiar a otra tele…): al volver, el cursor va a ella.
+    var openedPage by rememberSaveable { mutableStateOf<String?>(null) }
+    val pageRequester = remember { FocusRequester() }
+    fun pageModifier(id: String) = if (id == openedPage) Modifier.focusRequester(pageRequester) else Modifier
     // Al entrar en Ajustes, el cursor va al menú de la izquierda, al apartado abierto (Perfiles, el primero, al entrar). Al
     // cerrar el editor de una clave o de un perfil, vuelve a ese servicio o a ese perfil.
     LaunchedEffect(state.editor == null) {
         if (state.editor == null) {
             withFrameNanos { }
             if (section == SettingsSection.PROFILES && profileRows.restoreFocus()) return@LaunchedEffect
+            if (section == SettingsSection.SYSTEM && openedPage != null) {
+                val returned = runCatching { pageRequester.requestFocus() }.getOrDefault(false)
+                openedPage = null
+                if (returned) return@LaunchedEffect
+            }
             runCatching {
                 val edited = lastEdited.takeIf { section == SettingsSection.SERVICES }
                 if (edited != null) requesters.getValue(edited).requestFocus() else menuRequesters.getValue(section).requestFocus()
@@ -388,6 +397,7 @@ private fun SettingsList(
                     summary = acceptedSummary(
                         acceptedLabels = Quality.entries.filterNot { it in sourceExclusions.qualities }.map { qualityLabel(it) },
                         acceptsAll = sourceExclusions.qualities.isEmpty(),
+                        feminine = true,
                     ),
                     expanded = qualityExclusionsExpanded,
                     onClick = { qualityExclusionsExpanded = !qualityExclusionsExpanded },
@@ -408,6 +418,7 @@ private fun SettingsList(
                     summary = acceptedSummary(
                         acceptedLabels = HdrType.entries.filterNot { it in sourceExclusions.hdrTypes }.map { it.label },
                         acceptsAll = sourceExclusions.hdrTypes.isEmpty(),
+                        feminine = true,
                     ),
                     expanded = videoExclusionsExpanded,
                     onClick = { videoExclusionsExpanded = !videoExclusionsExpanded },
@@ -495,26 +506,32 @@ private fun SettingsList(
             item { UpdateCard() }
             item { SectionTitle(localizedStringResource(StringsR.string.settings_group_setup)) }
             if (showRequests) {
-                item { FamilyRequestsCard(count = pendingRequestCount, onClick = onOpenRequests) }
+                item { FamilyRequestsCard(
+                    count = pendingRequestCount,
+                    onClick = { openedPage = "requests"; onOpenRequests() },
+                    modifier = pageModifier("requests"),
+                ) }
             }
-            item { PhoneConfigCard(onClick = onOpenPhoneConfig) }
+            item { PhoneConfigCard(onClick = { openedPage = "phone"; onOpenPhoneConfig() }, modifier = pageModifier("phone")) }
             item {
                 OpenCard(
                     title = localizedStringResource(StringsR.string.transfer_send_title),
                     body = localizedStringResource(StringsR.string.transfer_send_body),
-                    onClick = onOpenSendConfig,
+                    onClick = { openedPage = "send"; onOpenSendConfig() },
+                    modifier = pageModifier("send"),
                 )
             }
             item {
                 OpenCard(
                     title = localizedStringResource(StringsR.string.transfer_receive_title),
                     body = localizedStringResource(StringsR.string.transfer_receive_body),
-                    onClick = onOpenReceiveConfig,
+                    onClick = { openedPage = "receive"; onOpenReceiveConfig() },
+                    modifier = pageModifier("receive"),
                 )
             }
-            item { SetupGuideCard(onClick = onOpenSetup) }
+            item { SetupGuideCard(onClick = { openedPage = "setup"; onOpenSetup() }, modifier = pageModifier("setup")) }
             item { SectionTitle(localizedStringResource(StringsR.string.settings_group_diagnostics)) }
-            item { ErrorLogCard(onClick = onOpenErrorLog) }
+            item { ErrorLogCard(onClick = { openedPage = "log"; onOpenErrorLog() }, modifier = pageModifier("log")) }
             item { FluencyMeterCard() }
             }
         }
@@ -641,11 +658,11 @@ private fun SettingsSideMenu(
 }
 
 @Composable
-private fun FamilyRequestsCard(count: Int, onClick: () -> Unit) {
+private fun FamilyRequestsCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(if (focused) CardFocused else CardColor, CardShape)
             .onFocusChanged { focused = it.isFocused }
@@ -872,8 +889,8 @@ private fun StatusPill(status: ServiceStatus, modifier: Modifier = Modifier) {
 
 /** Tarjeta de Sistema que abre otra pantalla: título, explicación y «OK para abrir» con el cursor. */
 @Composable
-private fun OpenCard(title: String, @Suppress("UNUSED_PARAMETER") body: String, onClick: () -> Unit) {
-    FocusCard(onClick = onClick) { focused ->
+private fun OpenCard(title: String, @Suppress("UNUSED_PARAMETER") body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusCard(onClick = onClick, modifier = modifier) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -889,8 +906,8 @@ private fun OpenCard(title: String, @Suppress("UNUSED_PARAMETER") body: String, 
 }
 
 @Composable
-private fun PhoneConfigCard(onClick: () -> Unit) {
-    FocusCard(onClick = onClick) { focused ->
+private fun PhoneConfigCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusCard(onClick = onClick, modifier = modifier) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -906,8 +923,8 @@ private fun PhoneConfigCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ErrorLogCard(onClick: () -> Unit) {
-    FocusCard(onClick = onClick) { focused ->
+private fun ErrorLogCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusCard(onClick = onClick, modifier = modifier) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -935,8 +952,8 @@ private fun FluencyMeterCard() {
 }
 
 @Composable
-private fun SetupGuideCard(onClick: () -> Unit) {
-    FocusCard(onClick = onClick) { focused ->
+private fun SetupGuideCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusCard(onClick = onClick, modifier = modifier) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1487,9 +1504,9 @@ private fun qualityLabel(quality: Quality): String = if (quality == Quality.UNKN
 }
 
 @Composable
-private fun acceptedSummary(acceptedLabels: List<String>, acceptsAll: Boolean): String = when {
-    acceptedLabels.isEmpty() -> localizedStringResource(StringsR.string.settings_accepts_none)
-    acceptsAll -> localizedStringResource(StringsR.string.settings_accepts_all)
+private fun acceptedSummary(acceptedLabels: List<String>, acceptsAll: Boolean, feminine: Boolean = false): String = when {
+    acceptedLabels.isEmpty() -> localizedStringResource(if (feminine) StringsR.string.settings_accepts_none_feminine else StringsR.string.settings_accepts_none)
+    acceptsAll -> localizedStringResource(if (feminine) StringsR.string.settings_accepts_all_feminine else StringsR.string.settings_accepts_all)
     else -> localizedStringResource(StringsR.string.settings_accepts_values, acceptedLabels.joinToString(" · "))
 }
 

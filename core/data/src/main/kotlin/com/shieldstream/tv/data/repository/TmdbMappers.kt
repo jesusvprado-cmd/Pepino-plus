@@ -13,6 +13,10 @@ import com.shieldstream.tv.strings.tmdbGenreResource
 internal object TmdbImages {
     private const val ROOT = "https://image.tmdb.org/t/p"
 
+    /** Idiomas que no se escriben con el alfabeto latino. */
+    private val NON_LATIN_LANGUAGES =
+        setOf("ja", "ko", "zh", "cn", "hi", "ru", "uk", "ar", "fa", "he", "th", "el", "bn", "ta", "te", "ml", "bg", "sr", "ka")
+
     fun poster(path: String) = "$ROOT/w342$path"
     fun backdrop(path: String) = "$ROOT/w1280$path"
     fun still(path: String) = "$ROOT/w300$path"
@@ -22,9 +26,12 @@ internal object TmdbImages {
      * Logo del título: el de España (español y país ES, no el de México: «Mi pobre angelito» frente a «Solo en casa»);
      * si no hay, el original, en el idioma del país de producción; luego uno sin texto, y por último cualquiera.
      * En inglés, el de EE. UU. primero.
+     * Si el original no usa nuestro alfabeto (coreano, japonés…), el inglés va antes que el original; sin inglés, el
+     * original (a petición del dueño: mejor eso que un título escrito).
      */
     fun logo(images: TmdbImagesDto?, languageCode: String, originalLanguage: String? = null): String? {
         val region = if (languageCode == "en") "US" else "ES"
+        val foreignScript = originalLanguage in NON_LATIN_LANGUAGES
         val best = images?.logos.orEmpty()
             .filter { it.file_path.isNotBlank() && !it.file_path.endsWith(".svg") }
             .sortedWith(
@@ -36,11 +43,12 @@ internal object TmdbImages {
                         // Logos antiguos de TMDB, sin país: suelen ser los del idioma sin más.
                         lang == languageCode && country.isNullOrBlank() &&
                             (originalLanguage == null || originalLanguage == languageCode) -> 0
-                        originalLanguage != null && lang == originalLanguage -> 1
-                        lang == null -> 2
-                        lang == languageCode && country.isNullOrBlank() -> 3
-                        lang == "en" -> 4
-                        else -> 5
+                        foreignScript && lang == "en" -> 1
+                        originalLanguage != null && lang == originalLanguage -> 2
+                        lang == null -> 3
+                        lang == languageCode && country.isNullOrBlank() -> 4
+                        lang == "en" -> 5
+                        else -> 6
                     }
                 }.thenByDescending { it.vote_average },
             )

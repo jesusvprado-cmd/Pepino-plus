@@ -107,6 +107,8 @@
     <string name="settings_audio_codecs">Audio codecs</string>
     <string name="settings_audio_codec_exclusions_summary">Hide sources with this audio.</string>
     <string name="settings_accepts_all">Accepts all</string>
+    <string name="settings_accepts_all_feminine">Accepts all</string>
+    <string name="settings_accepts_none_feminine">Accepts none</string>
     <string name="settings_accepts_values">Accepts: %1$s</string>
     <string name="settings_accepts_none">Accepts none</string>
     <string name="settings_home">Home</string>

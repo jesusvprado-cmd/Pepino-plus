@@ -82,6 +82,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.shieldstream.tv.ui.component.TvButtonVariant
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -274,12 +275,18 @@ private fun DetailsContent(
     }
 
     val playRequester = remember { FocusRequester() }
+    // Al volver de la página de una persona o de otra película de la saga, el cursor vuelve a su tarjeta.
+    var openedCard by rememberSaveable { mutableStateOf<String?>(null) }
+    val cardRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        val returning = openedCard != null
         withFrameNanos { }
-        runCatching { playRequester.requestFocus() }
+        val returned = returning && runCatching { cardRequester.requestFocus() }.getOrDefault(false)
+        openedCard = null
+        if (!returned) runCatching { playRequester.requestFocus() }
     }
     LaunchedEffect(panelOpen, actionsOpen, episodeMenu) {
-        if (!panelOpen && !actionsOpen && episodeMenu == null) {
+        if (openedCard == null && !panelOpen && !actionsOpen && episodeMenu == null) {
             withFrameNanos { }
             val returned = returnRequester?.let { target -> runCatching { target.requestFocus() }.getOrDefault(false) } ?: false
             if (!returned) runCatching { playRequester.requestFocus() }
@@ -303,8 +310,10 @@ private fun DetailsContent(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
                         0f to AppColors.Background,
-                        0.40f to AppColors.Background.copy(alpha = 0.85f),
-                        0.75f to Color.Transparent,
+                        0.40f to AppColors.Background.copy(alpha = 0.88f),
+                        // La sinopsis llega hasta aquí: sobre una imagen clara no se leía el final de las líneas.
+                        0.65f to AppColors.Background.copy(alpha = 0.55f),
+                        0.85f to Color.Transparent,
                     ),
                 ),
             )
@@ -337,6 +346,15 @@ private fun DetailsContent(
         }
 
         val pageScroll = rememberScrollState()
+        if (!menuOpen) {
+            // Al bajar, los episodios y el reparto pasan por encima de la parte clara de la imagen: se oscurece entera.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    val down = (pageScroll.value / 120.dp.toPx()).coerceIn(0f, 1f)
+                    if (down > 0f) drawRect(AppColors.Background, alpha = 0.6f * down)
+                },
+            )
+        }
         val pageScope = rememberCoroutineScope()
         // En las series, logo, botones, temporadas y episodios (con su título y duración) caben juntos en pantalla: al
         // bajar a los episodios la página casi no sube y el logo no se corta (antes subía 64 dp y lo cortaba). Por eso
@@ -400,7 +418,14 @@ private fun DetailsContent(
                 SectionTitle(collectionTitle(saga.name))
                 PosterStrip(
                     items = otherParts,
-                    onItem = { if (interactive) onOpenItem(it) },
+                    onItem = {
+                        if (interactive) {
+                            openedCard = it.key
+                            onOpenItem(it)
+                        }
+                    },
+                    returnKey = openedCard,
+                    returnRequester = cardRequester,
                 )
             }
             val people = if (state.showCast) state.details.directors + state.details.cast else emptyList()
@@ -412,7 +437,12 @@ private fun DetailsContent(
                 PeopleRow(
                     people = shown,
                     enabled = interactive,
-                    onPerson = { onOpenPerson(it.id) },
+                    onPerson = {
+                        openedCard = personKey(it)
+                        onOpenPerson(it.id)
+                    },
+                    returnKey = openedCard,
+                    returnRequester = cardRequester,
                     crewIds = state.details.directors.map { it.id }.toSet(),
                     crewLabel = localizedStringResource(
                         if (state.isSeries) StringsR.string.details_crew_creator else StringsR.string.details_crew_director,
@@ -1443,7 +1473,9 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
         }
     }
         (state.sources as? SourcesState.Ready)?.sources?.firstOrNull {
-            !state.sourceExclusions.excludes(it) && (!state.spanishOnly || it.advertisesSpanishAudio)
+            // Sin las marcadas como rotas, igual que la lista y que «Reproducir»: si no, las etiquetas eran de otra fuente.
+            !it.isMarkedBroken(state.brokenSources) &&
+                !state.sourceExclusions.excludes(it) && (!state.spanishOnly || it.advertisesSpanishAudio)
         }?.let { best ->
             Row(Modifier.align(Alignment.CenterVertically)) {
                 Spacer(Modifier.width(16.dp))

@@ -98,7 +98,13 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   glide up (`SUBTITLE_LIFT`, 220 ms) so they never overlap, as Netflix and Apple TV do.
 - Title logos (billboard, Details, player): the Spanish one from Spain (TMDB `iso_3166_1 = ES`, not the Mexican
   «Mi pobre angelito»); without one, the original in the production language, then a textless one
-  (`TmdbImages.logo`).
+  (`TmdbImages.logo`). When the original language is not written in the Latin alphabet (Korean, Japanese…), the
+  English logo goes before the original; without an English one, the original stays (owner's choice: no written title).
+- The «3 NUEVOS» label is never drawn over a poster in Inicio, Series or Mi lista: the count is in the rows header.
+- Coming back from a person or a saga film opened from Details, or from a page opened in Ajustes → Sistema, the cursor
+  returns to the card or row that opened it.
+- Profile editor: Ajustes style. Options are text, green when chosen, no fill or bold; the veil only under the cursor;
+  round ring around the chosen colour.
 - Player header, like Prime Video: the title's TMDB logo (`PlaybackRequest.logoUrl`, from Details) with only the
   episode («T1 E3 · Name») under it; the written title only when there is no logo or it fails to load. No technical
   badges on screen: resolution, HDR, codec and HW/CPU are the «Vídeo» line in the Reproducción panel.

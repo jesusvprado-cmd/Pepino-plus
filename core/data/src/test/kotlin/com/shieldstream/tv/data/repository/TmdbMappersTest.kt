@@ -88,7 +88,22 @@ class TmdbMappersTest {
             ),
         )
         assertEquals("https://image.tmdb.org/t/p/w500/en.png", TmdbImages.logo(noSpain, "es", "en"))
-        assertEquals("https://image.tmdb.org/t/p/w500/ja.png", TmdbImages.logo(noSpain, "es", "ja"))
+    }
+
+    @Test
+    fun `con el original en otro alfabeto, antes el logo inglés, y sin él, el original`() {
+        val anime = TmdbImagesDto(
+            logos = listOf(
+                TmdbImageDto("/ja.png", "ja", 9.0, "JP"),
+                TmdbImageDto("/none.png", null, 9.0),
+                TmdbImageDto("/en.png", "en", 1.0, "US"),
+            ),
+        )
+        assertEquals("https://image.tmdb.org/t/p/w500/en.png", TmdbImages.logo(anime, "es", "ja"))
+        val korean = TmdbImagesDto(logos = listOf(TmdbImageDto("/ko.png", "ko", 9.0, "KR"), TmdbImageDto("/none.png", null, 9.0)))
+        assertEquals("https://image.tmdb.org/t/p/w500/ko.png", TmdbImages.logo(korean, "es", "ko"))
+        val french = TmdbImagesDto(logos = listOf(TmdbImageDto("/fr.png", "fr", 1.0, "FR"), TmdbImageDto("/en.png", "en", 9.0, "US")))
+        assertEquals("https://image.tmdb.org/t/p/w500/fr.png", TmdbImages.logo(french, "es", "fr"))
     }
 
     @Test

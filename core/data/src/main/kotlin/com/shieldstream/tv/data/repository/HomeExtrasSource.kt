@@ -711,7 +711,7 @@ class HomeExtrasSource @Inject constructor(
         val PLATFORMS = listOf(
             "Netflix" to "8|1796",
             "Prime Video" to "119|9",
-            "Max" to "1899|384",
+            "HBO Max" to "1899|384",
             "Disney+" to "337",
             "Apple TV+" to "350",
         )
