@@ -110,9 +110,17 @@ class TmdbMappersTest {
 
     @Test
     fun `turkish titles are recognised by language or country`() {
-        org.junit.Assert.assertTrue(TmdbTvDto(original_language = "tr").isTurkish)
-        org.junit.Assert.assertTrue(TmdbSearchResultDto(origin_country = listOf("TR")).isTurkish)
-        org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "tr").isTurkish)
-        org.junit.Assert.assertFalse(TmdbTvDto(original_language = "es", origin_country = listOf("ES")).isTurkish)
+        org.junit.Assert.assertTrue(TmdbTvDto(original_language = "tr").isUnwantedOrigin)
+        org.junit.Assert.assertTrue(TmdbSearchResultDto(origin_country = listOf("TR")).isUnwantedOrigin)
+        org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "tr").isUnwantedOrigin)
+        org.junit.Assert.assertFalse(TmdbTvDto(original_language = "es", origin_country = listOf("ES")).isUnwantedOrigin)
+    }
+
+    @Test
+    fun `los títulos indios se reconocen por idioma o país, no las coproducciones en inglés`() {
+        org.junit.Assert.assertTrue(TmdbTvDto(original_language = "hi", origin_country = listOf("IN")).isUnwantedOrigin)
+        org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "te").isUnwantedOrigin)
+        org.junit.Assert.assertTrue(TmdbSearchResultDto(original_language = "en", origin_country = listOf("IN")).isUnwantedOrigin)
+        org.junit.Assert.assertFalse(TmdbMovieDto(original_language = "en", origin_country = listOf("GB", "IN")).isUnwantedOrigin)
     }
 }

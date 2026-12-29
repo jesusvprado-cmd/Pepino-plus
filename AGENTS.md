@@ -300,11 +300,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   `LocalReleaseWindows`.
 - Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key
   `tv_<id>`, from TMDB TV details: no `last_episode_to_air` and first air date in the future or unknown).
-- Turkish films and series (original language `tr` or origin country TR, `isTurkish` on the TMDB DTOs) are dropped
-  from every TMDB list for all profiles (owner's request): rows, categories, billboard, search. Titles already in
+- Turkish and Indian films and series (`isUnwantedOrigin` on the TMDB DTOs: original language `tr` or country TR; an
+  Indian language, or India as the only country, so English co-productions stay) are dropped from every TMDB list for
+  all profiles (owner's request): rows, categories, billboard, search, a person's credits. Titles already in
   Seguir viendo or Mi lista are left alone.
 - «Nuevos episodios» in Inicio uses clean posters (no «8 EPISODIOS NUEVOS» label, no episode text on the image): the
-  header adds «8 episodios nuevos» to the green line and «Último: T1:E8 · 24 nov.» in grey under it.
+  header adds «8 episodios nuevos» in green to the data line and «Último: T1:E8 · 24 nov.» in grey under it.
 - No «3 NUEVOS» label on posters in Seguir viendo or Mi lista either: in the Inicio rows the count goes in the
   header's green line.
 - Trakt rating window (`RatingPickerDialog`, `BottomActionDialog`): centred over the dimmed screen like the other

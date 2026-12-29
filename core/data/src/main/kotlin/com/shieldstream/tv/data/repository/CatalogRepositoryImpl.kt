@@ -264,7 +264,7 @@ class CatalogRepositoryImpl @Inject constructor(
 
     /** En el Inicio, a petición del dueño, lo que sigue solo en cines (sin enlaces) sale únicamente en «En cines». */
     private suspend fun watchable(movies: List<com.shieldstream.tv.network.dto.TmdbMovieDto>): List<CatalogItem> =
-        releaseWindows.withoutCinemaOnly(movies.filterNot { it.isTurkish }, releaseDate = { it.release_date }, id = { it.id })
+        releaseWindows.withoutCinemaOnly(movies.filterNot { it.isUnwantedOrigin }, releaseDate = { it.release_date }, id = { it.id })
             .map { it.toCatalogItem() }
 
     /** Filas de los apartados del Inicio; sus id los usa `HomeSection` (feature:home) para repartirlas. */
@@ -275,14 +275,14 @@ class CatalogRepositoryImpl @Inject constructor(
             RowSpec("top10_movies", texts.get(StringsR.string.data_top_10_movies_week), RowStyle.TOP10) { page -> watchable(tmdb.trendingMovies(key, page = page).results) },
             RowSpec("popular_movies", texts.get(StringsR.string.data_popular_movies)) { page -> watchable(tmdb.popularMovies(key, page = page).results) },
             RowSpec("top_movies", texts.get(StringsR.string.data_acclaimed_movies)) { page -> watchable(tmdb.topRatedMovies(key, page = page).results) },
-            RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
-            RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
-            RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("top10_tv", texts.get(StringsR.string.data_top_10_tv_shows_week), RowStyle.TOP10) { page -> tmdb.trendingTv(key, page = page).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() } },
+            RowSpec("popular_tv", texts.get(StringsR.string.data_popular_tv_shows)) { page -> tmdb.popularTv(key, page = page).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() } },
+            RowSpec("top_tv", texts.get(StringsR.string.data_acclaimed_tv_shows)) { page -> tmdb.topRatedTv(key, page = page).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() } },
             // Lo único del Inicio con películas sin enlaces (en gris): el dueño lo usa para ver qué está por salir.
-            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isTurkish }.map { it.toCatalogItem() } },
+            RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() } },
             // Películas que ya se pueden ver en casa (estreno digital o en disco) en los últimos meses.
             RowSpec("new_movies", texts.get(StringsR.string.home_section_new_movies)) { page ->
-                tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
+                tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() }
             },
             // Series que han empezado en los últimos meses.
             RowSpec("new_tv", texts.get(StringsR.string.home_section_new_shows)) { page ->
@@ -296,24 +296,24 @@ class CatalogRepositoryImpl @Inject constructor(
                         "vote_count.gte" to "20",
                         "page" to page.toString(),
                     ),
-                ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
+                ).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() }
             },
         )
     }
 
     override suspend fun trending(): List<CatalogItem> =
         if (kids) kidsMovies(mapOf()).take(20)
-        else tmdb.trendingAll(key).results.filterNot { it.isTurkish }.mapNotNull { it.toCatalogItemOrNull() }.filter { it.posterUrl != null }
+        else tmdb.trendingAll(key).results.filterNot { it.isUnwantedOrigin }.mapNotNull { it.toCatalogItemOrNull() }.filter { it.posterUrl != null }
 
     override suspend fun search(query: String): List<CatalogItem> =
-        tmdb.search(key, query).results.filterNot { it.isTurkish }
+        tmdb.search(key, query).results.filterNot { it.isUnwantedOrigin }
             .filter { !kids || it.genre_ids.any { g -> g in KIDS_GENRES } }
             .mapNotNull { it.toCatalogItemOrNull() } // descarta personas
             .filter { it.posterUrl != null }
 
     override suspend fun searchOutsideKids(query: String): List<CatalogItem> {
         if (!kids) return emptyList()
-        return tmdb.search(key, query).results.filterNot { it.isTurkish }
+        return tmdb.search(key, query).results.filterNot { it.isUnwantedOrigin }
             .filter { it.genre_ids.none { g -> g in KIDS_GENRES } }
             .mapNotNull { it.toCatalogItemOrNull() }
             .filter { it.posterUrl != null }
@@ -329,7 +329,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 "include_adult" to "false",
                 "sort_by" to "popularity.desc",
             ) + extra,
-        ).results.filterNot { it.isTurkish }.map { it.toCatalogItem() }
+        ).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() }
 
     /** Logos ya buscados («» = no tiene): la cabecera de las filas lo pide al pararse en cada carátula. */
     private val titleLogos = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -433,9 +433,11 @@ class CatalogRepositoryImpl @Inject constructor(
                     poster_path = it.poster_path, backdrop_path = it.backdrop_path, release_date = it.release_date,
                     first_air_date = it.first_air_date, vote_average = it.vote_average, vote_count = it.vote_count,
                     genre_ids = it.genre_ids, popularity = it.popularity,
+                    original_language = it.original_language, origin_country = it.origin_country,
                 ) to it.popularity
             }
         val items = (cast + crew)
+            .filterNot { (dto, _) -> dto.isUnwantedOrigin }
             .filter { (dto, _) -> !kids || dto.genre_ids.any { g -> g in KIDS_GENRES } }
             // Talk shows y apariciones sueltas hunden la lista: se ordena por votos y popularidad.
             .sortedByDescending { (dto, pop) -> dto.vote_count * 0.01 + pop }

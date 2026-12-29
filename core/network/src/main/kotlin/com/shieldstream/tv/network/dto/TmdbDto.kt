@@ -2,6 +2,16 @@ package com.shieldstream.tv.network.dto
 
 import kotlinx.serialization.Serializable
 
+/** Idiomas de la India: con el idioma basta, porque las listas de películas de TMDB no traen el país. */
+private val INDIAN_LANGUAGES = setOf("hi", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu", "or", "as")
+
+/**
+ * Turca (idioma original o país) o india (idioma, o solo de la India: una película en inglés hecha a medias con otro país
+ * se queda).
+ */
+internal fun isUnwantedOrigin(language: String?, countries: List<String>): Boolean =
+    language == "tr" || "TR" in countries || language in INDIAN_LANGUAGES || countries.singleOrNull() == "IN"
+
 @Serializable
 data class TmdbPaginated<T>(
     val page: Int = 1,
@@ -21,8 +31,8 @@ data class TmdbMovieDto(
     val original_language: String? = null,
     val origin_country: List<String> = emptyList(),
 ) {
-    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
-    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+    /** Turca o india: no se enseña en el catálogo, a petición del dueño. */
+    val isUnwantedOrigin: Boolean get() = isUnwantedOrigin(original_language, origin_country)
 }
 
 @Serializable
@@ -38,8 +48,8 @@ data class TmdbTvDto(
     val original_language: String? = null,
     val origin_country: List<String> = emptyList(),
 ) {
-    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
-    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+    /** Turca o india: no se enseña en el catálogo, a petición del dueño. */
+    val isUnwantedOrigin: Boolean get() = isUnwantedOrigin(original_language, origin_country)
 }
 
 @Serializable
@@ -65,8 +75,8 @@ data class TmdbSearchResultDto(
     val original_language: String? = null,
     val origin_country: List<String> = emptyList(),
 ) {
-    /** Turca (idioma original o país): no se enseña en el catálogo, a petición del dueño. */
-    val isTurkish: Boolean get() = original_language == "tr" || "TR" in origin_country
+    /** Turca o india: no se enseña en el catálogo, a petición del dueño. */
+    val isUnwantedOrigin: Boolean get() = isUnwantedOrigin(original_language, origin_country)
 }
 
 @Serializable
@@ -309,4 +319,6 @@ data class TmdbPersonCrewCreditDto(
     val popularity: Double = 0.0,
     val job: String? = null,
     val genre_ids: List<Int> = emptyList(),
+    val original_language: String? = null,
+    val origin_country: List<String> = emptyList(),
 )
