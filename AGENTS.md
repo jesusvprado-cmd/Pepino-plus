@@ -208,6 +208,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - The exit prompt (Back in the Inicio menu, `ExitConfirmationDialog`) is not a menu box: «¿Salir de Pepino+?» centred
   over the dimmed screen and two text buttons in a row, «Volver» and «Salir», with the tabs' pill; no logo, no icons,
   the cursor starts on «Volver» (owner's request: the list box looked cheap).
+- Search keyboard (`SearchScreen`): bare letters on the background, no key boxes or bold; the faint pill and green letter only
+  under the cursor. A–Z with Ñ in 7 columns and the digits as their own row; «Espacio», ⌫ and «Borrar todo», then «QWERTY»
+  and «Teclado del sistema» in grey. The field is as wide as the keyboard. Recent searches sit above «Lo más visto hoy» and
+  store the title of the result opened, never what was typed.
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over `MoreMenuScrim`

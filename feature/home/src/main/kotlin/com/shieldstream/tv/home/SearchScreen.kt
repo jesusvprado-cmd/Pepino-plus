@@ -75,13 +75,17 @@ import com.shieldstream.tv.ui.component.ActionMenuItem
 import com.shieldstream.tv.ui.component.ActionMenuDialog
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 
-private const val KEYS = "abcdefghijklmnopqrstuvwxyz1234567890"
-private const val KEY_COLUMNS = 6
+private const val LETTERS = "abcdefghijklmnñopqrstuvwxyz"
+private const val DIGITS = "1234567890"
+private const val LETTER_COLUMNS = 7
+private val QWERTY_ROWS = listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")
 
-/** 8 filas (ABC) de 44 dp caben bajo el menú en 540 dp de alto; con 48 dp la última quedaba fuera. */
-private val KEY_HEIGHT = 44.dp
+/** 7 filas de 46 dp y los dos huecos caben bajo el menú en los 540 dp de alto de la Mi Box. */
+private val KEY_HEIGHT = 46.dp
+private val BLOCK_GAP = 10.dp
 
-private val QWERTY_ROWS = listOf("1234567890", "qwertyuiop", "asdfghjklñ", "zxcvbnm")
+/** Ancho del teclado, y también del campo «Buscar». */
+private fun keyboardWidth(qwerty: Boolean): Dp = if (qwerty) 44.dp * 10 + 4.dp * 9 else 44.dp * 7 + 4.dp * 6
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -174,12 +178,12 @@ fun SearchScreen(
     ) {
         Column(
             Modifier
-                .width(if (qwerty) 540.dp else 400.dp)
+                .width(40.dp + keyboardWidth(qwerty) + 28.dp)
                 .fillMaxHeight()
                 // En la Mi Box (540 dp de alto) el teclado ABC no cabía y la última fila quedaba fuera; si alguna tele
                 // tiene aún menos alto, la columna se desplaza con el cursor en vez de esconder teclas.
                 .verticalScroll(rememberScrollState())
-                .padding(start = 40.dp, top = 24.dp, end = 16.dp, bottom = 12.dp),
+                .padding(start = 40.dp, top = 24.dp, end = 28.dp, bottom = 12.dp),
         ) {
             Row(
                 Modifier
@@ -249,6 +253,10 @@ fun SearchScreen(
                 is SearchUiState.Empty -> localizedStringResource(StringsR.string.home_no_results_for, s.query)
                 is SearchUiState.Error -> s.message
             }
+            // Encima del título: «Lo más visto hoy» va justo sobre sus carátulas.
+            if (state is SearchUiState.Suggestions && recent.isNotEmpty()) {
+                RecentSearches(recent, onPick = viewModel::setQuery, onClear = viewModel::clearRecent)
+            }
             Text(
                 text = header,
                 color = Color.White,
@@ -275,9 +283,6 @@ fun SearchScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
-            if (state is SearchUiState.Suggestions && recent.isNotEmpty()) {
-                RecentSearches(recent, onPick = viewModel::setQuery, onClear = viewModel::clearRecent)
-            }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(118.dp),
                 contentPadding = PaddingValues(12.dp),
@@ -289,7 +294,7 @@ fun SearchScreen(
                     PosterCard(
                         item = item,
                         onClick = {
-                            viewModel.rememberCurrentSearch()
+                            viewModel.rememberSearch(item)
                             onItemClick(item)
                         },
                         onFocused = { lastCardKey = item.key },
@@ -349,32 +354,33 @@ private fun OnScreenKeyboard(
             runCatching { layoutKeyRequester.requestFocus() }
         }
     }
-    val rows = if (qwerty) QWERTY_ROWS else KEYS.chunked(KEY_COLUMNS)
-    // Pepino+: teclas más grandes, para acertar desde el sofá.
-    val keyWidth = if (qwerty) 44.dp else 52.dp
-    val fullWidth = if (qwerty) 44.dp * 10 + 4.dp * 9 else 52.dp * 6 + 4.dp * 5
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        rows.forEachIndexed { rowIndex, rowKeys ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                rowKeys.forEachIndexed { colIndex, c ->
-                    val mod = if (rowIndex == 0 && colIndex == 0) Modifier.focusRequester(firstKeyRequester) else Modifier
-                    KeyButton(width = keyWidth, onClick = { onChar(c) }, modifier = mod) {
-                        Text(c.uppercase(), style = MaterialTheme.typography.titleLarge, color = it)
-                    }
-                }
+    val fullWidth = keyboardWidth(qwerty)
+    Column {
+        // Los números, en su propio bloque: en ABC, debajo de las letras; en QWERTY, encima, como en un teclado de verdad.
+        if (qwerty) {
+            KeyRow(DIGITS, 44.dp, 4.dp, onChar, firstKeyRequester)
+            Spacer(Modifier.height(BLOCK_GAP))
+            QWERTY_ROWS.forEach { KeyRow(it, 44.dp, 4.dp, onChar) }
+        } else {
+            LETTERS.chunked(LETTER_COLUMNS).forEachIndexed { index, row ->
+                KeyRow(row, 44.dp, 4.dp, onChar, firstKeyRequester.takeIf { index == 0 })
             }
+            Spacer(Modifier.height(BLOCK_GAP))
+            KeyRow(DIGITS, fullWidth / DIGITS.length, 0.dp, onChar)
         }
+        Spacer(Modifier.height(BLOCK_GAP))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            KeyButton(width = fullWidth - 52.dp - 96.dp - 8.dp, onClick = { onChar(' ') }) {
-                Text(localizedStringResource(StringsR.string.home_space), style = MaterialTheme.typography.bodyMedium, color = it)
+            KeyButton(width = fullWidth - 52.dp - 120.dp - 8.dp, onClick = { onChar(' ') }) {
+                Text(localizedStringResource(StringsR.string.home_space), style = KeyWordStyle, color = it)
             }
             KeyButton(width = 52.dp, onClick = onBackspace) {
-                Icon(AppIcons.Backspace, contentDescription = localizedStringResource(StringsR.string.home_clear), tint = it, modifier = Modifier.size(24.dp))
+                Icon(AppIcons.Backspace, contentDescription = localizedStringResource(StringsR.string.home_clear), tint = it, modifier = Modifier.size(22.dp))
             }
-            KeyButton(width = 96.dp, onClick = onClear) {
-                Text(localizedStringResource(StringsR.string.home_clear), style = MaterialTheme.typography.bodyMedium, color = it)
+            KeyButton(width = 120.dp, onClick = onClear) {
+                Text(localizedStringResource(StringsR.string.home_clear_all), style = KeyWordStyle, color = it, maxLines = 1)
             }
         }
+        // Más discreta (en gris): se usa poco.
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             KeyButton(
                 width = 96.dp,
@@ -383,21 +389,39 @@ private fun OnScreenKeyboard(
                     onToggleLayout()
                 },
                 modifier = Modifier.focusRequester(layoutKeyRequester),
+                color = AppColors.TextSecondary,
             ) {
                 Text(if (qwerty) "ABC" else "QWERTY", style = MaterialTheme.typography.bodyMedium, color = it)
             }
-            KeyButton(width = fullWidth - 96.dp - 4.dp, onClick = onSystemKeyboard) {
+            KeyButton(width = fullWidth - 96.dp - 4.dp, onClick = onSystemKeyboard, color = AppColors.TextSecondary) {
                 Text(localizedStringResource(StringsR.string.home_system_keyboard), style = MaterialTheme.typography.bodyMedium, color = it, maxLines = 1)
             }
         }
     }
 }
 
+private val KeyWordStyle
+    @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal)
+
+@Composable
+private fun KeyRow(keys: String, keyWidth: Dp, gap: Dp, onChar: (Char) -> Unit, firstRequester: FocusRequester? = null) {
+    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        keys.forEachIndexed { index, c ->
+            val mod = if (index == 0 && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier
+            KeyButton(width = keyWidth, onClick = { onChar(c) }, modifier = mod) {
+                Text(c.uppercase(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal), color = it)
+            }
+        }
+    }
+}
+
+/** Tecla sin caja ni negrita, como los menús: el recuadro tenue y la letra verde solo salen donde está el cursor. */
 @Composable
 private fun KeyButton(
     width: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    color: Color = Color.White,
     content: @Composable (Color) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -407,12 +431,11 @@ private fun KeyButton(
             .height(KEY_HEIGHT)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
-            .background(if (focused) FocusStyle.Fill else AppColors.Surface)
-            .then(if (focused) Modifier else Modifier.border(1.dp, AppColors.SurfaceFocused, RoundedCornerShape(8.dp)))
+            .background(if (focused) FocusStyle.Fill else Color.Transparent)
             .tvClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        content(if (focused) FocusStyle.Content else Color.White)
+        content(if (focused) FocusStyle.Content else color)
     }
 }
 

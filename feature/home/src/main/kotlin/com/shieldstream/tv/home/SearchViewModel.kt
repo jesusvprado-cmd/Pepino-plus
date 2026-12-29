@@ -66,7 +66,7 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { settings.setSearchQwerty(!qwerty.value) }
     }
 
-    // Búsquedas recientes: se guarda lo buscado cuando se abre un resultado (así no quedan búsquedas a medio escribir).
+    // Búsquedas recientes: al abrir un resultado se guarda su título, no lo tecleado (quedaban palabras a medias: «strai», «muf»).
     private val recentPrefs = context.getSharedPreferences("search_recent", android.content.Context.MODE_PRIVATE)
     private val _recent = MutableStateFlow(loadRecent())
     val recent: StateFlow<List<String>> = _recent.asStateFlow()
@@ -74,9 +74,10 @@ class SearchViewModel @Inject constructor(
     private fun loadRecent(): List<String> =
         recentPrefs.getString(RECENT_KEY, null)?.split(RECENT_SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
 
-    /** Guarda la búsqueda actual (al abrir uno de sus resultados). */
-    fun rememberCurrentSearch() {
-        val q = (_uiState.value as? SearchUiState.Results)?.query?.trim()?.takeIf { it.length >= 2 } ?: return
+    /** Guarda el título del resultado abierto; lo abierto desde «Lo más visto hoy» no es una búsqueda. */
+    fun rememberSearch(item: CatalogItem) {
+        if (_uiState.value !is SearchUiState.Results) return
+        val q = item.title.trim().takeIf { it.length >= 2 } ?: return
         val updated = (listOf(q) + _recent.value.filterNot { it.equals(q, ignoreCase = true) }).take(MAX_RECENT)
         _recent.value = updated
         recentPrefs.edit().putString(RECENT_KEY, updated.joinToString(RECENT_SEPARATOR)).apply()

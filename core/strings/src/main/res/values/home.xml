@@ -23,6 +23,7 @@
     <string name="home_most_watched_today">Most watched today</string>
     <string name="home_space">Space</string>
     <string name="home_clear">Clear</string>
+    <string name="home_clear_all">Clear all</string>
     <string name="home_system_keyboard">System keyboard</string>
     <string name="home_episodes">Episodes</string>
     <string name="home_finding_episodes">Finding episodes…</string>
