@@ -62,10 +62,8 @@ import com.shieldstream.tv.domain.SourceProvider
 import com.shieldstream.tv.ui.component.restartApp
 import com.shieldstream.tv.model.AppLanguage
 import com.shieldstream.tv.model.AudioCodec
-import com.shieldstream.tv.model.DeviceCapabilities
 import com.shieldstream.tv.model.DeviceOptimization
 import com.shieldstream.tv.model.HdrType
-import com.shieldstream.tv.model.MemoryProfile
 import com.shieldstream.tv.model.Quality
 import com.shieldstream.tv.model.SourceExclusions
 import com.shieldstream.tv.model.SubtitleAppearance
@@ -377,14 +375,6 @@ private fun SettingsList(
                 }
             }
             item { SectionTitle(localizedStringResource(StringsR.string.settings_source_exclusions)) }
-            item {
-                Text(
-                    localizedStringResource(StringsR.string.settings_source_exclusions_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextTertiary,
-                    modifier = Modifier.padding(start = 6.dp, top = 2.dp),
-                )
-            }
             item(key = "excluded-quality-header") {
                 SourceExclusionGroupCard(
                     title = localizedStringResource(StringsR.string.settings_quality),
@@ -452,20 +442,21 @@ private fun SettingsList(
             item { LightweightModeCard() }
             item { SoftBackdropsCard() }
             item { HighResBackdropsCard() }
+            item { ShowCastCard() }
             item { SectionTitle("Idioma · Language") }
             item { LanguageCard(current = state.language, onApply = onLanguage) }
             }
             if (section == SettingsSection.PLAYBACK) {
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_on_play)) }
             item { PlaybackPriorityCard() }
             item { PreferredQualityCard() }
             item { SwitchPickedSourceCard() }
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_player)) }
             item { MatchContentFrameRateCard(enabled = matchContentFrameRate, onChange = onMatchContentFrameRate) }
             item { ExperimentalSyncCard(enabled = state.experimentalSubtitleSync, onChange = onExperimentalSync) }
             item {
                 DeviceOptimizationCard(
                     optimization = state.optimization,
-                    capabilities = state.capabilities,
-                    memoryProfile = state.memoryProfile,
                     onChange = onDeviceOptimization,
                 )
             }
@@ -476,12 +467,6 @@ private fun SettingsList(
                     onChange = onSeekMode,
                 )
             }
-            item { AutoNextCard() }
-            item { AutoSkipIntroCard() }
-            item { ShowCastCard() }
-            item { TracksPanelStyleCard() }
-            item { DownloadStorageCard() }
-            item { EpisodeNotificationsCard() }
             item {
                 BufferCard(
                     seconds = state.bufferSeconds,
@@ -489,11 +474,19 @@ private fun SettingsList(
                     onChange = onBuffer,
                 )
             }
+            item { TracksPanelStyleCard() }
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_episodes)) }
+            item { AutoNextCard() }
+            item { AutoSkipIntroCard() }
+            item { EpisodeNotificationsCard() }
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_downloads)) }
+            item { DownloadStorageCard() }
             }
             if (section == SettingsSection.SYSTEM) {
             item { SectionTitle(localizedStringResource(StringsR.string.settings_about)) }
             item { AboutCard() }
             item { UpdateCard() }
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_setup)) }
             if (showRequests) {
                 item { FamilyRequestsCard(count = pendingRequestCount, onClick = onOpenRequests) }
             }
@@ -512,9 +505,10 @@ private fun SettingsList(
                     onClick = onOpenReceiveConfig,
                 )
             }
+            item { SetupGuideCard(onClick = onOpenSetup) }
+            item { SectionTitle(localizedStringResource(StringsR.string.settings_group_diagnostics)) }
             item { ErrorLogCard(onClick = onOpenErrorLog) }
             item { FluencyMeterCard() }
-            item { SetupGuideCard(onClick = onOpenSetup) }
             }
         }
     }
@@ -618,11 +612,10 @@ private fun SettingsSideMenu(
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (focused) FocusStyle.Fill else Color.Transparent)
                     .tvClickable(onClick = { onSelect(item) })
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
+                    .padding(horizontal = 26.dp, vertical = 14.dp),
             ) {
                 // El apartado abierto lleva el título en verde; con el cursor, además, el velo suave. Solo texto,
                 // sin iconos (a petición del dueño, como el resto de menús) ni la raya verde de antes.
-                Spacer(Modifier.width(18.dp))
                 Column {
                     Text(
                         item.title(),
@@ -693,7 +686,11 @@ private fun BrokenSourcesCard(count: Int, onRestore: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(localizedStringResource(StringsR.string.settings_restore), color = Muted, style = MaterialTheme.typography.titleMedium)
+        Text(
+            localizedStringResource(StringsR.string.settings_restore),
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+        )
     }
 }
 
@@ -774,10 +771,8 @@ private fun SubtitleColor.shift(colors: List<SubtitleColor>, delta: Int): Subtit
 
 @Composable
 internal fun ServiceCard(ui: ServiceUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // Fila compacta (como Pepino IPTV): logo pequeño, nombre y para qué sirve; el estado corto a la derecha con «›».
-    // Los errores y los estados largos van en su propia línea debajo, enteros (a la derecha se cortaban y no se
-    // podía leer qué pasaba). La clave enmascarada solo se enseña con el cursor encima.
-    val statusBelow = statusGoesBelow(ui.status)
+    // Logo pequeño, nombre y para qué sirve; el estado, siempre debajo y entero (a petición del dueño: antes unos iban a la
+    // derecha y otros debajo). La clave enmascarada solo se enseña con el cursor encima.
     FocusCard(modifier = modifier, onClick = onClick) { focused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             ServiceLogo(ui.service)
@@ -790,16 +785,15 @@ internal fun ServiceCard(ui: ServiceUi, onClick: () -> Unit, modifier: Modifier 
                         color = cardTitleColor(),
                         maxLines = 1,
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        when {
-                            ui.service.isDebrid -> localizedStringResource(StringsR.string.settings_in_use)
-                            ui.service.required -> localizedStringResource(StringsR.string.settings_required)
-                            else -> localizedStringResource(StringsR.string.settings_optional)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextTertiary,
-                    )
+                    // El debrid no lleva «En uso»: ya lo dice el selector de encima.
+                    if (!ui.service.isDebrid) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            localizedStringResource(if (ui.service.required) StringsR.string.settings_required else StringsR.string.settings_optional),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AppColors.TextTertiary,
+                        )
+                    }
                 }
                 Text(
                     localizedStringResource(ui.service.usedForResource),
@@ -808,7 +802,8 @@ internal fun ServiceCard(ui: ServiceUi, onClick: () -> Unit, modifier: Modifier 
                     maxLines = if (focused) 4 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (focused && ui.maskedKey != null) {
+                // En los addons sería su número («3 addons»), que ya dice el estado.
+                if (focused && ui.maskedKey != null && ui.service != ApiService.AIOSTREAMS) {
                     Text(
                         ui.maskedKey,
                         fontFamily = FontFamily.Monospace,
@@ -817,13 +812,9 @@ internal fun ServiceCard(ui: ServiceUi, onClick: () -> Unit, modifier: Modifier 
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                if (statusBelow) StatusPill(ui.status, inline = false, modifier = Modifier.padding(top = 6.dp))
+                StatusPill(ui.status, modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.width(16.dp))
-            if (!statusBelow) {
-                StatusPill(ui.status)
-                Spacer(Modifier.width(8.dp))
-            }
             Icon(AppIcons.ChevronRight, contentDescription = null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(24.dp))
         }
     }
@@ -851,39 +842,23 @@ private fun ServiceLogo(service: ApiService) {
 }
 
 @Composable
-private fun StatusPill(status: ServiceStatus, inline: Boolean = true, modifier: Modifier = Modifier) {
+private fun StatusPill(status: ServiceStatus, modifier: Modifier = Modifier) {
     val (color, text) = when (status) {
         ServiceStatus.Missing -> Amber to localizedStringResource(StringsR.string.settings_not_set_up)
         ServiceStatus.Checking -> Muted to localizedStringResource(StringsR.string.settings_checking)
         is ServiceStatus.Ok -> Green to (status.detail ?: localizedStringResource(StringsR.string.settings_connected))
         is ServiceStatus.Bad -> Red to status.message
     }
-    // A la derecha: una línea corta. Debajo (errores y textos largos): entero, en las líneas que haga falta.
-    Row(
-        verticalAlignment = if (inline) Alignment.CenterVertically else Alignment.Top,
-        modifier = if (inline) modifier.widthIn(max = 260.dp) else modifier,
-    ) {
-        Box(Modifier.padding(top = if (inline) 0.dp else 7.dp).size(8.dp).background(color, CircleShape))
+    Row(verticalAlignment = Alignment.Top, modifier = modifier) {
+        Box(Modifier.padding(top = 7.dp).size(8.dp).background(color, CircleShape))
         Spacer(Modifier.width(8.dp))
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = color,
-            maxLines = if (inline) 1 else Int.MAX_VALUE,
-            overflow = if (inline) TextOverflow.Ellipsis else TextOverflow.Clip,
         )
     }
 }
-
-/** Los errores, y cualquier estado que no quepa corto a la derecha, van debajo del nombre y enteros. */
-private fun statusGoesBelow(status: ServiceStatus): Boolean = when (status) {
-    is ServiceStatus.Bad -> true
-    is ServiceStatus.Ok -> (status.detail?.length ?: 0) > SHORT_STATUS_CHARS
-    else -> false
-}
-
-/** Hasta este largo, un estado correcto cabe en una línea a la derecha de la fila. */
-private const val SHORT_STATUS_CHARS = 28
 
 /** Tarjeta de Sistema que abre otra pantalla: título, explicación y «OK para abrir» con el cursor. */
 @Composable
@@ -996,8 +971,7 @@ internal fun DebridSelectorCard(active: DebridService, onChange: (DebridService)
                     Arrow("◀", enabled = focused)
                     Text(
                         active.title,
-                        fontFamily = DisplayFont,
-                        fontSize = 20.sp, lineHeight = 25.sp,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 18.dp),
                     )
@@ -1058,8 +1032,7 @@ private fun HomeRowLimitCard(viewModel: SettingsViewModel = hiltViewModel()) {
                 Arrow("◀", enabled = focused && limit > SettingsRepository.MIN_HOME_ROW_ITEM_LIMIT)
                 Text(
                     "$limit",
-                    fontFamily = DisplayFont,
-                    fontSize = 24.sp, lineHeight = 29.sp,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
@@ -1370,8 +1343,6 @@ private fun ExperimentalSyncCard(enabled: Boolean, onChange: (Boolean) -> Unit) 
 @Composable
 private fun DeviceOptimizationCard(
     optimization: DeviceOptimization,
-    capabilities: DeviceCapabilities,
-    memoryProfile: MemoryProfile,
     onChange: (DeviceOptimization) -> Unit,
 ) {
     FocusCard(
@@ -1404,25 +1375,6 @@ private fun DeviceOptimizationCard(
                     color = Muted,
                     maxLines = summaryMaxLines(),
                     overflow = TextOverflow.Ellipsis,
-                )
-                val codecs = capabilities.hardwareVideoCodecs
-                    .sortedBy { it.ordinal }
-                    .joinToString(" · ") { it.label }
-                    .ifBlank { localizedStringResource(StringsR.string.settings_none_detected) }
-                val hdr = capabilities.supportedHdr
-                    .sortedBy { it.rank }
-                    .joinToString(" · ") { it.label }
-                    .ifBlank { localizedStringResource(StringsR.string.settings_no_hdr_detected) }
-                val memory = when {
-                    optimization == DeviceOptimization.AUTOMATIC && memoryProfile == MemoryProfile.CONSTRAINED ->
-                        " · " + localizedStringResource(StringsR.string.settings_constrained_memory)
-                    else -> ""
-                }
-                Text(
-                    "${capabilities.model} · ${capabilities.heapLimitBytes / (1024 * 1024)} MB$memory\n$codecs\n$hdr",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextTertiary,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             Spacer(Modifier.width(24.dp))
@@ -1457,19 +1409,6 @@ private fun SeekModeCard(thumbnails: Boolean, enabled: Boolean, onChange: (Boole
                     localizedStringResource(StringsR.string.settings_seeking_in_the_player),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
-                )
-                Text(
-                    if (!enabled) {
-                        localizedStringResource(StringsR.string.settings_chosen_automatically_for_this_device)
-                    } else if (thumbnails) {
-                        localizedStringResource(StringsR.string.settings_pause_and_show_thumbnails_of_the_chosen)
-                    } else {
-                        localizedStringResource(StringsR.string.settings_skip_forward_or_back_10_s_instantly)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(24.dp))
@@ -1663,8 +1602,7 @@ private fun BufferCard(seconds: Int, enabled: Boolean, onChange: (Int) -> Unit) 
                     Arrow("◀", enabled = enabled && focused && seconds > MIN_BUFFER)
                     Text(
                         "$seconds s",
-                        fontFamily = DisplayFont,
-                        fontSize = 24.sp, lineHeight = 29.sp,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 18.dp),
                     )
@@ -2019,17 +1957,6 @@ internal fun DownloadStorageCard(viewModel: DownloadStorageViewModel = hiltViewM
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                // Solo la ruta (a petición del dueño: las explicaciones sobraban, el título ya dice lo que es), sin el
-                // principio del disco («/storage/emulated/0/»), que no aporta.
-                current?.let {
-                    Text(
-                        remember(it.path) { it.path.replace(Regex("^/storage/(emulated/0|[^/]+)/"), "") },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
             Spacer(Modifier.width(24.dp))
             Column(horizontalAlignment = Alignment.End) {
@@ -2104,7 +2031,7 @@ private fun CyclingSettingCard(title: String, hint: String, value: String, onShi
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = cardTitleColor())
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), color = cardTitleColor())
                 if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = summaryMaxLines(), overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(24.dp))

@@ -25,7 +25,7 @@
     <string name="service_used_real_debrid">Reproduce las fuentes a máxima velocidad</string>
     <string name="service_used_tmdb">Catálogo, portadas, sinopsis, temporadas y edades</string>
     <string name="service_used_subdl">Más subtítulos externos</string>
-    <string name="service_used_aiostreams">Más fuentes: AIOStreams o cualquier addon de Stremio (pega la URL de su manifiesto; varios, separados por espacios)</string>
+    <string name="service_used_aiostreams">Más fuentes, con cualquier addon de Stremio</string>
     <string name="service_used_torrentio">Reproduce las fuentes</string>
     <string name="provider_torrentio">Torrentio</string>
     <string name="provider_castellano">En castellano</string>

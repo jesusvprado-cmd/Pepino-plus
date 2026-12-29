@@ -226,7 +226,7 @@ fun UpdateCard(viewModel: UpdateViewModel = hiltViewModel()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
                 if (subtitle.isNotEmpty()) {

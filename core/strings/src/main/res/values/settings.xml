@@ -99,7 +99,7 @@
     <string name="settings_other_services">Other services</string>
     <string name="settings_torrentio_sources_opensubtitles_and_podnapisi_subtitles_don">Torrentio and subtitles need no key.</string>
     <string name="settings_source_finders">Source finders</string>
-    <string name="settings_source_exclusions">Source exclusions</string>
+    <string name="settings_source_exclusions">Which sources to show</string>
     <string name="settings_source_exclusions_summary">Sources you don\'t want to see.</string>
     <string name="settings_quality">Quality</string>
     <string name="settings_unknown_quality">Unknown quality</string>
@@ -113,7 +113,7 @@
     <string name="settings_items_per_home_row">Items per home row</string>
     <string name="settings_items_per_home_row_explanation">Continue Watching always shows them all.</string>
     <string name="settings_experimental_subtitle_sync">Experimental subtitle sync</string>
-    <string name="settings_sync_demux_explanation">Turn off if slow.</string>
+    <string name="settings_sync_demux_explanation">May be slow on low-power TVs.</string>
     <string name="settings_match_content_frame_rate">Match content frame rate</string>
     <string name="settings_match_content_frame_rate_explanation">May go black briefly at start.</string>
     <string name="settings_playback">Playback</string>
@@ -158,7 +158,7 @@
     <string name="settings_constrained_memory">constrained memory</string>
     <string name="settings_automatic">Automatic</string>
     <string name="settings_custom">Custom</string>
-    <string name="settings_seeking_in_the_player">Seeking in the player</string>
+    <string name="settings_seeking_in_the_player">Skip forward and back</string>
     <string name="settings_chosen_automatically_for_this_device">Chosen automatically for this device.</string>
     <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pause and pick the point; OK jumps.</string>
     <string name="settings_skip_forward_or_back_10_s_instantly">◀ ▶ skip forward or back 10 s instantly, without pausing.</string>
@@ -309,4 +309,10 @@
     <string name="transfer_error_unreachable">Can\'t reach the other TV. Same Wi-Fi, code still showing?</string>
     <string name="transfer_error_failed">Couldn\'t copy the settings.</string>
     <string name="setup_copy_from_tv">Copy from another TV</string>
+    <string name="settings_group_on_play">When playing</string>
+    <string name="settings_group_player">Player</string>
+    <string name="settings_group_episodes">Episodes</string>
+    <string name="settings_group_downloads">Downloads</string>
+    <string name="settings_group_setup">Setup</string>
+    <string name="settings_group_diagnostics">Diagnostics</string>
 </resources>

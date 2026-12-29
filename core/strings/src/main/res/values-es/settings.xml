@@ -99,7 +99,7 @@
     <string name="settings_other_services">Otros servicios</string>
     <string name="settings_torrentio_sources_opensubtitles_and_podnapisi_subtitles_don">Torrentio y los subtítulos no necesitan clave.</string>
     <string name="settings_source_finders">Buscadores de fuentes</string>
-    <string name="settings_source_exclusions">Exclusiones de fuentes</string>
+    <string name="settings_source_exclusions">Qué fuentes ver</string>
     <string name="settings_source_exclusions_summary">Fuentes que no quieres ver.</string>
     <string name="settings_quality">Calidad</string>
     <string name="settings_unknown_quality">Calidad desconocida</string>
@@ -113,7 +113,7 @@
     <string name="settings_items_per_home_row">Elementos por fila de Inicio</string>
     <string name="settings_items_per_home_row_explanation">«Seguir viendo» siempre los muestra todos.</string>
     <string name="settings_experimental_subtitle_sync">Sincronización experimental de subtítulos</string>
-    <string name="settings_sync_demux_explanation">Apágalo si va lento.</string>
+    <string name="settings_sync_demux_explanation">Puede ir lento en teles poco potentes.</string>
     <string name="settings_match_content_frame_rate">Igualar frecuencia de imagen</string>
     <string name="settings_match_content_frame_rate_explanation">Puede verse negro un momento al empezar.</string>
     <string name="settings_playback">Reproducción</string>
@@ -158,7 +158,7 @@
     <string name="settings_constrained_memory">memoria ajustada</string>
     <string name="settings_automatic">Automática</string>
     <string name="settings_custom">Personalizada</string>
-    <string name="settings_seeking_in_the_player">Búsqueda en el reproductor</string>
+    <string name="settings_seeking_in_the_player">Avanzar y retroceder</string>
     <string name="settings_chosen_automatically_for_this_device">Elegido automáticamente para este dispositivo.</string>
     <string name="settings_pause_and_show_thumbnails_of_the_chosen">◀ ▶ pausan y eligen el punto; OK salta.</string>
     <string name="settings_skip_forward_or_back_10_s_instantly">◀ ▶ adelantan o retroceden 10 s al momento, sin pausar.</string>
@@ -309,4 +309,10 @@
     <string name="transfer_error_unreachable">No se encuentra la otra tele. ¿Misma wifi y código a la vista?</string>
     <string name="transfer_error_failed">No se pudo copiar la configuración.</string>
     <string name="setup_copy_from_tv">Copiar de otra tele</string>
+    <string name="settings_group_on_play">Al reproducir</string>
+    <string name="settings_group_player">Reproductor</string>
+    <string name="settings_group_episodes">Episodios</string>
+    <string name="settings_group_downloads">Descargas</string>
+    <string name="settings_group_setup">Configuración</string>
+    <string name="settings_group_diagnostics">Diagnóstico</string>
 </resources>

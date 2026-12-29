@@ -95,8 +95,7 @@
     <string name="data_premium_days_left">%1$s · Premium: quedan %2$d días</string>
     <string name="data_no_premium">%1$s · sin Premium</string>
     <string name="data_torrentio_no_links">Torrentio no devolvió enlaces de %1$s. Prueba más tarde.</string>
-    <string name="data_test_sources">Conectado · %1$d fuentes de prueba</string>
-    <string name="data_addons_test_sources">%1$d de %2$d addons · %3$d fuentes de prueba</string>
+    <string name="data_addons_test_sources">%1$d de %2$d addons funcionan</string>
     <string name="data_subdl_http_error">SubDL respondió con error %1$d</string>
     <string name="data_service_http_error">El servicio respondió con error %1$d</string>
     <string name="data_subscription_expired">La suscripción de %1$s ha caducado o no es válida.</string>

@@ -146,10 +146,9 @@ class ApiKeysRepositoryImpl @Inject constructor(
         val counts = bases.map { base -> runCatching { torrentioApi.streamsAt("$base/stream/movie/tt0111161.json").streams.size }.getOrNull() }
         val failed = counts.count { it == null }
         if (failed == bases.size) return KeyCheck.Invalid(texts.get(StringsR.string.data_no_addon_is_responding))
-        val total = counts.filterNotNull().sum()
         return KeyCheck.Valid(
-            if (bases.size == 1) texts.get(StringsR.string.data_test_sources, total)
-            else texts.get(StringsR.string.data_addons_test_sources, bases.size - failed, bases.size, total),
+            if (bases.size == 1) texts.get(StringsR.string.settings_connected)
+            else texts.get(StringsR.string.data_addons_test_sources, bases.size - failed, bases.size),
         )
     }
 

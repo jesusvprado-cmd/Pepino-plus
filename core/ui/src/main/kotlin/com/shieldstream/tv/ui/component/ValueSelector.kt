@@ -30,7 +30,7 @@ fun ValueSelector(
     value: String,
     modifier: Modifier = Modifier,
     showArrows: Boolean = true,
-    color: Color = AppColors.Accent,
+    color: Color = Color.White,
     valueWidth: Dp? = null,
 ) {
     val arrow = Color.White.copy(alpha = 0.45f)
@@ -38,7 +38,7 @@ fun ValueSelector(
         if (showArrows) Icon(AppIcons.ChevronLeft, contentDescription = null, tint = arrow, modifier = Modifier.size(24.dp))
         Text(
             value,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             color = color,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
