@@ -272,6 +272,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   not bold; under the cursor the row gets the soft pill (`FocusStyle.Fill`) and a green title, like every other list.
 - The Settings side menu (Servicios, Fuentes, Aspecto, Reproducción, Sistema) is text only, no icons (owner's
   request); the › at the end of rows that open another screen stays.
+- Settings «Carpeta de descargas» shows only its path under the title (without «/storage/emulated/0/») and, on the
+  right, the disk with its arrows and «X libres de Y»: no explanation lines.
 - Settings → Sistema rows that open a screen show only the title and a › (no «OK para abrir», no explanation line);
   OK on the version row opens `AboutLogoScreen`: the big logo with the start-up animation, «Pepino+» and the version.
 - Switches (`SettingSwitch`): on = white knob on the right over a solid `AppColors.Success` track; off = white knob

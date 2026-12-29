@@ -2030,19 +2030,17 @@ internal fun DownloadStorageCard(viewModel: DownloadStorageViewModel = hiltViewM
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = cardTitleColor(),
                 )
-                Text(
-                    localizedStringResource(StringsR.string.downloads_storage_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    maxLines = summaryMaxLines(),
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    localizedStringResource(StringsR.string.downloads_storage_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted.copy(alpha = 0.8f),
-                )
+                // Solo la ruta (a petición del dueño: las explicaciones sobraban, el título ya dice lo que es), sin el
+                // principio del disco («/storage/emulated/0/»), que no aporta.
+                current?.let {
+                    Text(
+                        remember(it.path) { it.path.replace(Regex("^/storage/(emulated/0|[^/]+)/"), "") },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Spacer(Modifier.width(24.dp))
             Column(horizontalAlignment = Alignment.End) {

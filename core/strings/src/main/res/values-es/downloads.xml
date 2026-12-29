@@ -30,9 +30,7 @@
     <string name="downloads_download_episode">Descargar episodio</string>
     <string name="downloads_empty">Aún no has descargado nada. En la ficha de una película o serie: Más → Descargar.</string>
     <string name="downloads_storage">Carpeta de descargas</string>
-    <string name="downloads_storage_hint">Dónde se guardan las películas y episodios descargados. Izquierda/derecha para cambiarla.</string>
     <string name="downloads_storage_free">%1$s libres de %2$s</string>
-    <string name="downloads_storage_note">Se guardan en la carpeta de Pepino+ de ese disco (Android/data/…/Pepino+ descargas) y se borran si desinstalas la app.</string>
     <string name="downloads_size">%1$s de %2$s</string>
     <string name="downloads_started_many">%1$d descargas en cola. Puedes seguir usando Pepino+.</string>
     <string name="downloads_download_options">Descargar…</string>
