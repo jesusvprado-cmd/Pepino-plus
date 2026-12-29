@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -137,10 +138,12 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
             fontSize = 13.sp,
             lineHeight = 17.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 2,
+            // Una sola línea (antes dos: «Paweł / Pawlikowski»): el texto puede pasar un poco del ancho de la foto,
+            // hasta casi el hueco entre tarjetas, y si aun así no cabe acaba en «…».
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.requiredWidth(PersonCardWidth + PersonTextOverflow),
         )
         Text(
             text = badge ?: person.role.orEmpty(),
@@ -150,7 +153,7 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.requiredWidth(PersonCardWidth + PersonTextOverflow),
         )
     }
 }
@@ -181,3 +184,6 @@ internal fun initials(name: String): String =
 
 private val PersonCardWidth = 118.dp
 private val PersonPlaceholder = AppColors.SurfaceFocused
+
+/** Lo que el nombre y el personaje pueden pasar del ancho de la foto (las tarjetas se separan 24 dp). */
+private val PersonTextOverflow = 20.dp
