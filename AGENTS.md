@@ -210,7 +210,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor starts on «Volver» (owner's request: the list box looked cheap).
 - Search keyboard (`SearchScreen`): bare letters on the background, no key boxes or bold; the faint pill and green letter only
   under the cursor. A–Z with Ñ in 7 columns and the digits as their own row; «Espacio», ⌫ and «Borrar todo», then «QWERTY»
-  and «Teclado del sistema» in grey. The field is as wide as the keyboard. Recent searches sit above «Lo más visto hoy» and
+  and «Teclado del sistema» in grey. The field is as wide as the keyboard and has no box, only a thin line below; the words of
+  the last two rows start under the «A» and end under the «G»; ⌫ is the outline `LineIcons.Backspace`. Posters fill their column. Recent searches sit above «Lo más visto hoy» and
   store the title of the result opened, never what was typed.
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.

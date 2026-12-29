@@ -133,6 +133,7 @@ object LineIcons {
         "line_star",
         "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.46,13.97L5.82,21Z",
     )
+    val Backspace = line("line_backspace", "M8.5,5.5H20a1,1 0,0 1,1,1V17.5a1,1 0,0 1,-1,1H8.5L3,12Z M11.5,9.5L16.5,14.5M16.5,9.5L11.5,14.5")
     val Close = line("line_close", "M6,6L18,18M18,6L6,18")
     val Delete = line("line_delete", "M4,7H20M9,7V4H15V7M6,7L7,21H17L18,7M10,11V17M14,11V17")
     val Download = line("line_download", "M12,4V15M7,10L12,15L17,10M5,20H19")

@@ -6,7 +6,6 @@ import com.shieldstream.tv.ui.theme.AppColors
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.localizedStringResource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +42,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -83,6 +86,9 @@ private val QWERTY_ROWS = listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")
 /** 7 filas de 46 dp y los dos huecos caben bajo el menú en los 540 dp de alto de la Mi Box. */
 private val KEY_HEIGHT = 46.dp
 private val BLOCK_GAP = 10.dp
+
+private val MIN_CARD_WIDTH = 118.dp
+private val CARD_GAP = 24.dp
 
 /** Ancho del teclado, y también del campo «Buscar». */
 private fun keyboardWidth(qwerty: Boolean): Dp = if (qwerty) 44.dp * 10 + 4.dp * 9 else 44.dp * 7 + 4.dp * 6
@@ -189,9 +195,15 @@ fun SearchScreen(
                 Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(AppColors.Surface)
-                    .then(if (systemKeyboard) Modifier.border(FocusStyle.Border, FocusStyle.Frame, RoundedCornerShape(4.dp)) else Modifier)
+                    // Sin caja, como las teclas: solo una línea fina debajo, verde mientras se escribe con el teclado del sistema.
+                    .drawBehind {
+                        val line = 1.dp.toPx()
+                        drawRect(
+                            if (systemKeyboard) FocusStyle.Content else Color.White.copy(alpha = 0.25f),
+                            topLeft = Offset(0f, size.height - line),
+                            size = Size(size.width, line),
+                        )
+                    }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -260,7 +272,7 @@ fun SearchScreen(
             Text(
                 text = header,
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                 modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
             )
             val items = when (val s = state) {
@@ -283,10 +295,15 @@ fun SearchScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
+            // Las carátulas llenan su columna (antes medían siempre 118 dp, con mucho hueco entre ellas y el título cortado).
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val room = maxWidth - 24.dp
+            val columns = ((room + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)).toInt().coerceAtLeast(1)
+            val cardWidth = (room - CARD_GAP * (columns - 1)) / columns
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(118.dp),
+                columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -298,7 +315,7 @@ fun SearchScreen(
                             onItemClick(item)
                         },
                         onFocused = { lastCardKey = item.key },
-                        width = 118.dp,
+                        width = cardWidth,
                         showCaption = true,
                         modifier = if (item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier,
                     )
@@ -309,7 +326,7 @@ fun SearchScreen(
                             Text(
                                 localizedStringResource(StringsR.string.home_ask_an_adult),
                                 color = Color.White,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                             )
                             Text(
                                 localizedStringResource(StringsR.string.home_ask_an_adult_hint),
@@ -324,13 +341,14 @@ fun SearchScreen(
                             item = item,
                             onClick = { if (!asked) lockedPick = item },
                             onFocused = { lastCardKey = "locked_" + item.key },
-                            width = 118.dp,
+                            width = cardWidth,
                             showCaption = true,
                             modifier = if ("locked_" + item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier,
                             overlay = { LockedOverlay(asked) },
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -369,31 +387,31 @@ private fun OnScreenKeyboard(
             KeyRow(DIGITS, fullWidth / DIGITS.length, 0.dp, onChar)
         }
         Spacer(Modifier.height(BLOCK_GAP))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            KeyButton(width = fullWidth - 52.dp - 120.dp - 8.dp, onClick = { onChar(' ') }) {
+        // Lo de la izquierda empieza bajo la «A» y lo de la derecha acaba bajo la «G», en las dos filas.
+        Box(Modifier.width(fullWidth)) {
+            KeyButton(onClick = { onChar(' ') }, modifier = Modifier.align(Alignment.CenterStart)) {
                 Text(localizedStringResource(StringsR.string.home_space), style = KeyWordStyle, color = it)
             }
-            KeyButton(width = 52.dp, onClick = onBackspace) {
-                Icon(AppIcons.Backspace, contentDescription = localizedStringResource(StringsR.string.home_clear), tint = it, modifier = Modifier.size(22.dp))
+            KeyButton(onClick = onBackspace, modifier = Modifier.align(Alignment.Center), width = 52.dp) {
+                Icon(LineIcons.Backspace, contentDescription = localizedStringResource(StringsR.string.home_clear), tint = it, modifier = Modifier.size(24.dp))
             }
-            KeyButton(width = 120.dp, onClick = onClear) {
+            KeyButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterEnd)) {
                 Text(localizedStringResource(StringsR.string.home_clear_all), style = KeyWordStyle, color = it, maxLines = 1)
             }
         }
         // Más discreta (en gris): se usa poco.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.width(fullWidth)) {
             KeyButton(
-                width = 96.dp,
                 onClick = {
                     toggled = true
                     onToggleLayout()
                 },
-                modifier = Modifier.focusRequester(layoutKeyRequester),
+                modifier = Modifier.align(Alignment.CenterStart).focusRequester(layoutKeyRequester),
                 color = AppColors.TextSecondary,
             ) {
                 Text(if (qwerty) "ABC" else "QWERTY", style = MaterialTheme.typography.bodyMedium, color = it)
             }
-            KeyButton(width = fullWidth - 96.dp - 4.dp, onClick = onSystemKeyboard, color = AppColors.TextSecondary) {
+            KeyButton(onClick = onSystemKeyboard, modifier = Modifier.align(Alignment.CenterEnd), color = AppColors.TextSecondary) {
                 Text(localizedStringResource(StringsR.string.home_system_keyboard), style = MaterialTheme.typography.bodyMedium, color = it, maxLines = 1)
             }
         }
@@ -418,21 +436,23 @@ private fun KeyRow(keys: String, keyWidth: Dp, gap: Dp, onChar: (Char) -> Unit, 
 /** Tecla sin caja ni negrita, como los menús: el recuadro tenue y la letra verde solo salen donde está el cursor. */
 @Composable
 private fun KeyButton(
-    width: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** null: lo que mida su texto. */
+    width: Dp? = null,
     color: Color = Color.White,
     content: @Composable (Color) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .width(width)
+            .then(if (width != null) Modifier.width(width) else Modifier)
             .height(KEY_HEIGHT)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) FocusStyle.Fill else Color.Transparent)
-            .tvClickable(onClick = onClick),
+            .tvClickable(onClick = onClick)
+            .padding(horizontal = if (width == null) 14.dp else 0.dp),
         contentAlignment = Alignment.Center,
     ) {
         content(if (focused) FocusStyle.Content else color)
