@@ -68,6 +68,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -858,18 +866,11 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
         }
         Spacer(Modifier.height(8.dp))
         val newLabel = if (newCount > 0) localizedPluralResource(StringsR.plurals.home_new_episodes_count, newCount, newCount) else null
-        Text(
-            text = listOfNotNull(
-                // Con el logo en coreano, japonés…, el título va aquí, como un dato más.
-                com.shieldstream.tv.model.TitleLogos.titleBeside(logoUrl, item.title),
-                metaLine(item),
-                newLabel,
-            ).joinToString("  ·  "),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            // El verde suave del acento: el verde vivo es solo para estados.
-            color = AppColors.Accent,
+        HeroMetaLine(
+            item = item,
+            // Con el logo en coreano, japonés…, el título va aquí, como un dato más.
+            title = com.shieldstream.tv.model.TitleLogos.titleBeside(logoUrl, item.title),
+            newLabel = newLabel,
         )
         val latestLabel = latest?.let { ep ->
             val code = ep.localizedCode()
@@ -898,8 +899,52 @@ private fun HeroInfo(item: CatalogItem, newCount: Int = 0, latest: Episode? = nu
     }
 }
 
+/**
+ * «★ 7,3 · 2026 · Película · Comedia · Crimen», igual que en la ficha (a petición del dueño): en gris y sin negrita, con
+ * solo la nota en verde; también los capítulos nuevos, al final, para que se vean. Antes iba toda en verde y seminegrita.
+ */
 @Composable
-private fun metaLine(item: CatalogItem): String {
+private fun HeroMetaLine(item: CatalogItem, title: String?, newLabel: String?) {
+    val facts = metaFacts(item)
+    val rating = item.rating?.takeIf { it > 0f }?.let { String.format(Lang.locale, "%.1f", it) }
+    val accent = SpanStyle(color = AppColors.Accent)
+    val text = buildAnnotatedString {
+        fun dot() {
+            if (length > 0) withStyle(SpanStyle(color = AppColors.TextTertiary)) { append("  ·  ") }
+        }
+        title?.let { append(it) }
+        rating?.let {
+            dot()
+            appendInlineContent(META_STAR, "★")
+            withStyle(accent) { append(" $it") }
+        }
+        facts.forEach {
+            dot()
+            append(it)
+        }
+        newLabel?.let {
+            dot()
+            withStyle(accent) { append(it) }
+        }
+    }
+    Text(
+        text = text,
+        inlineContent = mapOf(
+            META_STAR to InlineTextContent(Placeholder(15.sp, 15.sp, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(AppIcons.Star, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.fillMaxSize())
+            },
+        ),
+        color = AppColors.TextSecondary,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+private const val META_STAR = "star"
+
+@Composable
+private fun metaFacts(item: CatalogItem): List<String> {
     // Los géneros (dos como mucho) y si solo está en cines o aún no se ha estrenado suben aquí desde debajo de las
     // carátulas, que en las filas ya no llevan texto.
     val genreIds = remember(item.genres, item.genreIds) {
@@ -912,12 +957,11 @@ private fun metaLine(item: CatalogItem): String {
         else -> null
     }
     return buildList {
-        add(if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie))
         item.year?.let { add(it.toString()) }
-        item.rating?.takeIf { it > 0f }?.let { add("★ " + String.format(Lang.locale, "%.1f", it)) }
-        if (genres.isNotEmpty()) add(genres.joinToString(", "))
+        add(if (item.type == MediaType.TV) localizedStringResource(StringsR.string.home_series) else localizedStringResource(StringsR.string.home_movie))
+        addAll(genres)
         note?.let { add(it) }
-    }.joinToString("  ·  ")
+    }
 }
 
 // Parte de arriba del Inicio (menú y portada): el mismo fondo liso que las filas. Antes era un degradado de gris

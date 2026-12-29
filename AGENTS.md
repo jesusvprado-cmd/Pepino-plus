@@ -62,6 +62,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   below never move (they used to jump with each logo). The written title when there is no logo or it fails to load. A
   black logo («Yo soy Rocky») is painted white (`ColorFilter.tint`), like the platforms do: dark = average of the
   strongest colour channel of its visible pixels < 0.3 (not luminance, which took the bright red Spider-Man for dark).
+- Rows header data line, same look as Details (owner's choice): «★ 7,3 · 2026 · Película · Comedia · Crimen», grey and not
+  bold, only the rating in green; «8 episodios nuevos» goes last, also in green.
 - Mi lista: a series with new episodes says «3 episodios nuevos» under its poster, in white, instead of «year · genre».
 - «Aclamadas · De todos los tiempos» only takes titles older than 5 years (newer ones are in «De los últimos años»):
   this year's releases with a burst of votes crept in.
