@@ -2,6 +2,7 @@ package com.shieldstream.tv.domain
 
 import com.shieldstream.tv.model.HdrType
 import com.shieldstream.tv.model.PreferredQuality
+import com.shieldstream.tv.model.Quality
 import com.shieldstream.tv.model.withInferredQuality
 import com.shieldstream.tv.model.SpanishAudio
 import com.shieldstream.tv.model.StreamSource
@@ -22,6 +23,7 @@ class PrioritizeSourcesUseCase {
         preferCached: Boolean = true,
         preferSpanish: Boolean = false,
         preferred: PreferredQuality = PreferredQuality.DV_4K,
+        preferNebula: Boolean = false,
     ): List<StreamSource> {
         val sorted = sources
             .filterNot(com.shieldstream.tv.model.UnwantedSources::isUnwanted)
@@ -45,7 +47,26 @@ class PrioritizeSourcesUseCase {
                     .thenByDescending { it.seeders ?: 0 }
                     .thenByDescending { it.sizeBytes },
             )
-        return if (preferSpanish) spanishFirst(sorted) else sorted
+        val ordered = if (preferSpanish) spanishFirst(sorted) else sorted
+        return if (preferNebula) nebulaFirst(ordered, preferred) else ordered
+    }
+
+    /**
+     * A petición del dueño, las de Nebula van primero, siempre que no se pierda nada importante frente a la que iba
+     * primera: al instante, sin decodificar por software, dentro de la calidad preferida, en castellano si la otra lo
+     * está, y nunca por debajo de 1080p si la otra llega. Las demás de Nebula se quedan en su sitio.
+     */
+    private fun nebulaFirst(ordered: List<StreamSource>, preferred: PreferredQuality): List<StreamSource> {
+        val best = ordered.firstOrNull() ?: return ordered
+        val (nebula, others) = ordered.partition {
+            it.addon.orEmpty().contains("nebula", ignoreCase = true) &&
+                it.isCached &&
+                !it.softwareDecode &&
+                preferred.allows(it) &&
+                (it.advertisesSpanishAudio || !best.advertisesSpanishAudio) &&
+                it.quality.rank >= minOf(best.quality.rank, Quality.FHD_1080.rank)
+        }
+        return nebula + others
     }
 
     /**

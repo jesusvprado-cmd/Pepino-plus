@@ -154,6 +154,20 @@ class PrioritizeSourcesUseCaseTest {
     }
 
     @Test
+    fun `nebula goes first only when nothing important is lost`() {
+        val best = source(id = "best", title = "Movie.2024.1080p.Castellano", hdr = HdrType.DOLBY_VISION).copy(isCached = true)
+        val nebula = source(id = "neb", title = "Movie.2024.1080p.Castellano").copy(isCached = true, addon = "Nebula")
+        fun first(candidate: StreamSource, on: Boolean = true) =
+            prioritize(listOf(best, candidate), setOf(HdrType.SDR, HdrType.DOLBY_VISION), preferSpanish = true, preferNebula = on).first().id
+
+        assertEquals("neb", first(nebula))
+        assertEquals("best", first(nebula, on = false))
+        assertEquals("best", first(nebula.copy(isCached = false)))
+        assertEquals("best", first(nebula.copy(title = "Movie.2024.1080p.English")))
+        assertEquals("best", first(nebula.copy(title = "Movie.2024.720p.Castellano", quality = Quality.HD_720)))
+    }
+
+    @Test
     fun `unknown quality is read from the file name`() {
         val unknown = source(id = "u", title = "Movie", quality = Quality.UNKNOWN).copy(fileName = "Movie.2024.720p.mkv")
         assertEquals(Quality.HD_720, prioritize(listOf(unknown), setOf(HdrType.SDR)).single().quality)

@@ -359,6 +359,10 @@ Stremio addons that say things their own way are read too: `behaviorHints.cached
 fallback queue only keeps addon sources that are), `behaviorHints.videoSize` is the size, «1,5 GB» has a decimal
 comma, and a «🗣 Castellano · Japonés» line gives the languages (Nebula), since the title becomes the file name.
 
+Details puts Nebula's sources first (`nebulaFirst`, owner's request), so they are the suggested one and what Play uses, only when
+cached, inside the preferred quality, in castellano if the usual first one is, and not under 1080p if that one reaches it.
+In «Fuentes» every finder starts folded.
+
 Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
 Details waits for it while providers are still pending (`waitingForSavedSource`) instead of starting the first one.

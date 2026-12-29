@@ -1762,11 +1762,8 @@ private fun SourcesPanel(
                 .filter { !spanishOnly || it.advertisesSpanishAudio }
         }
     }
+    // Todos los buscadores plegados al abrir (a petición del dueño: más orden); OK despliega cada uno.
     var open by remember { mutableStateOf(emptySet<String>()) }
-    var autoOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(groups) {
-        if (!autoOpened) groups.firstOrNull { it.second.isNotEmpty() }?.let { open = setOf(it.first); autoOpened = true }
-    }
     LaunchedEffect(sources.isNotEmpty()) {
         // Mientras se buscan (o si no hay ninguna) el cursor espera en «Solo en español»; nunca se queda en la ficha.
         if (sources.isNotEmpty()) firstRequester.requestFocusWithRetry() else chipRequester.requestFocusWithRetry()

@@ -763,6 +763,7 @@ class DetailsViewModel @Inject constructor(
                         hardwareVideoCodecs = hardwareCodecs,
                         preferSpanish = spanishFirst || spanishOnly,
                         preferred = preferredQuality,
+                        preferNebula = true,
                     )
                 }
                 // Keep provider parsing, snapshot construction, enrichment and sorting off the UI thread.
