@@ -98,6 +98,10 @@
         <item quantity="one">%1$d fuente</item>
         <item quantity="other">%1$d fuentes</item>
     </plurals>
+    <plurals name="details_seed_count">
+        <item quantity="one">%1$d semilla</item>
+        <item quantity="other">%1$d semillas</item>
+    </plurals>
     <plurals name="details_instant_count">
         <item quantity="one">%1$d al instante</item>
         <item quantity="other">%1$d al instante</item>

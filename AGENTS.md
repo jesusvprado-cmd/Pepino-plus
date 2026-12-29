@@ -170,10 +170,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   An episode without a TMDB still (not aired yet) shows the series backdrop darkened, never an empty box.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
-  panel has no box (like «Más»), is 480 dp wide on the right over `SourcesPanelScrim` (Details at 50 % on the left,
-  95 % behind the panel) and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
+  panel has no box (like «Más»), is 480 dp wide on the right over `SourcesMenuScrim` and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
   plain words (pill only under the cursor, ✓ when on), the episode («T1:E3 · Name», grey) on the left for series, and
-  the list. The size of each source has the same size and weight as its languages («ES», «EN · ES»).
+  the list. Each source is one line («1080p DD+ 4.5 GB EN · ES · 38 semillas ⚡»; a Stremio addon's name goes last) and the
+  file name shows only under the one with the cursor. The size of each source has the same size and weight as its languages («ES», «EN · ES»).
   No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,
   `AppColors.Accent`; owner's choice over the «Al instante» text, the old filled bolt was too heavy), and a provider
   says «12 fuentes · 5 ⚡» with the same bolt in grey; it opens/closes with OK. Media badges stay text only.
@@ -183,15 +183,17 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Sinopsis» (when cut), «Marcar como visto ›» (this episode / whole season, ✓ when done), «Borrar progreso» (only
   half-watched), «Descargar ›» (the download choices; pause/delete of this episode at their top), «Valorar ›» (this
   episode / the show) and «Mi lista». «Mi lista» and «Seguir» are one option: adding a series to Mi lista follows it
-  for new-episode notices, removing it stops them. While «Más» or «Fuentes» is open the Details page does not scroll
-  (it used to jump up and push the logo against the top edge).
+  for new-episode notices, removing it stops them. While «Más» or «Fuentes» is open only the backdrop and the logo (exactly where it was)
+  show, bright on the left and dark behind the menu; the rest of Details is hidden at once (`hiddenWhile`) and comes back
+  on closing. The page's buttons are disabled only after the menu has the cursor (`menuTookFocus`) and the page refuses
+  focus while a menu is open: disabling them earlier dropped the cursor on a poster and the page jumped.
   Options that only mark or unmark (visto, Mi lista) leave «Más» open and the ✓ changes at once; Back from «Sinopsis»
   or the rating window returns to «Más» (the rating shows beside «Valorar»); starting a download returns to the menu;
   only «Borrar progreso» closes it.
   Movies use the same order: «Sinopsis», «Marcar vista», «Borrar progreso», «Descargar ›», «Valorar», «Mi lista».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
-- Sources from Stremio addons say which addon brought them under the source («Nebula · 12 seeds»): the name from the
+- Sources from Stremio addons say which addon brought them at the end of the line («12 semillas · Nebula»): the name from the
   addon's manifest (`StreamSource.addon`, read once per addon), else its host.
 - Details text: no «Próximamente: T2:E5 · …» line under the header (the date is already on the episode card) and no
   «Creada por» / «Dirigida por» line (it is in «Reparto y equipo») and no «Mantén OK en un episodio…»
@@ -208,8 +210,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor starts on «Volver» (owner's request: the list box looked cheap).
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
-- Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over the screen dimmed by `SidePanelScrim`
-  (50 % on the left so the Details and its logo still show, rising to 95 % behind the options; a flat 92 % hid the Details), text only, not bold, the pill under the cursor as wide as its text; the
+- Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over `MoreMenuScrim`
+  (the backdrop and logo on the left, 95 % dark behind the options), text only, not bold, the pill under the cursor as wide as its text; the
   block is as wide as its longest option and sits against the right edge (text 56 dp from it, like the left margin); what is already done («En mi lista», «Visto») carries a green ✓ at
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Pill width: in text-only menus (Details «Más», the profile dropdown, the Settings side menu, option menus) the pill is

@@ -18,9 +18,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
@@ -69,7 +68,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -237,6 +239,12 @@ private fun DetailsContent(
     // Submenú abierto de «Más»: sigue abierto al volver de la valoración.
     var moreSubMenu by remember { mutableStateOf<MoreSubMenu?>(null) }
     LaunchedEffect(actionsOpen) { if (!actionsOpen) moreSubMenu = null }
+    val menuOpen = panelOpen || actionsOpen
+    // La ficha solo se desactiva cuando el menú ya tiene el cursor: si se desactivaba al abrirlo, el cursor caía un instante
+    // en la colección o los episodios y la página daba un salto.
+    var menuTookFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(menuOpen) { if (!menuOpen) menuTookFocus = false }
+    val interactive = !(menuOpen && menuTookFocus) && episodeMenu == null
     BackHandler(enabled = actionsOpen || episodeMenu != null || !panelOpen) {
         when {
             ratingTarget != null -> ratingTarget = null
@@ -270,52 +278,49 @@ private fun DetailsContent(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(
-                    0f to AppColors.Background,
-                    0.40f to AppColors.Background.copy(alpha = 0.85f),
-                    0.75f to Color.Transparent,
+        if (menuOpen) {
+            // Con «Más» o «Fuentes» abierto solo quedan la imagen y el logo; oscuro del todo detrás del menú.
+            Box(Modifier.fillMaxSize().background(if (actionsOpen) MoreMenuScrim else SourcesMenuScrim))
+        } else {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        0f to AppColors.Background,
+                        0.40f to AppColors.Background.copy(alpha = 0.85f),
+                        0.75f to Color.Transparent,
+                    ),
                 ),
-            ),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
-            ),
-        )
-        // Más oscuro y hasta más a la derecha solo en la mitad de abajo, donde van los botones (a petición del dueño:
-        // «Tráiler» y «Más» no se leían sobre una imagen clara). Arriba a la derecha la imagen se queda como estaba.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawRect(
-                        Brush.horizontalGradient(
-                            0f to AppColors.Background.copy(alpha = 0.7f),
-                            0.5f to AppColors.Background.copy(alpha = 0.6f),
-                            0.72f to AppColors.Background.copy(alpha = 0.45f),
-                            0.95f to Color.Transparent,
-                        ),
-                    )
-                    drawRect(
-                        Brush.verticalGradient(0.25f to Color.Transparent, 0.45f to Color.Black),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        )
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
+                ),
+            )
+            // Más oscuro y hasta más a la derecha solo en la mitad de abajo, donde van los botones (a petición del dueño:
+            // «Tráiler» y «Más» no se leían sobre una imagen clara). Arriba a la derecha la imagen se queda como estaba.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawRect(
+                            Brush.horizontalGradient(
+                                0f to AppColors.Background.copy(alpha = 0.7f),
+                                0.5f to AppColors.Background.copy(alpha = 0.6f),
+                                0.72f to AppColors.Background.copy(alpha = 0.45f),
+                                0.95f to Color.Transparent,
+                            ),
+                        )
+                        drawRect(
+                            Brush.verticalGradient(0.25f to Color.Transparent, 0.45f to Color.Black),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            )
+        }
 
         val pageScroll = rememberScrollState()
         val pageScope = rememberCoroutineScope()
-        // Con «Más» o «Fuentes» abierto la ficha no se mueve: al desactivarse sus botones el cursor caía un instante en la
-        // colección o los episodios y la página subía, pegando el logo al borde de la tele.
-        LaunchedEffect(actionsOpen, panelOpen) {
-            if (actionsOpen || panelOpen) {
-                val keep = pageScroll.value
-                snapshotFlow { pageScroll.value }.collect { if (it != keep) pageScroll.scrollTo(keep) }
-            }
-        }
         // En las series, logo, botones, temporadas y episodios (con su título y duración) caben juntos en pantalla: al
         // bajar a los episodios la página casi no sube y el logo no se corta (antes subía 64 dp y lo cortaba). Por eso
         // menos aire arriba y antes de las temporadas, y el margen justo para el texto bajo el episodio (56 dp).
@@ -323,13 +328,17 @@ private fun DetailsContent(
         Column(
             Modifier
                 .fillMaxSize()
+                // Con un menú abierto el cursor no puede volver a la ficha.
+                .focusProperties { onEnter = { if (panelOpen || actionsOpen) cancelFocusChange() } }
+                .focusGroup()
                 .verticalScroll(pageScroll)
                 .padding(top = if (state.isSeries) 28.dp else 44.dp, bottom = 72.dp),
         ) {
             InfoBlock(
                 details = state.details,
                 state = state,
-                interactive = !panelOpen && !actionsOpen && episodeMenu == null,
+                interactive = interactive,
+                menuOpen = menuOpen,
                 playRequester = playRequester,
                 onPlay = { viewModel.play() },
                 onPlayFromStart = { viewModel.play(fromStart = true) },
@@ -346,11 +355,12 @@ private fun DetailsContent(
                     .onFocusChanged { if (it.hasFocus && pageScroll.value > 0) pageScope.launch { pageScroll.scrollToTopFirmly() } },
             )
 
+            Column(Modifier.hiddenWhile(menuOpen)) {
             if (state.isSeries) {
                 // Sin aire extra: el hueco fijo del aviso de fuentes ya separa los botones de las temporadas.
                 SeasonsAndEpisodes(
                     state = state,
-                    interactive = !panelOpen && !actionsOpen && episodeMenu == null,
+                    interactive = interactive,
                     onSeason = { viewModel.selectSeason(it) },
                     onEpisode = { viewModel.playEpisode(it) },
                     // Sin menú al mantener OK (a petición del dueño: todo estaba ya en «Más»): reproduce, como OK.
@@ -359,7 +369,6 @@ private fun DetailsContent(
                 )
             }
 
-            val interactive = !panelOpen && !actionsOpen && episodeMenu == null
             // La colección enseña solo las otras películas de la saga: la que estás viendo ya está en la ficha (antes salía
             // también, marcada con una raya blanca debajo).
             val otherParts = state.collection?.parts.orEmpty().filter { it.id != item.id }
@@ -387,6 +396,7 @@ private fun DetailsContent(
                     ),
                 )
             }
+            }
         }
         }
 
@@ -405,8 +415,9 @@ private fun DetailsContent(
         AnimatedVisibility(
             visible = detailsSourcesVisible(panelOpen, actionsOpen),
             enter = fadeIn() + slideInHorizontally { it / 3 },
-            exit = fadeOut() + slideOutHorizontally { it / 3 },
-            modifier = Modifier.zIndex(2f),
+            // Se va al momento: la ficha reaparece a la vez y se cruzarían los textos.
+            exit = ExitTransition.None,
+            modifier = Modifier.zIndex(2f).onFocusChanged { if (it.hasFocus) menuTookFocus = true },
         ) {
             SourcesPanel(
                 state = state,
@@ -424,6 +435,7 @@ private fun DetailsContent(
         }
         if (actionsOpen) {
             val target = ratingTarget
+            Box(Modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) menuTookFocus = true }) {
             when {
                 target != null -> RatingPickerDialog(
                     state = state,
@@ -477,6 +489,7 @@ private fun DetailsContent(
                     onDismiss = { actionsOpen = false },
                 )
             }
+            }
         }
         if (synopsisOpen) {
             val info = state.details
@@ -497,11 +510,15 @@ private fun DetailsContent(
     }
 }
 
+/** Deja su sitio pero no se dibuja: con un menú abierto solo se ven la imagen y el logo. */
+private fun Modifier.hiddenWhile(hidden: Boolean): Modifier = drawWithContent { if (!hidden) drawContent() }
+
 @Composable
 private fun InfoBlock(
     details: CatalogDetails,
     state: DetailsUiState.Content,
     interactive: Boolean,
+    menuOpen: Boolean,
     playRequester: FocusRequester,
     onPlay: () -> Unit,
     onPlayFromStart: () -> Unit,
@@ -532,6 +549,7 @@ private fun InfoBlock(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Column(Modifier.hiddenWhile(menuOpen)) {
         Spacer(Modifier.height(14.dp))
 
         MetaRow(details, state)
@@ -620,6 +638,7 @@ private fun InfoBlock(
         // aparece o se va (antes «Buscando fuentes…» salía un segundo y al irse subía el reparto).
         Box(Modifier.height(if (resumable) 24.dp else 28.dp), contentAlignment = Alignment.BottomStart) {
             SourcesStatus(state)
+        }
         }
     }
 }
@@ -1014,8 +1033,7 @@ private fun MoreSidePanel(
     Box(
         Modifier
             .fillMaxSize()
-            // Sin caja (a petición del dueño, como los demás menús): la pantalla oscurecida y las opciones a la derecha.
-            .background(SidePanelScrim)
+            // Sin caja ni fondo propio: la oscuridad de detrás ([MoreMenuScrim]) la pone la ficha.
             .onBackKey(enabled = true, onBack = onBack),
     ) {
         // Pegado a la derecha (antes un panel de 380 dp con las opciones muy hacia dentro): el bloque mide lo que su
@@ -1037,24 +1055,20 @@ private fun MoreSidePanel(
 
 private val MorePanelWidth = 380.dp
 
-/** «Fuentes»: el panel ocupa la mitad derecha, así que es oscuro del todo desde ahí; la ficha a la izquierda, al 50 %. */
-private val SourcesPanelScrim = Brush.horizontalGradient(
-    0f to Color.Black.copy(alpha = 0.5f),
-    0.44f to Color.Black.copy(alpha = 0.55f),
-    0.5f to Color.Black.copy(alpha = 0.95f),
-    1f to Color.Black.copy(alpha = 0.95f),
+/** Detrás de «Más»: la imagen, algo oscurecida a la izquierda para que destaque el logo, y casi negro tras las opciones. */
+private val MoreMenuScrim = Brush.horizontalGradient(
+    0f to AppColors.Background.copy(alpha = 0.55f),
+    0.4f to AppColors.Background.copy(alpha = 0.5f),
+    0.68f to AppColors.Background.copy(alpha = 0.95f),
+    1f to AppColors.Background.copy(alpha = 0.97f),
 )
 
-/**
- * Fondo de «Más» y «Elegir fuente»: la ficha se sigue viendo a la izquierda (50 %) y se oscurece hacia la derecha
- * hasta el 95 % detrás de las opciones, para que se lean limpias sobre fotos y carátulas (antes, 92 % en toda la
- * pantalla: la ficha casi desaparecía).
- */
-private val SidePanelScrim = Brush.horizontalGradient(
-    0f to Color.Black.copy(alpha = 0.5f),
-    0.45f to Color.Black.copy(alpha = 0.6f),
-    0.68f to Color.Black.copy(alpha = 0.95f),
-    1f to Color.Black.copy(alpha = 0.95f),
+/** Detrás de «Fuentes»: igual, pero el panel ocupa la mitad derecha y la oscuridad empieza antes. */
+private val SourcesMenuScrim = Brush.horizontalGradient(
+    0f to AppColors.Background.copy(alpha = 0.55f),
+    0.25f to AppColors.Background.copy(alpha = 0.5f),
+    0.48f to AppColors.Background.copy(alpha = 0.95f),
+    1f to AppColors.Background.copy(alpha = 0.97f),
 )
 
 @Composable
@@ -1727,6 +1741,7 @@ private fun SourcesPanel(
     autoPick: StreamSource? = null,
 ) {
     val firstRequester = remember { FocusRequester() }
+    val chipRequester = remember { FocusRequester() }
     val allSources = (state.sources as? SourcesState.Ready)?.sources.orEmpty().filter { !it.isMarkedBroken(state.brokenSources) }
     var brokenCandidate by remember { mutableStateOf<StreamSource?>(null) }
     var showAll by remember { mutableStateOf(false) }
@@ -1753,15 +1768,13 @@ private fun SourcesPanel(
         if (!autoOpened) groups.firstOrNull { it.second.isNotEmpty() }?.let { open = setOf(it.first); autoOpened = true }
     }
     LaunchedEffect(sources.isNotEmpty()) {
-        if (sources.isNotEmpty()) {
-            withFrameNanos { }
-            runCatching { firstRequester.requestFocus() }
-        }
+        // Mientras se buscan (o si no hay ninguna) el cursor espera en «Solo en español»; nunca se queda en la ficha.
+        if (sources.isNotEmpty()) firstRequester.requestFocusWithRetry() else chipRequester.requestFocusWithRetry()
     }
 
-    // Sin caja (a petición del dueño, como «Más»): la ficha oscurecida ([SidePanelScrim]) y, a la derecha, solo las palabras;
+    // Sin caja (a petición del dueño, como «Más»): la imagen oscurecida ([SourcesMenuScrim]) y, a la derecha, solo las palabras;
     // el globo va por donde está el cursor. Sin «Mantén OK…» ni «59 visibles · 84 en total».
-    Box(Modifier.fillMaxSize().background(SourcesPanelScrim)) {
+    Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .align(Alignment.CenterEnd)
@@ -1785,7 +1798,7 @@ private fun SourcesPanel(
                     ShowAllChip(showAll = showAll, onClick = { showAll = !showAll })
                     Spacer(Modifier.width(4.dp))
                 }
-                SpanishOnlyChip(enabled = spanishOnly, onClick = onToggleSpanishOnly)
+                SpanishOnlyChip(enabled = spanishOnly, onClick = onToggleSpanishOnly, modifier = Modifier.focusRequester(chipRequester))
             }
             Spacer(Modifier.height(16.dp))
             when (val s = state.sources) {
@@ -1804,7 +1817,7 @@ private fun SourcesPanel(
                     )
                 } else {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(bottom = 32.dp),
                     ) {
                         val pick = autoPick?.takeIf { p -> sources.any { it.id == p.id } }
@@ -1873,11 +1886,12 @@ private fun SourcesPanel(
 }
 
 @Composable
-private fun SpanishOnlyChip(enabled: Boolean, onClick: () -> Unit) {
+private fun SpanishOnlyChip(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SourcePanelChip(
         text = if (enabled) "✓ " + localizedStringResource(StringsR.string.details_spanish_only) else localizedStringResource(StringsR.string.details_spanish_only),
         highlighted = enabled,
         onClick = onClick,
+        modifier = modifier,
     )
 }
 
@@ -1893,14 +1907,14 @@ private fun ShowAllChip(showAll: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SourcePanelChip(text: String, @Suppress("UNUSED_PARAMETER") highlighted: Boolean, onClick: () -> Unit) {
+private fun SourcePanelChip(text: String, @Suppress("UNUSED_PARAMETER") highlighted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     Text(
         text = text,
         color = if (focused) FocusStyle.Content else Color.White,
         // Sin globo ni negrita sin el cursor (antes siempre un globo gris): activado lo dice el ✓ o el texto.
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier
+        modifier = modifier
             .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(50))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
@@ -1946,9 +1960,18 @@ private fun SourceRow(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    // Al coger el cursor la fila crece (sale el nombre del archivo): si es la última de abajo, la lista sube para verla entera.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            withFrameNanos { }
+            bringIntoView.bringIntoView()
+        }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoView)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(6.dp))
             .background(if (focused) FocusStyle.Fill else Color.Transparent)
@@ -1963,7 +1986,11 @@ private fun SourceRow(
         }
         val sub = if (focused) FocusStyle.Content.copy(alpha = 0.8f) else Color.White.copy(alpha = if (blocked) 0.3f else 0.55f)
         Column(Modifier.weight(1f)) {
-            // Primera línea: lo que decide la elección. Etiquetas (calidad, HDR, códec, audio), tamaño e idiomas.
+            // Todo lo que decide la elección en una línea: etiquetas, tamaño, idiomas, semillas y, si viene de un addon de
+            // Stremio, su nombre (a petición del dueño: caben el doble y se comparan de un vistazo).
+            val seeds = source.seeders?.let { localizedPluralResource(StringsR.plurals.details_seed_count, it, it) }
+            val languages = compactLanguages(source.languages).replace("/", " · ")
+            val blockedText = if (blocked) localizedStringResource(StringsR.string.details_blocked_by_real_debrid) else null
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SourceMediaBadges(source)
                 Spacer(Modifier.width(10.dp))
@@ -1978,13 +2005,7 @@ private fun SourceRow(
                     Spacer(Modifier.width(10.dp))
                 }
                 Text(
-                    text = buildString {
-                        if (source.languages.isNotEmpty()) append(compactLanguages(source.languages).replace("/", " · "))
-                        if (blocked) {
-                            if (isNotEmpty()) append("  ·  ")
-                            append(localizedStringResource(StringsR.string.details_blocked_by_real_debrid))
-                        }
-                    },
+                    text = listOfNotNull(languages.ifEmpty { null }, blockedText, seeds, source.addon).joinToString(" · "),
                     color = sub,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
@@ -1996,32 +2017,40 @@ private fun SourceRow(
                     CachedPill()
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            // Segunda línea, misma altura siempre: semillas (o el proveedor); el nombre del archivo solo con foco,
-            // desplazándose en vez de cortarse.
-            // Las de addons de Stremio dicen de qué addon vienen (su nombre, no «Addon de Stremio»), a petición del dueño.
-            val origin = listOfNotNull(source.addon, source.seeders?.let { "$it seeds" }).joinToString(" · ")
-            val detail = when {
-                focused -> listOfNotNull(origin.ifEmpty { null }, source.title).joinToString(" · ")
-                origin.isNotEmpty() -> origin
-                source.provider.isNotBlank() -> source.provider
-                else -> source.title
+            // El nombre del archivo, solo debajo de la fuente con el cursor. Si no cabe se desplaza, sin la copia que asomaba
+            // por la derecha y con los bordes suaves en vez de letras cortadas.
+            if (focused) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = source.title,
+                    color = sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .offset(x = -FileNameFade)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val edge = FileNameFade.toPx() / size.width
+                            drawRect(
+                                Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        .basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            initialDelayMillis = 700,
+                            repeatDelayMillis = 1500,
+                            spacing = MarqueeSpacing.fractionOfContainer(1f),
+                        )
+                        .padding(horizontal = FileNameFade),
+                )
             }
-            Text(
-                text = detail,
-                color = sub,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
-                modifier = if (focused) {
-                    Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, repeatDelayMillis = 1500)
-                } else {
-                    Modifier
-                },
-            )
         }
     }
 }
+
+private val FileNameFade = 8.dp
 
 /** «Al instante»: la fuente está ya en el servicio debrid y empieza al momento. Solo texto en verde (es un estado). */
 @Composable
