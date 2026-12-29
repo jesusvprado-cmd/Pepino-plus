@@ -216,7 +216,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   of bare numbers centred over the dimmed screen, the pill only under the cursor.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over `MoreMenuScrim`
   (the backdrop and logo on the left, 95 % dark behind the options), text only, not bold, the pill under the cursor as wide as its text; the
-  block is as wide as its longest option and sits against the right edge (text 56 dp from it, like the left margin); what is already done («En mi lista», «Visto») carries a green ✓ at
+  block always starts at the same point, 64 % of the width (`MORE_MENU_START`), submenus too; coming back from a submenu the cursor lands on
+  the option that opened it, and closing «Más» or «Fuentes» returns it to that button; Details section titles are not bold; what is already done («En mi lista», «Visto») carries a green ✓ at
   the end. Row titles in Inicio (Seguir viendo, A continuación…) have no «Mantén OK para opciones» hint.
 - Pill width: in text-only menus (Details «Más», the profile dropdown, the Settings side menu, option menus) the pill is
   as wide as the text. Rows with something on the right (Settings rows with a switch/value, Details providers and

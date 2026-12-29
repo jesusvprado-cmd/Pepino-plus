@@ -160,6 +160,10 @@ internal fun compactLanguages(languages: List<String>, max: Int = 3): String {
     return languages.take(max).joinToString("/") + " +" + (languages.size - max)
 }
 
+/** «Los juegos del hambre - Colección» → «Los juegos del hambre»: con las carátulas debajo ya se entiende. */
+internal fun collectionTitle(name: String): String =
+    name.replace(Regex("[\\s\\-–:]+(colección|collection)\\s*$", RegexOption.IGNORE_CASE), "").ifBlank { name }
+
 internal fun upcomingEpisodeDate(airDate: String?, today: String): String? =
     airDate?.takeIf { it.isNotBlank() && it > today }
 
@@ -222,10 +226,15 @@ private fun DetailsContent(
         if (focused != null) state.copy(selectedEpisode = focused) else state
     }
     var panelOpen by remember { mutableStateOf(false) }
+    // Al cerrar «Más» o «Fuentes» el cursor vuelve al botón que los abrió, no a «Reproducir».
+    val sourcesRequester = remember { FocusRequester() }
+    val moreRequester = remember { FocusRequester() }
+    var returnRequester by remember { mutableStateOf<FocusRequester?>(null) }
     // La fuente elegida a mano falló (sin cambio automático): se vuelve con la lista abierta para elegir otra.
     val reopenSources by viewModel.reopenSources.collectAsStateWithLifecycle()
     LaunchedEffect(reopenSources) {
         if (reopenSources) {
+            returnRequester = null
             panelOpen = true
             viewModel.sourcesReopened()
         }
@@ -238,7 +247,14 @@ private fun DetailsContent(
     var episodeMenu by remember { mutableStateOf<Episode?>(null) }
     // Submenú abierto de «Más»: sigue abierto al volver de la valoración.
     var moreSubMenu by remember { mutableStateOf<MoreSubMenu?>(null) }
-    LaunchedEffect(actionsOpen) { if (!actionsOpen) moreSubMenu = null }
+    // Opción de «Más» a la que vuelve el cursor al salir de lo que abrió (descargar, valorar, visto).
+    var moreReturn by remember { mutableStateOf<MoreItem?>(null) }
+    LaunchedEffect(actionsOpen) {
+        if (!actionsOpen) {
+            moreSubMenu = null
+            moreReturn = null
+        }
+    }
     val menuOpen = panelOpen || actionsOpen
     // La ficha solo se desactiva cuando el menú ya tiene el cursor: si se desactivaba al abrirlo, el cursor caía un instante
     // en la colección o los episodios y la página daba un salto.
@@ -265,7 +281,8 @@ private fun DetailsContent(
     LaunchedEffect(panelOpen, actionsOpen, episodeMenu) {
         if (!panelOpen && !actionsOpen && episodeMenu == null) {
             withFrameNanos { }
-            runCatching { playRequester.requestFocus() }
+            val returned = returnRequester?.let { target -> runCatching { target.requestFocus() }.getOrDefault(false) } ?: false
+            if (!returned) runCatching { playRequester.requestFocus() }
         }
     }
 
@@ -340,13 +357,19 @@ private fun DetailsContent(
                 interactive = interactive,
                 menuOpen = menuOpen,
                 playRequester = playRequester,
+                sourcesRequester = sourcesRequester,
+                moreRequester = moreRequester,
                 onPlay = { viewModel.play() },
                 onPlayFromStart = { viewModel.play(fromStart = true) },
                 onOpenSources = {
                     viewModel.ensureSources()
+                    returnRequester = sourcesRequester
                     panelOpen = true
                 },
-                onOpenActions = { actionsOpen = true },
+                onOpenActions = {
+                    returnRequester = moreRequester
+                    actionsOpen = true
+                },
                 onSynopsisCut = { synopsisCut = it },
                 onTrailer = state.details.trailerKey?.let { first -> { onOpenTrailer(state.details.trailerKeys.ifEmpty { listOf(first) }) } },
                 // Al volver a los botones desde abajo, la página sube del todo: si no, la sinopsis quedaba cortada.
@@ -374,7 +397,7 @@ private fun DetailsContent(
             val otherParts = state.collection?.parts.orEmpty().filter { it.id != item.id }
             state.collection?.takeIf { otherParts.isNotEmpty() }?.let { saga ->
                 Spacer(Modifier.height(28.dp))
-                SectionTitle(localizedStringResource(StringsR.string.details_collection, saga.name))
+                SectionTitle(collectionTitle(saga.name))
                 PosterStrip(
                     items = otherParts,
                     onItem = { if (interactive) onOpenItem(it) },
@@ -456,6 +479,8 @@ private fun DetailsContent(
                     state = menuState,
                     subMenu = moreSubMenu,
                     onSubMenu = { moreSubMenu = it },
+                    returnTo = moreReturn,
+                    onLeaveFrom = { moreReturn = it },
                     onToggleSeasonWatched = { viewModel.toggleSeasonWatched() },
                     onToggleMovieWatched = { viewModel.toggleMovieWatched() },
                     onToggleEpisodeWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
@@ -520,6 +545,8 @@ private fun InfoBlock(
     interactive: Boolean,
     menuOpen: Boolean,
     playRequester: FocusRequester,
+    sourcesRequester: FocusRequester,
+    moreRequester: FocusRequester,
     onPlay: () -> Unit,
     onPlayFromStart: () -> Unit,
     onOpenSources: () -> Unit,
@@ -598,6 +625,7 @@ private fun InfoBlock(
                 onClick = onOpenSources,
                 enabled = interactive,
                 variant = TvButtonVariant.Primary,
+                modifier = Modifier.focusRequester(sourcesRequester),
             )
             if (onTrailer != null) {
                 TvButton(
@@ -613,6 +641,7 @@ private fun InfoBlock(
                     onClick = onOpenActions,
                     enabled = interactive,
                     variant = TvButtonVariant.Primary,
+                    modifier = Modifier.focusRequester(moreRequester),
                 )
             }
         }
@@ -730,6 +759,8 @@ private fun DetailsActions(
     onDismiss: () -> Unit,
     subMenu: MoreSubMenu?,
     onSubMenu: (MoreSubMenu?) -> Unit,
+    returnTo: MoreItem?,
+    onLeaveFrom: (MoreItem) -> Unit,
 ) {
     var downloadMenu by remember { mutableStateOf(false) }
     // Submenús de series (a petición del dueño, el menú era muy largo): «Marcar como visto ›» y «Valorar ›» abren
@@ -762,24 +793,31 @@ private fun DetailsActions(
         val key = if (episode != null) WatchProgress.episodeKey(item.id, episode.season, episode.number) else WatchProgress.movieKey(item.id)
         val download = downloads.firstOrNull { it.id == key }
         var firstAssigned = false
-        fun first(): Modifier = if (!firstAssigned) { firstAssigned = true; Modifier.focusRequester(requester) } else Modifier
+        // El cursor empieza en la primera opción o, al volver de un submenú, en la que lo abrió.
+        fun first(option: MoreItem? = null): Modifier =
+            if (!firstAssigned && (returnTo == null || option == returnTo)) {
+                firstAssigned = true
+                Modifier.focusRequester(requester)
+            } else {
+                Modifier
+            }
         // Solo si la sinopsis no cabe entera en la ficha.
         if (onSynopsis != null) {
-            MoreRow(localizedStringResource(StringsR.string.details_synopsis), null, onSynopsis, modifier = first())
+            MoreRow(localizedStringResource(StringsR.string.details_synopsis), null, { onLeaveFrom(MoreItem.SYNOPSIS); onSynopsis() }, modifier = first(MoreItem.SYNOPSIS))
         }
 
         if (state.isSeries) {
             // Cinco opciones como mucho, sin títulos de sección: lo del episodio y lo de la serie van juntos en
             // submenús.
             if (episode != null || seasonWatchedLabel(state) != null) {
-                MoreRow(localizedStringResource(StringsR.string.details_more_watched), null, { onSubMenu(MoreSubMenu.WATCHED) }, modifier = first())
+                MoreRow(localizedStringResource(StringsR.string.details_more_watched), null, { onLeaveFrom(MoreItem.WATCHED); onSubMenu(MoreSubMenu.WATCHED) }, modifier = first(MoreItem.WATCHED))
             }
             // A medias: se puede volver a empezar sin rastro (sale también de «Seguir viendo»).
             if (episode != null && state.progressOf(episode)?.isResumable == true) {
                 MoreRow(localizedStringResource(StringsR.string.details_clear_progress), null, { onClearProgress(key) }, modifier = first())
             }
-            MoreRow(localizedStringResource(StringsR.string.details_more_download), null, { downloadMenu = true }, modifier = first())
-            MoreRow(localizedStringResource(StringsR.string.details_more_rate), null, { onSubMenu(MoreSubMenu.RATE) }, modifier = first())
+            MoreRow(localizedStringResource(StringsR.string.details_more_download), null, { onLeaveFrom(MoreItem.DOWNLOAD); downloadMenu = true }, modifier = first(MoreItem.DOWNLOAD))
+            MoreRow(localizedStringResource(StringsR.string.details_more_rate), null, { onLeaveFrom(MoreItem.RATE); onSubMenu(MoreSubMenu.RATE) }, modifier = first(MoreItem.RATE))
             MoreRow(
                 text = localizedStringResource(StringsR.string.details_my_list),
                 icon = null,
@@ -800,9 +838,14 @@ private fun DetailsActions(
                 MoreRow(localizedStringResource(StringsR.string.details_clear_progress), LineIcons.Close, { onClearProgress(key) })
             }
             // Mismo orden que en series: visto, descargar, valorar, Mi lista.
-            DownloadMoreRow(download, onOpenOptions = { downloadMenu = true }, onDownloadAction = onDownloadAction)
+            DownloadMoreRow(
+                download,
+                onOpenOptions = { onLeaveFrom(MoreItem.DOWNLOAD); downloadMenu = true },
+                onDownloadAction = onDownloadAction,
+                modifier = first(MoreItem.DOWNLOAD),
+            )
             val movie = TraktRatingTarget.Movie(item.id)
-            MoreRow(localizedStringResource(StringsR.string.details_more_rate_plain) + ratingSuffix(ratings?.overallRating), null, { onRate(movie) })
+            MoreRow(localizedStringResource(StringsR.string.details_more_rate_plain) + ratingSuffix(ratings?.overallRating), null, { onLeaveFrom(MoreItem.RATE); onRate(movie) }, modifier = first(MoreItem.RATE))
             MoreRow(
                 text = localizedStringResource(StringsR.string.details_my_list),
                 icon = null,
@@ -876,7 +919,6 @@ private fun DownloadOptions(
             DownloadQuality.HD -> StringsR.string.downloads_quality_720
         },
     )
-    MoreSectionHeader(localizedStringResource(StringsR.string.downloads_download_options))
     var assigned = false
     fun first(): Modifier = if (!assigned) { assigned = true; Modifier.focusRequester(requester) } else Modifier
     if (!state.isSeries) {
@@ -952,7 +994,6 @@ private fun DownloadOptions(
     MoreRow(
         text = "‹  $qualityLabel  ›",
         icon = AppIcons.Hdr,
-        detail = localizedStringResource(StringsR.string.downloads_quality_hint),
         onClick = { quality = DownloadQuality.entries[(quality.ordinal + 1) % DownloadQuality.entries.size] },
         onShift = { d -> quality = DownloadQuality.entries[((quality.ordinal + d) % 3 + 3) % 3] },
         modifier = first(),
@@ -962,6 +1003,9 @@ private fun DownloadOptions(
 private const val NEXT_EPISODES = 5
 
 internal enum class MoreSubMenu { WATCHED, RATE }
+
+/** Opciones de «Más» que abren otra cosa. */
+private enum class MoreItem { SYNOPSIS, WATCHED, DOWNLOAD, RATE }
 
 /** Submenú de «Más» en series: el episodio elegido o toda la temporada (visto), o el episodio o la serie (valorar). */
 @Composable
@@ -1036,38 +1080,46 @@ private fun MoreSidePanel(
             // Sin caja ni fondo propio: la oscuridad de detrás ([MoreMenuScrim]) la pone la ficha.
             .onBackKey(enabled = true, onBack = onBack),
     ) {
-        // Pegado a la derecha (antes un panel de 380 dp con las opciones muy hacia dentro): el bloque mide lo que su
-        // opción más larga y termina a 44 dp del borde, que con el relleno del globo deja el texto a 56 dp, el mismo
-        // margen que la ficha por la izquierda.
-        Column(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 44.dp)
-                .widthIn(max = MorePanelWidth)
-                .width(IntrinsicSize.Max)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 36.dp),
-        ) {
-            content()
+        // Empieza siempre en el mismo punto, donde ya está oscuro (a petición del dueño: pegado a la derecha quedaba
+        // arrinconado, y al abrir un submenú las opciones se movían de sitio).
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(MORE_MENU_START))
+            Box(Modifier.weight(1f - MORE_MENU_START).padding(end = 32.dp)) {
+                Column(
+                    Modifier
+                        .width(IntrinsicSize.Max)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 36.dp),
+                ) {
+                    content()
+                }
+            }
         }
     }
 }
 
-private val MorePanelWidth = 380.dp
+/** Parte del ancho de la pantalla en la que empiezan las opciones de «Más». */
+private const val MORE_MENU_START = 0.64f
 
 /** Detrás de «Más»: la imagen, algo oscurecida a la izquierda para que destaque el logo, y casi negro tras las opciones. */
 private val MoreMenuScrim = Brush.horizontalGradient(
     0f to AppColors.Background.copy(alpha = 0.55f),
-    0.4f to AppColors.Background.copy(alpha = 0.5f),
-    0.68f to AppColors.Background.copy(alpha = 0.95f),
+    0.3f to AppColors.Background.copy(alpha = 0.52f),
+    0.42f to AppColors.Background.copy(alpha = 0.62f),
+    0.52f to AppColors.Background.copy(alpha = 0.76f),
+    0.62f to AppColors.Background.copy(alpha = 0.89f),
+    0.72f to AppColors.Background.copy(alpha = 0.95f),
     1f to AppColors.Background.copy(alpha = 0.97f),
 )
 
 /** Detrás de «Fuentes»: igual, pero el panel ocupa la mitad derecha y la oscuridad empieza antes. */
 private val SourcesMenuScrim = Brush.horizontalGradient(
     0f to AppColors.Background.copy(alpha = 0.55f),
-    0.25f to AppColors.Background.copy(alpha = 0.5f),
-    0.48f to AppColors.Background.copy(alpha = 0.95f),
+    0.14f to AppColors.Background.copy(alpha = 0.53f),
+    0.25f to AppColors.Background.copy(alpha = 0.62f),
+    0.35f to AppColors.Background.copy(alpha = 0.76f),
+    0.45f to AppColors.Background.copy(alpha = 0.89f),
+    0.55f to AppColors.Background.copy(alpha = 0.95f),
     1f to AppColors.Background.copy(alpha = 0.97f),
 )
 

@@ -55,7 +55,8 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = Color.White,
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        // Sin negrita (a petición del dueño): en la ficha destacan el logo y los botones.
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
         modifier = modifier.padding(start = 56.dp, bottom = 4.dp),
     )
 }

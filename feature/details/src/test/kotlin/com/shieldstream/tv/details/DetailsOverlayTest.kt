@@ -139,4 +139,11 @@ class DetailsOverlayTest {
         )
         return DetailsUiState.Content(details = CatalogDetails(item = item))
     }
+
+    @Test
+    fun `collection title drops the redundant word at the end`() {
+        assertEquals("Los juegos del hambre - Nueva trilogía", collectionTitle("Los juegos del hambre - Nueva trilogía - Colección"))
+        assertEquals("The Hunger Games", collectionTitle("The Hunger Games Collection"))
+        assertEquals("Colección Torrente", collectionTitle("Colección Torrente"))
+    }
 }
