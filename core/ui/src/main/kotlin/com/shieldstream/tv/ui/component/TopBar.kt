@@ -280,7 +280,6 @@ private fun ProfileSection(
                 others = profiles.filter { it.id != activeProfileId },
                 firstRequester = firstEntry,
                 closeRequester = closeRequester,
-                onSwitchProfile = onProfile,
                 onPickProfile = onPickProfile,
                 onSettings = onSettings,
                 showSettings = showSettings,
@@ -341,7 +340,6 @@ private fun ProfileMenu(
     others: List<Profile>,
     firstRequester: FocusRequester,
     closeRequester: FocusRequester,
-    onSwitchProfile: () -> Unit,
     onPickProfile: (Profile) -> Unit,
     onSettings: () -> Unit,
     showSettings: Boolean,
@@ -373,8 +371,8 @@ private fun ProfileMenu(
             .padding(vertical = 6.dp)
             .onBackKey(enabled = true, onBack = close),
     ) {
-        // Tu perfil ya no sale aquí (se ve arriba a la izquierda): primero los demás, para cambiar directamente, y
-        // «¿Quién está viendo?» (añadir y administrar perfiles) pasa a la opción «Perfiles» de abajo.
+        // Tu perfil ya no sale aquí (se ve arriba a la izquierda): primero los demás, para cambiar directamente.
+        // Añadir y administrar perfiles está en Ajustes → Perfiles (a petición del dueño).
         // Los demás perfiles: se cambia directamente (con PIN si lo tienen).
         others.forEachIndexed { index, profile ->
             MenuEntry(
@@ -396,29 +394,23 @@ private fun ProfileMenu(
         }
         // Un hueco en vez de la raya entre los perfiles y las opciones.
         if (others.isNotEmpty()) Spacer(Modifier.height(10.dp))
-        MenuEntry(
-            title = localizedStringResource(StringsR.string.topbar_profiles),
-            first = others.isEmpty(),
-            last = false,
-            closeRequester = closeRequester,
-            onClick = onSwitchProfile,
-            modifier = if (others.isEmpty()) Modifier.focusRequester(firstRequester) else Modifier,
-        )
         if (showSettings) {
             MenuEntry(
                 title = localizedStringResource(StringsR.string.common_settings),
-                first = false,
+                first = others.isEmpty(),
                 last = false,
                 closeRequester = closeRequester,
                 onClick = onSettings,
+                modifier = if (others.isEmpty()) Modifier.focusRequester(firstRequester) else Modifier,
             )
         }
         MenuEntry(
             title = localizedStringResource(StringsR.string.topbar_exit_app),
-            first = false,
+            first = others.isEmpty() && !showSettings,
             last = true,
             closeRequester = closeRequester,
             onClick = onExitApp,
+            modifier = if (others.isEmpty() && !showSettings) Modifier.focusRequester(firstRequester) else Modifier,
         )
     }
 }
@@ -434,7 +426,7 @@ private fun MenuEntry(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     locked: Boolean = false,
-    /** Solo los perfiles llevan algo delante (su avatar); Perfiles, Ajustes y Salir van solo con texto. */
+    /** Solo los perfiles llevan algo delante (su avatar); Ajustes y Salir van solo con texto. */
     leading: (@Composable (tint: Color) -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }

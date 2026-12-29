@@ -378,9 +378,30 @@ fun AppNavHost(
                 },
             )
         }
-        composable("settings") {
+        composable("settings") { entry ->
+            // Desde Ajustes → Perfiles se puede cambiar o borrar el perfil en uso, y el Inicio de debajo es el de antes.
+            val profiles: ProfilesViewModel = hiltViewModel()
+            val active by profiles.active.collectAsState()
+            val profileState by profiles.uiState.collectAsState()
+            val openedWith = rememberSaveable { active.id }
+            val openedContent = rememberSaveable { active.homeContentKey() }
+            LaunchedEffect(active, profileState) {
+                val all = (profileState as? ProfilesUiState.Ready)?.profiles ?: return@LaunchedEffect
+                // Perfil en uso borrado, o convertido en infantil: aquí ya no puede estar; se elige quién está viendo.
+                if (active.id != openedWith || !ProfileManagement.settingsVisible(active, all)) {
+                    navController.navigate("profiles") { popUpTo(navController.graph.id) { inclusive = true } }
+                }
+            }
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = {
+                    when {
+                        !entry.isVisible() -> Unit
+                        active.homeContentKey() == openedContent -> navController.popBackStack()
+                        intro.isReady() -> toMainFresh()
+                        else -> navController.navigate("profile_loading")
+                    }
+                },
+                onEditProfile = { id -> if (entry.isVisible()) navController.navigate("profile_edit/$id") },
                 onOpenSetup = { navController.navigate("setup_again") },
                 onOpenPhoneConfig = { navController.navigate("phone_config") },
                 onOpenSendConfig = { navController.navigate("config_send") },
@@ -478,5 +499,8 @@ private const val ICON_WARM_DELAY_MS = 8_000L
 private val NO_RESUME_INTRO_ROUTES = setOf("intro", "player", "setup", "phone_setup", "profile_loading")
 
 private val WATCH_NEXT_INTERRUPT_ROUTES = setOf("details", "player", "settings")
+
+/** Lo que decide qué enseña el Inicio de un perfil: si cambia en Ajustes, al salir se vuelve a montar. */
+private fun Profile.homeContentKey(): String = "$id|$kids|${hiddenCategories.sorted()}"
 
 private fun NavBackStackEntry.isVisible() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)

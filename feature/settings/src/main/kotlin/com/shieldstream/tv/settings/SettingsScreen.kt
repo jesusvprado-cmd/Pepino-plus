@@ -156,6 +156,8 @@ fun SettingsScreen(
     onOpenAddons: () -> Unit = {},
     onOpenRequests: () -> Unit = {},
     onOpenErrorLog: () -> Unit = {},
+    /** Editar un perfil (su id) o crear uno (`ProfileEditViewModel.NEW`). */
+    onEditProfile: (String) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -211,6 +213,7 @@ fun SettingsScreen(
                     onOpenReceiveConfig = onOpenReceiveConfig,
                     onOpenRequests = onOpenRequests,
                     onOpenErrorLog = onOpenErrorLog,
+                    onEditProfile = onEditProfile,
                     showRequests = isAdmin,
                     pendingRequestCount = pendingRequestCount,
                     onLanguage = { language -> viewModel.setLanguage(language) { restartApp(context) } },
@@ -260,6 +263,7 @@ private fun SettingsList(
     onOpenReceiveConfig: () -> Unit,
     onOpenRequests: () -> Unit,
     onOpenErrorLog: () -> Unit,
+    onEditProfile: (String) -> Unit,
     showRequests: Boolean,
     pendingRequestCount: Int,
     onLanguage: (AppLanguage) -> Unit,
@@ -279,17 +283,19 @@ private fun SettingsList(
     var videoExclusionsExpanded by rememberSaveable { mutableStateOf(false) }
     var audioExclusionsExpanded by rememberSaveable { mutableStateOf(false) }
     // Pepino+: menú lateral por apartados; a la derecha, solo las opciones del apartado elegido.
-    var section by rememberSaveable { mutableStateOf(SettingsSection.SERVICES) }
+    var section by rememberSaveable { mutableStateOf(SettingsSection.PROFILES) }
+    val profileRows = rememberProfileRows(onEditProfile)
     val menuRequesters = remember { SettingsSection.entries.associateWith { FocusRequester() } }
     val contentRequester = remember { FocusRequester() }
     var contentFocused by remember { mutableStateOf(false) }
-    // Al entrar en Ajustes, el cursor va al menú de la izquierda, al apartado abierto (Servicios al entrar). Al cerrar
-    // el editor de una clave, vuelve a ese servicio.
+    // Al entrar en Ajustes, el cursor va al menú de la izquierda, al apartado abierto (Perfiles, el primero, al entrar). Al
+    // cerrar el editor de una clave o de un perfil, vuelve a ese servicio o a ese perfil.
     LaunchedEffect(state.editor == null) {
         if (state.editor == null) {
             withFrameNanos { }
+            if (section == SettingsSection.PROFILES && profileRows.restoreFocus()) return@LaunchedEffect
             runCatching {
-                val edited = lastEdited
+                val edited = lastEdited.takeIf { section == SettingsSection.SERVICES }
                 if (edited != null) requesters.getValue(edited).requestFocus() else menuRequesters.getValue(section).requestFocus()
             }
         }
@@ -324,6 +330,7 @@ private fun SettingsList(
         ) {
             // Sin título arriba: el apartado ya se ve en verde en el menú de la izquierda (a petición del dueño; antes
             // iban su nombre en grande y una frase que lo explicaba).
+            if (section == SettingsSection.PROFILES) profileItems(profileRows)
             if (section == SettingsSection.SERVICES) {
             item { SectionTitle(localizedStringResource(StringsR.string.settings_debrid_service)) }
             item {
@@ -517,11 +524,12 @@ private fun SettingsList(
 }
 
 /** Apartados de Ajustes, en el orden del menú lateral. */
-private enum class SettingsSection { SERVICES, SOURCES, LOOK, PLAYBACK, SYSTEM }
+private enum class SettingsSection { PROFILES, SERVICES, SOURCES, LOOK, PLAYBACK, SYSTEM }
 
 private fun SettingsSection.title(): String {
     val en = com.shieldstream.tv.model.Lang.isEnglish
     return when (this) {
+        SettingsSection.PROFILES -> if (en) "Profiles" else "Perfiles"
         SettingsSection.SERVICES -> if (en) "Services" else "Servicios"
         SettingsSection.SOURCES -> if (en) "Sources" else "Fuentes"
         SettingsSection.LOOK -> if (en) "Home and look" else "Inicio y aspecto"
@@ -533,6 +541,7 @@ private fun SettingsSection.title(): String {
 private fun SettingsSection.description(): String {
     val en = com.shieldstream.tv.model.Lang.isEnglish
     return when (this) {
+        SettingsSection.PROFILES -> if (en) "Who uses the app: add, edit or remove." else "Quién usa la app: añadir, editar o quitar."
         SettingsSection.SERVICES -> if (en) "Your debrid account and the keys of the services you use." else "Tu cuenta debrid y las claves de los servicios que usas."
         SettingsSection.SOURCES -> if (en) "Where links are searched and which ones are hidden." else "Dónde se buscan los enlaces y cuáles se descartan."
         SettingsSection.LOOK -> if (en) "Home rows, backdrops and language." else "Filas del Inicio, fondos e idioma."
@@ -545,6 +554,7 @@ private fun SettingsSection.description(): String {
 private fun SettingsSection.subtitle(): String {
     val en = com.shieldstream.tv.model.Lang.isEnglish
     return when (this) {
+        SettingsSection.PROFILES -> if (en) "Add and edit" else "Añadir y editar"
         SettingsSection.SERVICES -> if (en) "Debrid and keys" else "Debrid y claves"
         SettingsSection.SOURCES -> if (en) "Finders and exclusions" else "Buscadores y exclusiones"
         SettingsSection.LOOK -> if (en) "Rows, backdrops, language" else "Filas, fondos, idioma"
@@ -695,7 +705,7 @@ private fun BrokenSourcesCard(count: Int, onRestore: () -> Unit) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     // Etiqueta de grupo (como Pepino IPTV): pequeña, en mayúsculas y espaciada.
     Text(
         text = text.uppercase(com.shieldstream.tv.model.Lang.locale),

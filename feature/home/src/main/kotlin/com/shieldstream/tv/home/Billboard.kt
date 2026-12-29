@@ -313,7 +313,8 @@ private fun MetaLine(featured: FeaturedItem) {
         Text(
             text = text,
             color = Color.White,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            // Sin negrita (a petición del dueño), a juego con la ficha; solo la edad la lleva, por ir sobre color.
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),

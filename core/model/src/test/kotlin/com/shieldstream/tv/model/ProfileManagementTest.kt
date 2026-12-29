@@ -27,6 +27,19 @@ class ProfileManagementTest {
     }
 
     @Test
+    fun managingOtherProfilesFromSettingsAsksForTheManagementPinOnlyWhenItWasNotEntered() {
+        val manager = profile("manager", locked = true)
+        val other = profile("other", locked = true)
+        val open = profile("open")
+        val all = listOf(manager, other, open)
+        assertEquals(manager, ProfileManagement.profilesPin(other, all))
+        assertNull(ProfileManagement.profilesPin(manager, all))
+        // Sin PIN propio, para entrar en Ajustes ya se pidió el de administración.
+        assertNull(ProfileManagement.profilesPin(open, all))
+        assertNull(ProfileManagement.profilesPin(open, listOf(open)))
+    }
+
+    @Test
     fun profilePinsMatchOnlyTheirOwnProfileAndPin() {
         val first = profile("first", locked = true)
         val second = profile("second", locked = true)

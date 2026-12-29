@@ -121,6 +121,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
   short (non-looping) row never sends the cursor to another row.
+- Mi lista focus: ▼ from the menu and ▲ from the posters always land on «Todo»; ▼ from any button goes to the first poster.
 - Mi lista has one row above the posters: Todo · Series · Películas on the left and one «Orden: …» button on the right
   that cycles Recientes → Nuevos primero → A-Z. They follow the tabs rule: no fill or bold, the pill only under the cursor;
   the chosen filter is green text without pill while the cursor is on the posters, and only the focused word is green
@@ -136,7 +137,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   distracting) and runs down behind the category row (`FeaturedCarousel(bottomInset)` keeps the text and dots above
   it). Aligned to the top (`Alignment.TopCenter`), so the crop comes off the bottom: centred it cut heads. Faded to the
   background (black) at the top and at the bottom. ▼ from the tabs is set by hand (`LocalTopBarDown`).
-- The billboard line under the title is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
+- The billboard line under the title is not bold (only the age badge is). It is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
   request; they are in Details and the rows header).
 - The billboard carousel has 5 titles in Inicio, Películas and Series alike (`HomeExtrasSource.choosePicks`).
   No movie without good links goes on the billboard of Inicio or Películas: recent ones (last year) are checked on
@@ -245,7 +246,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre with Search last;
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
-  it) (the other profiles with PIN, then «Perfiles» → "¿Quién está viendo?" to add or manage them, Settings and «Salir»; the current profile is not listed, it shows top left; no box or border: a soft dark veil grows from the avatar's corner and fades out right and down; only the other profiles carry their avatar, «Perfiles», «Ajustes» and «Salir» are text only, with the tabs' pill, like the exit prompt); Settings
+  it) (the other profiles with PIN, then Settings and «Salir»; adding and editing profiles is in Settings → Perfiles, owner's request; the current profile is not listed, it shows top left; no box or border: a soft dark veil grows from the avatar's corner and fades out right and down; only the other profiles carry their avatar, «Ajustes» and «Salir» are text only, with the tabs' pill, like the exit prompt); Settings
   lives there (not in the exit dialog), not as a gear in the bar. Settings asks for the management
   PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor
@@ -302,7 +303,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   request).
 - Settings rows (`FocusCard` and the rest) are clean rows on the background: no grey cards, no green frames, titles
   not bold; under the cursor the row gets the soft pill (`FocusStyle.Fill`) and a green title, like every other list.
-- The Settings side menu (Servicios, Fuentes, Aspecto, Reproducción, Sistema) is text only, no icons (owner's
+- Settings → Perfiles (`ProfilesSection`), the first section: each profile opens its editor, plus «Añadir perfil». Not reachable from
+  kids profiles (no Settings there); whoever entered with their own PIN needs the management PIN for the others
+  (`ProfileManagement.profilesPin`). Deleting the active profile, or making it a kids one, goes to «¿Quién está viendo?».
+- The Settings side menu (Perfiles, Servicios, Fuentes, Aspecto, Reproducción, Sistema) is text only, no icons (owner's
   request); the › at the end of rows that open another screen stays.
 - Settings «Carpeta de descargas» shows no path: only, on the
   right, the disk with its arrows and «X libres de Y»: no explanation lines.

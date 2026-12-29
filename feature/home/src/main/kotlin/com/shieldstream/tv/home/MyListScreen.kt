@@ -19,6 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.Dp
@@ -52,6 +61,7 @@ import com.shieldstream.tv.ui.component.PosterCard
 import com.shieldstream.tv.ui.component.tvClickable
 import kotlinx.coroutines.delay
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun MyListScreen(
     onItemClick: (CatalogItem) -> Unit,
@@ -59,6 +69,10 @@ fun MyListScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cardRequester = remember { FocusRequester() }
+    val firstCardRequester = remember { FocusRequester() }
+    val allRequester = remember { FocusRequester() }
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     var lastCardKey by rememberSaveable { mutableStateOf<String?>(null) }
     var cardToRestore by remember { mutableStateOf<String?>(null) }
     var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
@@ -103,7 +117,24 @@ fun MyListScreen(
         var rowFocused by remember { mutableStateOf(false) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.onFocusChanged { rowFocused = it.hasFocus },
+            modifier = Modifier
+                .onFocusChanged { rowFocused = it.hasFocus }
+                // ▼ va siempre a la primera carátula, también desde «Orden» (se vuelve arriba si la lista estaba bajada).
+                .onPreviewKeyEvent { event ->
+                    if (event.key != Key.DirectionDown || state !is MyListUiState.Content) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) {
+                        scope.launch {
+                            gridState.scrollToItem(0)
+                            withFrameNanos { }
+                            runCatching { firstCardRequester.requestFocus() }
+                        }
+                    }
+                    true
+                }
+                // Tanto al bajar del menú como al subir de las carátulas, el cursor cae en «Todo» y no en lo que quede
+                // más cerca (caía en «Orden» o en «Series»).
+                .focusProperties { enter = { allRequester } }
+                .focusGroup(),
         ) {
             val current = when (val s = state) {
                 is MyListUiState.Content -> s.filter
@@ -115,7 +146,7 @@ fun MyListScreen(
                 MyListFilter.TV to localizedStringResource(StringsR.string.home_tv_shows),
                 MyListFilter.MOVIES to localizedStringResource(StringsR.string.home_movies),
             ).forEach { (f, label) ->
-                FilterChip(label = label, selected = f == current && !rowFocused, onClick = { viewModel.setFilter(f) })
+                FilterChip(label = label, selected = f == current && !rowFocused, onClick = { viewModel.setFilter(f) }, modifier = if (f == MyListFilter.ALL) Modifier.focusRequester(allRequester) else Modifier)
                 Spacer(Modifier.width(8.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -150,6 +181,7 @@ fun MyListScreen(
                 // Mismas cuentas que GridCells.Adaptive: así se sabe qué carátula cierra cada fila.
                 val columns = gridColumns(maxWidth - GridSidePadding * 2, PosterWidth, GridSpacing)
                 LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(PosterWidth),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = GridSidePadding, end = GridSidePadding),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
@@ -174,6 +206,7 @@ fun MyListScreen(
                                 if (edge.first) left = FocusRequester.Cancel
                                 if (edge.last) right = FocusRequester.Cancel
                             }
+                            .then(if (index == 0) Modifier.focusRequester(firstCardRequester) else Modifier)
                             .then(if (item.key == lastCardKey) Modifier.focusRequester(cardRequester) else Modifier),
                     )
                 }
@@ -227,10 +260,10 @@ internal fun MyListActions(
 internal const val PosterMenuScrim = 0.5f
 
 @Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        Modifier
+        modifier
             .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(50))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)

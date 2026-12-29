@@ -67,6 +67,13 @@ object ProfileManagement {
     fun settingsNeedPin(active: Profile, profiles: List<Profile>): Boolean =
         pinProfile(profiles) != null && !(active.locked && !active.kids)
 
+    /**
+     * PIN que falta para tocar los perfiles de los demás desde Ajustes: quien entró con el PIN de su propio perfil no ha
+     * metido el de administración. Null si no hace falta más (sin PIN, ya metido, o es quien administra).
+     */
+    fun profilesPin(active: Profile, profiles: List<Profile>): Profile? =
+        pinProfile(profiles)?.takeIf { active.locked && !active.kids && it.id != active.id }
+
     /** En los perfiles infantiles no se ofrece Ajustes, salvo que todos lo sean (si no, no habría forma de entrar). */
     fun settingsVisible(active: Profile, profiles: List<Profile>): Boolean =
         !active.kids || profiles.none { !it.kids }
