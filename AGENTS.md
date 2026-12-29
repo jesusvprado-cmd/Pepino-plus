@@ -168,7 +168,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Details rows that grow with the cursor leave room for it: 28 dp between episodes and collection posters, 24 dp
   between cast cards, so the focused one never touches its neighbours.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
-- Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. No
+- Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
+  panel has no box (like «Más»): the Details dimmed to 92 % and, on the right, the title «Elegir fuente» (22 sp, not
+  bold), «Mostrar todas» and «Solo en español» as plain words (pill only under the cursor, ✓ when on) and the list.
+  No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No
   bolt icons or chevron: a provider says «12 fuentes · 5 al instante» and opens/closes with OK; a cached source says
   «Al instante» in green text (a state), not a solid pill. Media badges stay text only.
 - Details: holding OK on an episode plays it like OK (no options menu: download, watched and rating are in «Más»,

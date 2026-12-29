@@ -1676,50 +1676,32 @@ private fun SourcesPanel(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))) {
+    // Sin caja (a petición del dueño, como «Más»): la ficha oscurecida al 92 % y, a la derecha, solo las palabras;
+    // el globo va por donde está el cursor. Sin «Mantén OK…» ni «59 visibles · 84 en total».
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f))) {
         Column(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(520.dp)
-                .background(AppColors.BackgroundRaised.copy(alpha = 0.95f))
-                .padding(top = 32.dp, start = 24.dp, end = 24.dp),
+                .width(560.dp)
+                .padding(top = 32.dp, end = 32.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = localizedStringResource(StringsR.string.details_choose_a_source),
                     color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
+                    // 22 sp y sin negrita (antes el título grande en negrita).
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                    modifier = Modifier.weight(1f).padding(start = 14.dp),
                 )
+                if (state.sources is SourcesState.Ready && !state.sourceExclusions.isEmpty) {
+                    ShowAllChip(showAll = showAll, onClick = { showAll = !showAll })
+                    Spacer(Modifier.width(4.dp))
+                }
                 SpanishOnlyChip(enabled = spanishOnly, onClick = onToggleSpanishOnly)
             }
             state.selectedEpisode?.takeIf { state.isSeries }?.let {
-                Text("${it.localizedCode()} · ${it.title}", color = Grey, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (state.sources is SourcesState.Ready) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = localizedStringResource(StringsR.string.details_hold_ok_to_mark_source_broken),
-                    color = Grey.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = localizedStringResource(
-                            StringsR.string.details_sources_filtered_count,
-                            sources.count { !spanishOnly || it.advertisesSpanishAudio },
-                            allSources.size,
-                        ),
-                        color = Grey,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!state.sourceExclusions.isEmpty) {
-                        ShowAllChip(showAll = showAll, onClick = { showAll = !showAll })
-                    }
-                }
+                Text("${it.localizedCode()} · ${it.title}", color = Grey, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
             }
             Spacer(Modifier.height(16.dp))
             when (val s = state.sources) {
@@ -1827,21 +1809,15 @@ private fun ShowAllChip(showAll: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SourcePanelChip(text: String, highlighted: Boolean, onClick: () -> Unit) {
+private fun SourcePanelChip(text: String, @Suppress("UNUSED_PARAMETER") highlighted: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Text(
         text = text,
         color = if (focused) FocusStyle.Content else Color.White,
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+        // Sin globo ni negrita sin el cursor (antes siempre un globo gris): activado lo dice el ✓ o el texto.
+        style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier
-            .background(
-                when {
-                    focused -> FocusStyle.Fill
-                    highlighted -> Color.White.copy(alpha = 0.22f)
-                    else -> Color.White.copy(alpha = 0.08f)
-                },
-                RoundedCornerShape(50),
-            )
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(50))
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
