@@ -185,6 +185,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   episode / the show) and «Mi lista». «Mi lista» and «Seguir» are one option: adding a series to Mi lista follows it
   for new-episode notices, removing it stops them. While «Más» or «Fuentes» is open the Details page does not scroll
   (it used to jump up and push the logo against the top edge).
+  Options that only mark or unmark (visto, Mi lista) leave «Más» open and the ✓ changes at once; Back from «Sinopsis»
+  or the rating window returns to «Más» (the rating shows beside «Valorar»); starting a download returns to the menu;
+  only «Borrar progreso» closes it.
   Movies use the same order: «Sinopsis», «Marcar vista», «Borrar progreso», «Descargar ›», «Valorar», «Mi lista».
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).

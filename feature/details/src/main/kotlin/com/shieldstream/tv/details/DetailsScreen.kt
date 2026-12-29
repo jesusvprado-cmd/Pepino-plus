@@ -234,6 +234,9 @@ private fun DetailsContent(
     var synopsisOpen by remember { mutableStateOf(false) }
     var ratingTarget by remember { mutableStateOf<TraktRatingTarget?>(null) }
     var episodeMenu by remember { mutableStateOf<Episode?>(null) }
+    // Submenú abierto de «Más»: sigue abierto al volver de la valoración.
+    var moreSubMenu by remember { mutableStateOf<MoreSubMenu?>(null) }
+    LaunchedEffect(actionsOpen) { if (!actionsOpen) moreSubMenu = null }
     BackHandler(enabled = actionsOpen || episodeMenu != null || !panelOpen) {
         when {
             ratingTarget != null -> ratingTarget = null
@@ -426,32 +429,29 @@ private fun DetailsContent(
                     state = state,
                     target = target,
                     ratings = state.ratings,
-                    onSave = { viewModel.setRating(target, it) },
+                    // Al guardar se vuelve al menú «Más», que enseña la nota («Valorar · 8/10»).
+                    onSave = {
+                        viewModel.setRating(target, it)
+                        ratingTarget = null
+                    },
                     onRetry = viewModel::loadRatings,
                     onDismiss = { ratingTarget = null },
                 )
+                // Con la sinopsis abierta el menú espera debajo: al cerrarla se vuelve a él.
+                synopsisOpen -> Unit
+                // Lo que solo marca o desmarca deja el menú abierto: el ✓ aparece o se va al momento (a petición del dueño).
                 else -> DetailsActions(
                     state = menuState,
-                    onToggleSeasonWatched = {
-                        viewModel.toggleSeasonWatched()
-                        actionsOpen = false
-                    },
-                    onToggleMovieWatched = {
-                        viewModel.toggleMovieWatched()
-                        actionsOpen = false
-                    },
-                    onToggleEpisodeWatched = { episode ->
-                        viewModel.toggleEpisodeWatched(episode)
-                        actionsOpen = false
-                    },
+                    subMenu = moreSubMenu,
+                    onSubMenu = { moreSubMenu = it },
+                    onToggleSeasonWatched = { viewModel.toggleSeasonWatched() },
+                    onToggleMovieWatched = { viewModel.toggleMovieWatched() },
+                    onToggleEpisodeWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
                     onClearProgress = { key ->
                         viewModel.clearProgress(key)
                         actionsOpen = false
                     },
-                    onToggleMyList = {
-                        viewModel.toggleMyList()
-                        actionsOpen = false
-                    },
+                    onToggleMyList = { viewModel.toggleMyList() },
                     onRate = {
                         ratingTarget = it
                         viewModel.loadRatings()
@@ -461,12 +461,8 @@ private fun DetailsContent(
                         viewModel.playRandomEpisode()
                     },
                     downloads = downloadList,
-                    onDownload = { episodes, quality ->
-                        actionsOpen = false
-                        viewModel.download(episodes, quality)
-                    },
+                    onDownload = { episodes, quality -> viewModel.download(episodes, quality) },
                     onDownloadAction = { d ->
-                        actionsOpen = false
                         when {
                             d.isDone -> viewModel.deleteDownload(d.id)
                             d.isActive -> viewModel.pauseDownload(d.id)
@@ -474,10 +470,7 @@ private fun DetailsContent(
                         }
                     },
                     onSynopsis = if (synopsisCut) {
-                        {
-                            actionsOpen = false
-                            synopsisOpen = true
-                        }
+                        { synopsisOpen = true }
                     } else {
                         null
                     },
@@ -716,16 +709,26 @@ private fun DetailsActions(
     onDownloadAction: (Download) -> Unit,
     onSynopsis: (() -> Unit)?,
     onDismiss: () -> Unit,
+    subMenu: MoreSubMenu?,
+    onSubMenu: (MoreSubMenu?) -> Unit,
 ) {
     var downloadMenu by remember { mutableStateOf(false) }
     // Submenús de series (a petición del dueño, el menú era muy largo): «Marcar como visto ›» y «Valorar ›» abren
     // episodio / temporada / serie aquí mismo; Atrás vuelve al menú.
-    var subMenu by remember { mutableStateOf<MoreSubMenu?>(null) }
     MoreSidePanel(
-        onBack = { if (downloadMenu) downloadMenu = false else if (subMenu != null) subMenu = null else onDismiss() },
+        onBack = { if (downloadMenu) downloadMenu = false else if (subMenu != null) onSubMenu(null) else onDismiss() },
     ) {
         if (downloadMenu) {
-            DownloadOptions(state = state, downloads = downloads, onDownload = onDownload, onDownloadAction = onDownloadAction)
+            // Al empezar una descarga se vuelve al menú, donde se ve que se descarga y se puede pausar.
+            DownloadOptions(
+                state = state,
+                downloads = downloads,
+                onDownload = { episodes, quality ->
+                    onDownload(episodes, quality)
+                    downloadMenu = false
+                },
+                onDownloadAction = onDownloadAction,
+            )
             return@MoreSidePanel
         }
         subMenu?.let { menu ->
@@ -750,14 +753,14 @@ private fun DetailsActions(
             // Cinco opciones como mucho, sin títulos de sección: lo del episodio y lo de la serie van juntos en
             // submenús.
             if (episode != null || seasonWatchedLabel(state) != null) {
-                MoreRow(localizedStringResource(StringsR.string.details_more_watched), null, { subMenu = MoreSubMenu.WATCHED }, modifier = first())
+                MoreRow(localizedStringResource(StringsR.string.details_more_watched), null, { onSubMenu(MoreSubMenu.WATCHED) }, modifier = first())
             }
             // A medias: se puede volver a empezar sin rastro (sale también de «Seguir viendo»).
             if (episode != null && state.progressOf(episode)?.isResumable == true) {
                 MoreRow(localizedStringResource(StringsR.string.details_clear_progress), null, { onClearProgress(key) }, modifier = first())
             }
             MoreRow(localizedStringResource(StringsR.string.details_more_download), null, { downloadMenu = true }, modifier = first())
-            MoreRow(localizedStringResource(StringsR.string.details_more_rate), null, { subMenu = MoreSubMenu.RATE }, modifier = first())
+            MoreRow(localizedStringResource(StringsR.string.details_more_rate), null, { onSubMenu(MoreSubMenu.RATE) }, modifier = first())
             MoreRow(
                 text = localizedStringResource(StringsR.string.details_my_list),
                 icon = null,
@@ -939,7 +942,7 @@ private fun DownloadOptions(
 
 private const val NEXT_EPISODES = 5
 
-private enum class MoreSubMenu { WATCHED, RATE }
+internal enum class MoreSubMenu { WATCHED, RATE }
 
 /** Submenú de «Más» en series: el episodio elegido o toda la temporada (visto), o el episodio o la serie (valorar). */
 @Composable
