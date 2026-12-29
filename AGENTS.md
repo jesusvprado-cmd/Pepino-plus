@@ -411,6 +411,12 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - Preserve the order of clickable/focus handling before scaling in `PosterCard`; changing it caused vertical list jumps.
 - Use explicit focus requesters/properties where geometric focus chooses the wrong TV destination. Test Back, held Up/Down, and returning from Details/player.
 
+### Storage
+
+- The image disk cache is 150 MB on every device (`DeviceProfile.imageDiskCacheBytes`; it was 512 MB outside the Nokia
+  and reached 585 MB on the Mi Box 4, which had ~950 MB free). On start, `App` deletes update APKs older than a day and
+  downloaded subtitles older than 30 days. There is no «Borrar caché» button (owner's choice: automatic limits instead).
+
 ### Audio output
 
 - Dolby/DTS goes untouched (passthrough) only when there is a digital audio output (HDMI, ARC/eARC, optical, USB).

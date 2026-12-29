@@ -20,6 +20,6 @@ class DeviceProfileTest {
         assertFalse(DeviceProfile.lightweightUiDefault("SHIELD Android TV"))
         assertEquals(80, DeviceProfile.defaultBufferSeconds("SHIELD Android TV"))
         assertEquals(64 * 1024 * 1024, DeviceProfile.imageMemoryCacheBytes("SHIELD Android TV"))
-        assertEquals(512L * 1024 * 1024, DeviceProfile.imageDiskCacheBytes("SHIELD Android TV"))
+        assertEquals(150L * 1024 * 1024, DeviceProfile.imageDiskCacheBytes("SHIELD Android TV"))
     }
 }

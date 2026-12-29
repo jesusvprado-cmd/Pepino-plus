@@ -13,6 +13,10 @@ object DeviceProfile {
     fun imageMemoryCacheBytes(model: String): Int =
         (if (isLowPowerBox(model)) 24 else 64) * 1024 * 1024
 
-    fun imageDiskCacheBytes(model: String): Long =
-        (if (isLowPowerBox(model)) 150L else 512L) * 1024 * 1024
+    /**
+     * 150 MB en todos los aparatos (antes 512 fuera del Nokia): en la Mi Box 4 la caché llegó a 585 MB con solo ~950 MB
+     * libres en el aparato. Las imágenes que más se usan siguen guardadas; las demás se vuelven a pedir.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun imageDiskCacheBytes(model: String): Long = 150L * 1024 * 1024
 }

@@ -64,6 +64,18 @@ class App : Application(), ImageLoaderFactory, Configuration.Provider {
         StartupTrace.mark("App claves")
         watchNext.start()
         StartupTrace.mark("App watchNext")
+        // Limpieza de lo que se queda guardado sin servir: APK de actualizaciones ya instaladas (más de un día) y
+        // subtítulos descargados hace más de un mes (si se reanuda algo con uno de ellos, se vuelve a descargar).
+        Thread {
+            runCatching {
+                val now = System.currentTimeMillis()
+                fun clean(dir: String, maxAgeMs: Long) {
+                    java.io.File(cacheDir, dir).listFiles()?.forEach { if (now - it.lastModified() > maxAgeMs) it.delete() }
+                }
+                clean("updates", 24L * 3600 * 1000)
+                clean("subs", 30L * 24 * 3600 * 1000)
+            }
+        }.start()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             episodeTracking.notificationsEnabled.collect { enabled ->
                 EpisodeNotificationScheduler.sync(this@App, enabled)
