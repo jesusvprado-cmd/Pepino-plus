@@ -133,8 +133,9 @@ internal fun PersonCard(person: Person, enabled: Boolean, onClick: () -> Unit, b
         Text(
             text = person.name,
             color = if (focused) FocusStyle.Content else Color.White,
-            fontSize = 15.sp,
-            lineHeight = 19.sp,
+            // Del mismo tamaño que el personaje (antes 15 sp); se distingue por el blanco y el peso.
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
