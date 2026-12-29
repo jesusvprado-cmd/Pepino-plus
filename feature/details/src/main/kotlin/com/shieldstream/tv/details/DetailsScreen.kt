@@ -1024,6 +1024,14 @@ private fun MoreSidePanel(
 
 private val MorePanelWidth = 380.dp
 
+/** «Fuentes»: el panel ocupa la mitad derecha, así que es oscuro del todo desde ahí; la ficha a la izquierda, al 70 %. */
+private val SourcesPanelScrim = Brush.horizontalGradient(
+    0f to Color.Black.copy(alpha = 0.7f),
+    0.44f to Color.Black.copy(alpha = 0.72f),
+    0.5f to Color.Black.copy(alpha = 0.95f),
+    1f to Color.Black.copy(alpha = 0.95f),
+)
+
 /**
  * Fondo de «Más» y «Elegir fuente»: la ficha se sigue viendo a la izquierda (70 %) y se oscurece hacia la derecha
  * hasta el 95 % detrás de las opciones, para que se lean limpias sobre fotos y carátulas (antes, 92 % en toda la
@@ -1740,30 +1748,31 @@ private fun SourcesPanel(
 
     // Sin caja (a petición del dueño, como «Más»): la ficha oscurecida ([SidePanelScrim]) y, a la derecha, solo las palabras;
     // el globo va por donde está el cursor. Sin «Mantén OK…» ni «59 visibles · 84 en total».
-    Box(Modifier.fillMaxSize().background(SidePanelScrim)) {
+    Box(Modifier.fillMaxSize().background(SourcesPanelScrim)) {
         Column(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(560.dp)
+                // 480 dp (antes 560): menos hueco entre la fuente y su rayo; el nombre del archivo aún se lee casi entero.
+                .width(480.dp)
                 .padding(top = 32.dp, end = 32.dp),
         ) {
+            // Sin título «Elegir fuente» (ya se ha pulsado «Fuentes»); en series, a la izquierda, de qué episodio son.
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val ep = state.selectedEpisode?.takeIf { state.isSeries }
                 Text(
-                    text = localizedStringResource(StringsR.string.details_choose_a_source),
-                    color = Color.White,
-                    // 22 sp y sin negrita (antes el título grande en negrita).
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
-                    modifier = Modifier.weight(1f).padding(start = 14.dp),
+                    text = ep?.let { "${it.localizedCode()} · ${it.title}" }.orEmpty(),
+                    color = Grey,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
                 )
                 if (state.sources is SourcesState.Ready && !state.sourceExclusions.isEmpty) {
                     ShowAllChip(showAll = showAll, onClick = { showAll = !showAll })
                     Spacer(Modifier.width(4.dp))
                 }
                 SpanishOnlyChip(enabled = spanishOnly, onClick = onToggleSpanishOnly)
-            }
-            state.selectedEpisode?.takeIf { state.isSeries }?.let {
-                Text("${it.localizedCode()} · ${it.title}", color = Grey, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
             }
             Spacer(Modifier.height(16.dp))
             when (val s = state.sources) {
@@ -1949,7 +1958,7 @@ private fun SourceRow(
                     Text(
                         formatSize(source.sizeBytes),
                         color = fg,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
                         maxLines = 1,
                     )
                     Spacer(Modifier.width(10.dp))

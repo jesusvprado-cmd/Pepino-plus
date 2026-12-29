@@ -170,8 +170,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   An episode without a TMDB still (not aired yet) shows the series backdrop darkened, never an empty box.
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
-  panel has no box (like «Más»): the Details dimmed by the same `SidePanelScrim` and, on the right, the title «Elegir fuente» (22 sp, not
-  bold), «Mostrar todas» and «Solo en español» as plain words (pill only under the cursor, ✓ when on) and the list.
+  panel has no box (like «Más»), is 480 dp wide on the right over `SourcesPanelScrim` (Details at 70 % on the left,
+  95 % behind the panel) and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
+  plain words (pill only under the cursor, ✓ when on), the episode («T1:E3 · Name», grey) on the left for series, and
+  the list. The size of each source is not bold.
   No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,
   `AppColors.Accent`; owner's choice over the «Al instante» text, the old filled bolt was too heavy), and a provider
   says «12 fuentes · 5 ⚡» with the same bolt in grey; it opens/closes with OK. Media badges stay text only.
