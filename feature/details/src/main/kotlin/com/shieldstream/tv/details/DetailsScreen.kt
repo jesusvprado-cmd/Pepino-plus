@@ -294,6 +294,10 @@ private fun DetailsContent(
     }
 
     val item = state.details.item
+    // La fuente que pondrá «Reproducir»: la primera de la lista y la de las etiquetas de la ficha.
+    val autoPick = remember(state.sources, state.selectedEpisode, state.sourceExclusions, state.brokenSources, state.spanishOnly) {
+        viewModel.autoPlaySource()
+    }
 
     Box(Modifier.fillMaxSize().onBackKey(enabled = panelOpen && !actionsOpen) { panelOpen = false }) {
         AsyncImage(
@@ -372,6 +376,7 @@ private fun DetailsContent(
             InfoBlock(
                 details = state.details,
                 state = state,
+                autoPick = autoPick,
                 interactive = interactive,
                 menuOpen = menuOpen,
                 playRequester = playRequester,
@@ -481,9 +486,7 @@ private fun DetailsContent(
                 isBlocked = viewModel::isBlocked,
                 onToggleSpanishOnly = viewModel::toggleSpanishOnly,
                 onMarkBroken = viewModel::markSourceBroken,
-                autoPick = remember(state.sources, state.selectedEpisode, state.sourceExclusions, state.brokenSources, state.spanishOnly) {
-                    viewModel.autoPlaySource()
-                },
+                autoPick = autoPick,
             )
         }
         if (actionsOpen) {
@@ -572,6 +575,7 @@ private fun Modifier.hiddenWhile(hidden: Boolean): Modifier = drawWithContent { 
 private fun InfoBlock(
     details: CatalogDetails,
     state: DetailsUiState.Content,
+    autoPick: StreamSource?,
     interactive: Boolean,
     menuOpen: Boolean,
     playRequester: FocusRequester,
@@ -609,7 +613,7 @@ private fun InfoBlock(
         Column(Modifier.hiddenWhile(menuOpen)) {
         Spacer(Modifier.height(14.dp))
 
-        MetaRow(details, state)
+        MetaRow(details, state, autoPick)
         // Sin «Creada por» / «Dirigida por» (a petición del dueño): está en «Reparto y equipo».
         // Sin la línea «Próximamente: T2:E5 · …» (a petición del dueño): la fecha ya sale en la miniatura del episodio.
         Spacer(Modifier.height(12.dp))
@@ -1436,7 +1440,7 @@ private fun seasonWatchedLabel(state: DetailsUiState.Content): String? {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
+private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content, autoPick: StreamSource?) {
     val item = details.item
     // Pepino+: una sola línea «★ nota · año · duración · género» (como en Pepino IPTV; antes los géneros iban en otra
     // línea) y, detrás, las mismas etiquetas que en la lista de fuentes para la mejor fuente (calidad, HDR, audio).
@@ -1484,11 +1488,8 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content) {
             Text(fact, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
         }
     }
-        (state.sources as? SourcesState.Ready)?.sources?.firstOrNull {
-            // Sin las marcadas como rotas, igual que la lista y que «Reproducir»: si no, las etiquetas eran de otra fuente.
-            !it.isMarkedBroken(state.brokenSources) &&
-                !state.sourceExclusions.excludes(it) && (!state.spanishOnly || it.advertisesSpanishAudio)
-        }?.let { best ->
+        // Las de la fuente que pondrá «Reproducir», no las de la primera que llegó: esa podía estar rota o haber fallado.
+        autoPick?.let { best ->
             Row(Modifier.align(Alignment.CenterVertically)) {
                 Spacer(Modifier.width(16.dp))
                 SourceMediaBadges(best)

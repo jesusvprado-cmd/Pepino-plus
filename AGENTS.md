@@ -212,7 +212,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   the cursor with ▲, which nobody found), which opens it whole in a window (`FullSynopsis`, ▼ ▲ scroll, Back closes). It used to unfold in place and the end fell
   off the screen with no way to reach it.
 - Details header: the title, then one line «★ rating · year · duration · genre» (two genres at most) followed by the
-  best source's media badges.
+  media badges of the source «Reproducir» will play (`autoPlaySource`), never of a broken or failed one.
 - Details text sizes, like Netflix (logo and buttons stand out, the rest is small and light): the «★ …» line and the
   synopsis 14 sp, normal weight (the synopsis grey, `TextSecondary`); buttons stay 16 sp; season tabs 14 sp; «0/13
   vistos» 12 sp; episode titles 14 sp not bold and their duration/date 12 sp.
