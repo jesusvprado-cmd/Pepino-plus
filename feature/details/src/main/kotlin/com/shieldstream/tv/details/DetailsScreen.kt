@@ -443,10 +443,6 @@ private fun DetailsContent(
                         viewModel.toggleMyList()
                         actionsOpen = false
                     },
-                    onToggleFollowing = {
-                        viewModel.toggleFollowing()
-                        actionsOpen = false
-                    },
                     onRate = {
                         ratingTarget = it
                         viewModel.loadRatings()
@@ -704,7 +700,6 @@ private fun DetailsActions(
     onToggleEpisodeWatched: (Episode) -> Unit,
     onClearProgress: (String) -> Unit,
     onToggleMyList: () -> Unit,
-    onToggleFollowing: () -> Unit,
     onRate: (TraktRatingTarget) -> Unit,
     onRandomEpisode: () -> Unit,
     downloads: List<Download>,
@@ -714,11 +709,18 @@ private fun DetailsActions(
     onDismiss: () -> Unit,
 ) {
     var downloadMenu by remember { mutableStateOf(false) }
+    // Submenús de series (a petición del dueño, el menú era muy largo): «Marcar como visto ›» y «Valorar ›» abren
+    // episodio / temporada / serie aquí mismo; Atrás vuelve al menú.
+    var subMenu by remember { mutableStateOf<MoreSubMenu?>(null) }
     MoreSidePanel(
-        onBack = { if (downloadMenu) downloadMenu = false else onDismiss() },
+        onBack = { if (downloadMenu) downloadMenu = false else if (subMenu != null) subMenu = null else onDismiss() },
     ) {
         if (downloadMenu) {
-            DownloadOptions(state = state, downloads = downloads, onDownload = onDownload)
+            DownloadOptions(state = state, downloads = downloads, onDownload = onDownload, onDownloadAction = onDownloadAction)
+            return@MoreSidePanel
+        }
+        subMenu?.let { menu ->
+            MoreSubMenuOptions(menu, state, onToggleEpisodeWatched, onToggleSeasonWatched, onRate)
             return@MoreSidePanel
         }
         val requester = remember { FocusRequester() }
@@ -736,64 +738,24 @@ private fun DetailsActions(
         }
 
         if (state.isSeries) {
-            if (episode != null) {
-                MoreSectionHeader(localizedStringResource(StringsR.string.details_more_episode, episode.localizedCode()))
-                val watched = state.progressOf(episode)?.isWatched == true
-                MoreRow(
-                    text = episodeWatchedLabel(episode, watched),
-                    icon = if (watched) AppIcons.Check else LineIcons.Eye,
-                    highlighted = watched,
-                    onClick = { onToggleEpisodeWatched(episode) },
-                    modifier = first(),
-                )
-                // A medias: se puede volver a empezar sin rastro (sale también de «Seguir viendo»).
-                if (state.progressOf(episode)?.isResumable == true) {
-                    MoreRow(localizedStringResource(StringsR.string.details_clear_progress), LineIcons.Close, { onClearProgress(key) })
-                }
-                // La descarga de ESTE episodio siempre va aquí: descargarlo, o pausar/borrar si ya está. Varios episodios
-                // o la temporada van en la sección de la serie ("Descargar varios…").
-                if (download == null || download.status == DownloadStatus.FAILED) {
-                    MoreRow(
-                        text = localizedStringResource(StringsR.string.downloads_download_episode),
-                        icon = LineIcons.Download,
-                        detail = download?.error,
-                        onClick = { onDownload(listOf(episode), DownloadQuality.BEST) },
-                    )
-                } else {
-                    DownloadMoreRow(download, onOpenOptions = { downloadMenu = true }, onDownloadAction = onDownloadAction)
-                }
-                val target = TraktRatingTarget.Episode(item.id, episode.season, episode.number)
-                MoreRow(
-                    text = ratingTargetLabel(state, target) + ratingSuffix(ratings?.episodeRating),
-                    icon = LineIcons.Star,
-                    onClick = { onRate(target) },
-                )
+            // Cinco opciones como mucho, sin títulos de sección: lo del episodio y lo de la serie van juntos en
+            // submenús.
+            if (episode != null || seasonWatchedLabel(state) != null) {
+                MoreRow(localizedStringResource(StringsR.string.details_more_watched), null, { subMenu = MoreSubMenu.WATCHED }, modifier = first())
             }
-            MoreSectionHeader(localizedStringResource(StringsR.string.details_more_series))
-            seasonWatchedLabel(state)?.let { label ->
-                val all = seasonAllWatched(state)
-                MoreRow(label, if (all) AppIcons.Check else LineIcons.Eye, onToggleSeasonWatched, highlighted = all, modifier = first())
+            // A medias: se puede volver a empezar sin rastro (sale también de «Seguir viendo»).
+            if (episode != null && state.progressOf(episode)?.isResumable == true) {
+                MoreRow(localizedStringResource(StringsR.string.details_clear_progress), null, { onClearProgress(key) }, modifier = first())
             }
+            MoreRow(localizedStringResource(StringsR.string.details_more_download), null, { downloadMenu = true }, modifier = first())
+            MoreRow(localizedStringResource(StringsR.string.details_more_rate), null, { subMenu = MoreSubMenu.RATE }, modifier = first())
             MoreRow(
-                text = if (state.inMyList) localizedStringResource(StringsR.string.details_in_my_list) else localizedStringResource(StringsR.string.details_my_list),
-                icon = if (state.inMyList) AppIcons.Check else AppIcons.Add,
+                text = localizedStringResource(StringsR.string.details_my_list),
+                icon = null,
                 highlighted = state.inMyList,
                 onClick = onToggleMyList,
                 modifier = first(),
             )
-            MoreRow(
-                text = if (state.following) localizedStringResource(StringsR.string.details_following) else localizedStringResource(StringsR.string.details_follow),
-                icon = if (state.following) AppIcons.Check else LineIcons.Bookmark,
-                highlighted = state.following,
-                onClick = onToggleFollowing,
-            )
-            MoreRow(
-                text = localizedStringResource(StringsR.string.downloads_download_several),
-                icon = LineIcons.Download,
-                onClick = { downloadMenu = true },
-            )
-            val show = TraktRatingTarget.Show(item.id)
-            MoreRow(ratingTargetLabel(state, show) + ratingSuffix(ratings?.overallRating), LineIcons.Star, { onRate(show) })
         } else {
             val watched = state.mainProgress?.isWatched == true
             MoreRow(
@@ -821,19 +783,26 @@ private fun DetailsActions(
 
 /** Fila de descarga del episodio/película: según el estado, descargar (con opciones), pausar, reanudar o borrar. */
 @Composable
-private fun DownloadMoreRow(download: Download?, onOpenOptions: () -> Unit, onDownloadAction: (Download) -> Unit) {
+private fun DownloadMoreRow(
+    download: Download?,
+    onOpenOptions: () -> Unit,
+    onDownloadAction: (Download) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     when {
         download == null || download.status == DownloadStatus.FAILED -> MoreRow(
             text = localizedStringResource(StringsR.string.downloads_download_options),
             icon = LineIcons.Download,
             detail = download?.error,
             onClick = onOpenOptions,
+            modifier = modifier,
         )
         download.isDone -> MoreRow(
             text = localizedStringResource(StringsR.string.downloads_delete),
             icon = LineIcons.Delete,
             detail = localizedStringResource(StringsR.string.downloads_downloaded),
             onClick = { onDownloadAction(download) },
+            modifier = modifier,
         )
         download.isActive -> MoreRow(
             text = localizedStringResource(StringsR.string.downloads_pause),
@@ -841,6 +810,7 @@ private fun DownloadMoreRow(download: Download?, onOpenOptions: () -> Unit, onDo
             detail = localizedStringResource(StringsR.string.downloads_downloading, (download.progress * 100).toInt()),
             progress = download.progress,
             onClick = { onDownloadAction(download) },
+            modifier = modifier,
         )
         else -> MoreRow(
             text = localizedStringResource(StringsR.string.downloads_resume),
@@ -848,6 +818,7 @@ private fun DownloadMoreRow(download: Download?, onOpenOptions: () -> Unit, onDo
             detail = localizedStringResource(StringsR.string.downloads_paused),
             progress = download.progress,
             onClick = { onDownloadAction(download) },
+            modifier = modifier,
         )
     }
 }
@@ -861,6 +832,7 @@ private fun DownloadOptions(
     state: DetailsUiState.Content,
     downloads: List<Download>,
     onDownload: (List<Episode>, DownloadQuality) -> Unit,
+    onDownloadAction: (Download) -> Unit,
 ) {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocusWithRetry() }
@@ -890,6 +862,10 @@ private fun DownloadOptions(
         fun key(e: Episode) = WatchProgress.episodeKey(state.details.item.id, e.season, e.number)
         val pending = season.filter { key(it) !in downloadedKeys }
         val current = state.selectedEpisode
+        // Si este episodio ya se está descargando (o está descargado), aquí se pausa, reanuda o borra.
+        downloads.firstOrNull { current != null && it.id == key(current) && it.status != DownloadStatus.FAILED }?.let { d ->
+            DownloadMoreRow(d, onOpenOptions = {}, onDownloadAction = onDownloadAction, modifier = first())
+        }
         if (current != null && key(current) !in downloadedKeys) {
             MoreRow(
                 text = localizedStringResource(StringsR.string.downloads_option_episode, current.localizedCode()),
@@ -952,6 +928,66 @@ private fun DownloadOptions(
 }
 
 private const val NEXT_EPISODES = 5
+
+private enum class MoreSubMenu { WATCHED, RATE }
+
+/** Submenú de «Más» en series: el episodio elegido o toda la temporada (visto), o el episodio o la serie (valorar). */
+@Composable
+private fun MoreSubMenuOptions(
+    menu: MoreSubMenu,
+    state: DetailsUiState.Content,
+    onToggleEpisodeWatched: (Episode) -> Unit,
+    onToggleSeasonWatched: () -> Unit,
+    onRate: (TraktRatingTarget) -> Unit,
+) {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(menu) { requester.requestFocusWithRetry() }
+    var assigned = false
+    fun first(): Modifier = if (!assigned) { assigned = true; Modifier.focusRequester(requester) } else Modifier
+    val item = state.details.item
+    val episode = state.selectedEpisode
+    when (menu) {
+        MoreSubMenu.WATCHED -> {
+            episode?.let { ep ->
+                MoreRow(
+                    text = localizedStringResource(StringsR.string.details_more_this_episode, ep.localizedCode()),
+                    icon = null,
+                    highlighted = state.progressOf(ep)?.isWatched == true,
+                    onClick = { onToggleEpisodeWatched(ep) },
+                    modifier = first(),
+                )
+            }
+            val season = state.selectedSeason
+            if (season != null && seasonWatchedLabel(state) != null) {
+                MoreRow(
+                    text = localizedStringResource(StringsR.string.details_more_whole_season, season),
+                    icon = null,
+                    highlighted = seasonAllWatched(state),
+                    onClick = onToggleSeasonWatched,
+                    modifier = first(),
+                )
+            }
+        }
+        MoreSubMenu.RATE -> {
+            val ratings = state.ratings as? TraktRatingsState.Ready
+            episode?.let { ep ->
+                val target = TraktRatingTarget.Episode(item.id, ep.season, ep.number)
+                MoreRow(
+                    text = localizedStringResource(StringsR.string.details_more_this_episode, ep.localizedCode()) + ratingSuffix(ratings?.episodeRating),
+                    icon = null,
+                    onClick = { onRate(target) },
+                    modifier = first(),
+                )
+            }
+            MoreRow(
+                text = localizedStringResource(StringsR.string.details_more_the_series) + ratingSuffix(ratings?.overallRating),
+                icon = null,
+                onClick = { onRate(TraktRatingTarget.Show(item.id)) },
+                modifier = first(),
+            )
+        }
+    }
+}
 
 /**
  * Panel lateral de la derecha, con el resto de la ficha atenuada detrás. Sin título (ya se ve a la izquierda), de un

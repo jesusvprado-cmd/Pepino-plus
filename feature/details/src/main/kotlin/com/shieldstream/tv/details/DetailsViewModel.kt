@@ -273,7 +273,11 @@ class DetailsViewModel @Inject constructor(
 
     fun toggleMyList() {
         val item = content()?.details?.item ?: return
-        if (myList.contains(item.type, item.id)) myList.remove(item.type, item.id) else myList.add(item.type, item.id)
+        val adding = !myList.contains(item.type, item.id)
+        if (adding) myList.add(item.type, item.id) else myList.remove(item.type, item.id)
+        // «Mi lista» y «Seguir» son una sola opción (a petición del dueño): una serie en Mi lista avisa de sus
+        // episodios nuevos; al quitarla deja de avisar.
+        if (item.type == MediaType.TV) tracking.setFollowing(item.id, adding)
     }
 
     fun toggleFollowing() {

@@ -177,6 +177,11 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   says «12 fuentes · 5 ⚡» with the same bolt in grey; it opens/closes with OK. Media badges stay text only.
 - Details: holding OK on an episode plays it like OK (no options menu: download, watched and rating are in «Más»,
   which acts on the last focused episode). «Más» has no «Episodio al azar».
+- Details «Más» for a series has five options at most and no section titles (owner's request: it was too long):
+  «Sinopsis» (when cut), «Marcar como visto ›» (this episode / whole season, ✓ when done), «Borrar progreso» (only
+  half-watched), «Descargar ›» (the download choices; pause/delete of this episode at their top), «Valorar ›» (this
+  episode / the show) and «Mi lista». «Mi lista» and «Seguir» are one option: adding a series to Mi lista follows it
+  for new-episode notices, removing it stops them.
 - Details «Más» opens with «Sinopsis» when the synopsis is cut (`FullSynopsis`); the synopsis itself never takes the
   cursor. «Descargar varios ›» opens the download choices (no «…», no explanation line).
 - Sources from Stremio addons say which addon brought them under the source («Nebula · 12 seeds»): the name from the

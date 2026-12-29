@@ -102,4 +102,10 @@
         <item quantity="one">%1$d instant</item>
         <item quantity="other">%1$d instant</item>
     </plurals>
+    <string name="details_more_watched">Mark as watched ›</string>
+    <string name="details_more_download">Download ›</string>
+    <string name="details_more_rate">Rate ›</string>
+    <string name="details_more_this_episode">This episode (%1$s)</string>
+    <string name="details_more_whole_season">Whole season %1$d</string>
+    <string name="details_more_the_series">The show</string>
 </resources>

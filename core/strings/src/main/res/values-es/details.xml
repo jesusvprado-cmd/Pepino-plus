@@ -102,4 +102,10 @@
         <item quantity="one">%1$d al instante</item>
         <item quantity="other">%1$d al instante</item>
     </plurals>
+    <string name="details_more_watched">Marcar como visto ›</string>
+    <string name="details_more_download">Descargar ›</string>
+    <string name="details_more_rate">Valorar ›</string>
+    <string name="details_more_this_episode">Este episodio (%1$s)</string>
+    <string name="details_more_whole_season">Toda la temporada %1$d</string>
+    <string name="details_more_the_series">La serie</string>
 </resources>
