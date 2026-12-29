@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -963,7 +964,8 @@ private fun MoreSidePanel(
         Modifier
             .fillMaxSize()
             // Sin caja (a petición del dueño, como los demás menús): la pantalla oscurecida y las opciones a la derecha.
-            .background(Color.Black.copy(alpha = 0.8f))
+            // Al 92 % (antes 80), como los demás menús: las fotos del reparto se veían a través de las opciones.
+            .background(Color.Black.copy(alpha = 0.92f))
             .onBackKey(enabled = true, onBack = onBack),
     ) {
         Box(
@@ -1012,8 +1014,9 @@ private fun MoreRow(
     val fg = if (focused) FocusStyle.Content else Color.White
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        // El globo, solo del ancho del texto (antes ocupaba todo el panel), como en los demás menús.
         modifier = modifier
-            .fillMaxWidth()
+            .width(IntrinsicSize.Max)
             .onFocusChanged { focused = it.isFocused }
             .then(
                 if (onShift != null) {
