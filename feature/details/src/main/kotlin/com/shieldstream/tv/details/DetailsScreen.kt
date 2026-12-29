@@ -1971,7 +1971,8 @@ private fun SourceRow(
                     Text(
                         formatSize(source.sizeBytes),
                         color = fg,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
+                        // Mismo tamaño y peso que el idioma («ES», «EN · ES»), a petición del dueño.
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                     )
                     Spacer(Modifier.width(10.dp))

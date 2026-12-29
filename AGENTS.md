@@ -173,7 +173,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   panel has no box (like «Más»), is 480 dp wide on the right over `SourcesPanelScrim` (Details at 50 % on the left,
   95 % behind the panel) and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
   plain words (pill only under the cursor, ✓ when on), the episode («T1:E3 · Name», grey) on the left for series, and
-  the list. The size of each source is not bold.
+  the list. The size of each source has the same size and weight as its languages («ES», «EN · ES»).
   No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,
   `AppColors.Accent`; owner's choice over the «Al instante» text, the old filled bolt was too heavy), and a provider
   says «12 fuentes · 5 ⚡» with the same bolt in grey; it opens/closes with OK. Media badges stay text only.
