@@ -1985,7 +1985,8 @@ private fun SourceRow(
         Column(Modifier.weight(1f)) {
             // Todo lo que decide la elección en una línea: etiquetas, tamaño, idiomas, semillas y, si viene de un addon de
             // Stremio, su nombre (a petición del dueño: caben el doble y se comparan de un vistazo).
-            val seeds = source.seeders?.let { localizedPluralResource(StringsR.plurals.details_seed_count, it, it) }
+            // «0 semillas» con el rayo confundía: ya está en el debrid y se reproduce igual.
+            val seeds = source.seeders?.takeIf { it > 0 || !source.isCached }?.let { localizedPluralResource(StringsR.plurals.details_seed_count, it, it) }
             val languages = compactLanguages(source.languages).replace("/", " · ")
             val blockedText = if (blocked) localizedStringResource(StringsR.string.details_blocked_by_real_debrid) else null
             Row(verticalAlignment = Alignment.CenterVertically) {
