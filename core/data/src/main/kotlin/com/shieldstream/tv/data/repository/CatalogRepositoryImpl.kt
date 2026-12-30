@@ -181,7 +181,16 @@ class CatalogRepositoryImpl @Inject constructor(
     override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> {
         // Lo que el perfil tiene a medias o ya ha visto no sale en la portada.
         val mine = watchProgress?.progress?.value.orEmpty().startedTitles()
-        return extras.featured(filter, kids, isMine = { type, id -> (type to id.toString()) in mine }, ::hasGoodMovieLinks)
+        return extras.featured(filter, kids, isMine = { type, id -> (type to id.toString()) in mine }, ::billboardLinks)
+    }
+
+    private val linkVerdicts = ConcurrentHashMap<Pair<Int, Boolean>, Pair<Long, Boolean>>()
+
+    /** Como [hasGoodMovieLinks], recordando la respuesta un rato: las tres portadas comparten muchas películas. */
+    private suspend fun billboardLinks(tmdbId: Int, strict: Boolean): Boolean? {
+        val key = tmdbId to strict
+        linkVerdicts[key]?.takeIf { System.currentTimeMillis() - it.first < LINK_VERDICT_MS }?.let { return it.second }
+        return hasGoodMovieLinks(tmdbId, strict)?.also { linkVerdicts[key] = System.currentTimeMillis() to it }
     }
 
     /**
@@ -1208,6 +1217,9 @@ class CatalogRepositoryImpl @Inject constructor(
 }
 
 private const val HOME_CACHE_MS = 30 * 60 * 1000L
+
+/** Lo que vale saber que una película tiene enlaces, al elegir portadas. */
+private const val LINK_VERDICT_MS = 60 * 60 * 1000L
 /** Hasta cuándo lo guardado en disco se enseña al abrir mientras se actualiza por detrás. */
 private const val HOME_STALE_MS = 24 * 60 * 60 * 1000L
 private const val TMDB_PAGE_SIZE = 20

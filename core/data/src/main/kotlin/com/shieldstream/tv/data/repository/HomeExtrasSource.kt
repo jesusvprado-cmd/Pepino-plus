@@ -60,6 +60,7 @@ class HomeExtrasSource @Inject constructor(
     // =====================================================================================
 
     private val billboardMutex = Mutex()
+    private val prepareMutex = Mutex()
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val preparing: MutableSet<String> = Collections.synchronizedSet(HashSet())
     /** Fichas ya cargadas de cada reserva, por título. */
@@ -79,8 +80,10 @@ class HomeExtrasSource @Inject constructor(
         val name = poolName(filter, kids)
         val picks = billboardMutex.withLock {
             if (readPool(name) == null) {
-                // Primera vez: una reserva corta para no hacer esperar; la completa se prepara por detrás.
-                buildPool(filter, kids, full = false, hasGoodLinks).takeIf { it.isNotEmpty() }?.let { savePool(name, "", it) }
+                // Primera vez: una reserva corta para no hacer esperar; la completa se prepara por detrás. En el Inicio, si
+                // la app viene de una versión anterior, las que ya tenía: mirar los enlaces retrasaba la entrada.
+                val previous = if (filter == HomeFilter.ALL && !kids) decodePicks(prefs.getString("week5_ALL", null))?.second else null
+                (previous ?: buildPool(filter, kids, full = false, hasGoodLinks)).takeIf { it.isNotEmpty() }?.let { savePool(name, "", it) }
             }
             todayPicks(filter, kids, isMine)
         }
@@ -162,18 +165,21 @@ class HomeExtrasSource @Inject constructor(
         background.launch {
             try {
                 delay(PREPARE_DELAY_MS)
-                var pool = savedPool
-                val renew = savedWeek != week
-                if (renew) {
-                    val fresh = buildPool(filter, kids, full = true, hasGoodLinks)
-                    // Con media reserva por un fallo de red se sigue con la que había y se prueba otra vez.
-                    if (fresh.size < MIN_POOL) return@launch
-                    savePool(name, week, fresh)
-                    pool = fresh
+                // Una reserva detrás de otra: comparten películas y así cada una se mira una sola vez.
+                prepareMutex.withLock {
+                    var pool = savedPool
+                    val renew = savedWeek != week
+                    if (renew) {
+                        val fresh = buildPool(filter, kids, full = true, hasGoodLinks)
+                        // Con media reserva por un fallo de red se sigue con la que había y se prueba otra vez.
+                        if (fresh.size < MIN_POOL) return@withLock
+                        savePool(name, week, fresh)
+                        pool = fresh
+                    }
+                    val missing = if (renew) pool else pool.filter { it.key !in cachedItems(name) }
+                    billboardItems(name, missing, reload = true)
+                    Log.i("Billboards", "Reserva de $name: ${pool.size} títulos")
                 }
-                val missing = if (renew) pool else pool.filter { it.key !in cachedItems(name) }
-                billboardItems(name, missing, reload = true)
-                Log.i("Billboards", "Reserva de $name: ${pool.size} títulos")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

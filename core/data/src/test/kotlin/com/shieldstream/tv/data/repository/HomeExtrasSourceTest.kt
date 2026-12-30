@@ -91,6 +91,25 @@ class HomeExtrasSourceTest {
     }
 
     @Test
+    fun `after updating Home starts with the billboards it had, without checking links`() = runTest {
+        val tmdb = mockk<TmdbApi>()
+        val store = mockk<TokenStore>()
+        every { store.tmdbKey } returns "tmdb-key"
+        coEvery { tmdb.movieDetails(any(), any(), any()) } answers { TmdbMovieDetailDto(id = firstArg(), title = "Movie", backdrop_path = "/b.jpg") }
+        coEvery { tmdb.tvDetails(any(), any(), any()) } answers { TmdbTvDetailDto(id = firstArg(), name = "Show", backdrop_path = "/b.jpg") }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("featured", Context.MODE_PRIVATE).edit()
+            .putString("week5_ALL", "2026-W53|MOVIE:1:NEW|TV:2:POPULAR|MOVIE:3:ACCLAIMED").commit()
+        var checked = 0
+        val source = HomeExtrasSource(tmdb, context, store, mockk<Texts>(relaxed = true))
+
+        val ids = source.featured(HomeFilter.ALL) { _, _ -> checked++; true }.map { it.item.id }
+
+        assertEquals(listOf("1", "2", "3"), ids.sorted())
+        assertEquals(0, checked)
+    }
+
+    @Test
     fun `movies billboard goes by real links, even against TMDB`() = runTest {
         val today = java.time.LocalDate.now().toString()
         fun trending(id: Int) =
