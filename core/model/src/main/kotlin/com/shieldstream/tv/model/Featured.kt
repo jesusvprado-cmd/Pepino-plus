@@ -16,6 +16,8 @@ data class FeaturedItem(
     val genre: String?,
     val durationText: String?,
     val certification: String?,
+    /** Solo en la portada de lo último a medias: por dónde vas y cuánto queda («T3:E1 · Quedan 57 min»). */
+    val resume: ContinueInfo? = null,
 )
 
 enum class Category(val forMovies: Boolean = true, val forTv: Boolean = true) {

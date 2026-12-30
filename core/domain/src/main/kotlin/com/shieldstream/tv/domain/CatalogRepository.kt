@@ -17,6 +17,9 @@ interface CatalogRepository {
 
     suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem>
 
+    /** Un título con los datos de la portada grande (logo, género, edad). Null si no tiene imagen de fondo. */
+    suspend fun getFeaturedItem(type: MediaType, id: String): FeaturedItem? = null
+
     /** A partir de ahora, lo guardado con más de 30 minutos se vuelve a pedir a la red en vez de enseñarse. */
     fun invalidateHome()
 

@@ -48,6 +48,8 @@ sealed interface MyListUiState {
         val newEpisodeCounts: Map<String, Int> = emptyMap(),
         val sort: MyListSort,
         val hideCompleted: Boolean,
+        /** Títulos guardados en total, sin contar el filtro. */
+        val total: Int = items.size,
     ) : MyListUiState
 }
 
@@ -131,6 +133,7 @@ class MyListViewModel @Inject constructor(
             newEpisodeCounts = sorted.associate { it.item.key to it.newEpisodes.size },
             sort = current.sort,
             hideCompleted = current.hideCompleted,
+            total = query.entries.size,
         )
     }
 
@@ -147,4 +150,14 @@ class MyListViewModel @Inject constructor(
     }
 
     fun remove(item: CatalogItem) = myList.remove(item.type, item.id)
+}
+
+/** Con menos títulos, los filtros y el orden sobran (a petición del dueño). */
+private const val MIN_FOR_CONTROLS = 6
+
+/** Los filtros y el orden salen con bastantes títulos, o si hay un filtro puesto (para poder quitarlo). */
+internal fun showsMyListControls(state: MyListUiState): Boolean = when (state) {
+    MyListUiState.Loading -> false
+    is MyListUiState.Empty -> state.filter != MyListFilter.ALL
+    is MyListUiState.Content -> state.filter != MyListFilter.ALL || state.total >= MIN_FOR_CONTROLS
 }

@@ -1945,13 +1945,16 @@ private fun SourcesPanel(
     val groups = remember(sources, unavailable, spanishFirst, spanishOnly) {
         val byProvider = sources.groupBy { it.provider }
         (byProvider.keys + unavailable.keys).distinct().sortedBy { order.indexOf(it) }.map { section ->
-            // Mismo orden que "Reproducir" (el que ya trae la lista): nada de reordenar aquí.
-            section to byProvider[section].orEmpty()
-                .filter { !spanishOnly || it.advertisesSpanishAudio }
+            section to tidySources(byProvider[section].orEmpty().filter { !spanishOnly || it.advertisesSpanishAudio }, isBlocked)
         }
     }
     // Todos los buscadores plegados al abrir (a petición del dueño: más orden); OK despliega cada uno.
     var open by remember { mutableStateOf(emptySet<String>()) }
+    // Buscadores con «Ver las demás» pulsado; el cursor pasa a la primera de las que aparecen.
+    var complete by remember { mutableStateOf(emptySet<String>()) }
+    var firstOfRest by remember { mutableStateOf<String?>(null) }
+    val restRequester = remember { FocusRequester() }
+    LaunchedEffect(firstOfRest) { if (firstOfRest != null) restRequester.requestFocusWithRetry() }
     LaunchedEffect(sources.isNotEmpty()) {
         // Mientras se buscan (o si no hay ninguna) el cursor espera en «Solo en español»; nunca se queda en la ficha.
         if (sources.isNotEmpty()) firstRequester.requestFocusWithRetry() else chipRequester.requestFocusWithRetry()
@@ -2031,18 +2034,36 @@ private fun SourcesPanel(
                                     expanded = name in open,
                                     note = unavailable[name].takeIf { list.isEmpty() }
                                         ?: localizedStringResource(StringsR.string.details_none_in_spanish).takeIf { list.isEmpty() && spanishOnly },
-                                    onClick = { if (list.isNotEmpty()) open = if (name in open) open - name else open + name },
+                                    onClick = {
+                                        if (list.isNotEmpty()) open = if (name in open) open - name else open + name
+                                        complete = complete - name
+                                        firstOfRest = null
+                                    },
                                     modifier = if (index == 0 && pick == null) Modifier.focusRequester(firstRequester) else Modifier,
                                 )
                             }
                             if (name in open) {
-                                items(list, key = { it.id }) { source ->
+                                val shown = shownSources(list.size, all = name in complete)
+                                items(list.take(shown), key = { it.id }) { source ->
                                     SourceRow(
                                         source = source,
                                         blocked = isBlocked(source),
                                         onClick = { onPick(source) },
                                         onLongClick = { brokenCandidate = source },
+                                        modifier = if (source.id == firstOfRest) Modifier.focusRequester(restRequester) else Modifier,
                                     )
+                                }
+                                if (shown < list.size) {
+                                    item(key = "more:$name") {
+                                        SourcePanelChip(
+                                            text = localizedStringResource(StringsR.string.details_show_rest, list.size - shown),
+                                            highlighted = false,
+                                            onClick = {
+                                                firstOfRest = list[shown].id
+                                                complete = complete + name
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -2278,7 +2299,7 @@ private fun formatRuntime(minutes: Int): String {
     }
 }
 
-private fun formatSize(bytes: Long): String {
+internal fun formatSize(bytes: Long): String {
     val gb = bytes / (1024.0 * 1024.0 * 1024.0)
     return if (gb >= 1) String.format(Locale.US, "%.1f GB", gb) else String.format(Locale.US, "%.0f MB", gb * 1024)
 }

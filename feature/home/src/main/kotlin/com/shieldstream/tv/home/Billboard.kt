@@ -118,12 +118,20 @@ private val CardShape = RoundedCornerShape(18.dp)
 @Composable
 internal fun FeaturedCarousel(
     items: List<FeaturedItem>,
-    onOpen: (CatalogItem) -> Unit,
+    onOpen: (FeaturedItem) -> Unit,
     modifier: Modifier = Modifier,
     /** Alto de lo que va encima por abajo (la fila de categorías): la imagen sigue por detrás; el texto y los puntos, no. */
     bottomInset: Dp = 0.dp,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
+    // Con algo a medias, su portada es la primera y el carrusel empieza por ella: al entrar en el Inicio y al volver de ver algo.
+    val visit = LocalTabVisit.current
+    val resumeStart = items.first().takeIf { it.resume != null }?.let { "$visit ${it.item.key}" }
+    var startedAt by rememberSaveable { mutableStateOf<String?>(null) }
+    if (startedAt != resumeStart) {
+        if (resumeStart != null) index = 0
+        startedAt = resumeStart
+    }
     if (index >= items.size) index = 0
     var focused by remember { mutableStateOf(false) }
     // Cambiar de destacado a mano reinicia la cuenta (el efecto depende de index).
@@ -160,7 +168,7 @@ internal fun FeaturedCarousel(
                     else -> false
                 }
             }
-            .tvClickable { onOpen(current.item) },
+            .tvClickable { onOpen(current) },
     ) {
         // Cambio inmediato, sin fundido: con el fundido se veían a la vez los datos de dos diapositivas.
         key(current.item.key) {
@@ -278,7 +286,31 @@ private fun FeaturedSlide(featured: FeaturedItem, bottomInset: Dp) {
             }
             Spacer(Modifier.height(14.dp))
             MetaLine(featured)
+            // El sitio de la barra se guarda siempre, la lleve o no: el logo y los textos están a la misma altura en todas
+            // las portadas y nada salta al pasar de una a otra (a petición del dueño).
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.height(18.dp), contentAlignment = Alignment.CenterStart) {
+                featured.resume?.let { ResumeLine(it) }
+            }
         }
+    }
+}
+
+/** Lo último a medias: barra de lo visto y «Quedan 1 h 17 min» (en una serie, con el episodio delante). */
+@Composable
+private fun ResumeLine(info: com.shieldstream.tv.model.ContinueInfo) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(150.dp).height(3.dp).background(Color.White.copy(alpha = 0.35f), CircleShape)) {
+            Box(Modifier.fillMaxWidth(info.fraction.coerceIn(0f, 1f)).height(3.dp).background(Color.White, CircleShape))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            info.label,
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

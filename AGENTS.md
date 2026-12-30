@@ -137,6 +137,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Horizontal rows of posters/cards (Inicio and category rows, Details cast/collection/episodes, episode center) use
   `Modifier.keepHorizontalFocus()` (or the same `exit` rule): ▶ on the last item and ◀ on the first do nothing, so a
   short (non-looping) row never sends the cursor to another row.
+- Mi lista hides the filters and the order button under 6 titles (`showsMyListControls`) and shows the backdrop of the
+  title under the cursor, darker than in the rows because captions cover the whole screen.
 - Mi lista focus: ▼ from the menu and ▲ from the posters always land on «Todo»; ▼ from any button goes to the first poster.
 - Mi lista has one row above the posters: Todo · Series · Películas on the left and one «Orden: …» button on the right
   that cycles Recientes → Nuevos primero → A-Z. They follow the tabs rule: no fill or bold, the pill only under the cursor;
@@ -164,6 +166,10 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Category rows (Películas and Series tabs) also drop movies still only in cinemas (`withoutCinemaOnlyItems`): they
   appear only in «En cines», in grey: the Inicio section and the Películas category `Category.IN_THEATERS` (second,
   after Plataformas: «En cartelera» and «Próximamente» rows, exempt from that filter).
+- Inicio only: the last half-watched title is the first billboard (`FeaturedItem.resume`), with a thin bar and «Quedan 1 h
+  17 min» («T3:E1 · Quedan 57 min» for a series) under the data line; OK plays it on from there, without opening
+  Details. The room for that bar is kept on every billboard, Películas and Series too, so logo and texts are at the same
+  height on all of them and nothing jumps between slides (owner's request). The carousel starts at it on each visit.
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing
   and cluttered the picture. `FeaturedBadge` still exists only to vary which titles the carousel picks.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,
@@ -401,6 +407,9 @@ Details puts Nebula's sources first (`nebulaFirst`, owner's request), so they ar
 cached, inside the preferred quality, in castellano if the usual first one is, and not under 1080p if that one reaches it.
 In «Fuentes» every finder starts folded.
 
+«Fuentes» tidies what each finder shows (`tidySources`, view only: the player keeps every copy as a fallback): sources that
+look identical are one line, cached ones go first, and only 10 show until «Ver las demás».
+
 Resuming plays the same source as last time: the player saves it in `WatchProgress.sourceId` as a `SourcePick`
 (id, file name, title, size), because some addons (MediaFusion, link-based ones) give a new id on every search, and
 Details waits for it while providers are still pending (`waitingForSavedSource`) instead of starting the first one.
@@ -432,7 +441,7 @@ Recent movies (this year or last) get the title check (`ShowNameFilter`) on ever
 Spanish sites: Torrentio hangs other films on new ids («El gato con sombrero» 2026 brought «Chlapec / The Child»,
 «Cat Cam»). Addons with their own format (Nebula) skip it, since their first line is not a release name.
 
-Continue Watching opens directly on the resumable item. OK resumes playback; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
+In the «Seguir viendo» row OK opens Details on «Reanudar»; on the Inicio billboard it resumes playback directly; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 
 ### Episode tracking
 

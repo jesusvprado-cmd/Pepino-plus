@@ -151,6 +151,8 @@ fun HomeScreen(
     filter: HomeFilter,
     onItemClick: (CatalogItem) -> Unit,
     onContinueClick: (CatalogItem, ContinueInfo) -> Unit,
+    /** OK en la portada de lo último a medias: sigue viéndolo, sin pasar por la ficha. */
+    onResume: (CatalogItem, ContinueInfo) -> Unit,
     onNewEpisodeClick: (CatalogItem, Episode) -> Unit,
     onUpNextClick: (CatalogItem, Episode) -> Unit,
     onOpenCategory: (Category) -> Unit,
@@ -218,6 +220,10 @@ fun HomeScreen(
                 viewModel.cancelBackgroundPrefetch()
                 onContinueClick(item, info)
             },
+            onResume = { item, info ->
+                viewModel.cancelBackgroundPrefetch()
+                onResume(item, info)
+            },
             onNewEpisodeClick = { item, episode ->
                 viewModel.cancelBackgroundPrefetch()
                 onNewEpisodeClick(item, episode)
@@ -260,6 +266,8 @@ private fun HomeContent(
     categories: List<Category>,
     onItemClick: (CatalogItem) -> Unit,
     onContinueClick: (CatalogItem, ContinueInfo) -> Unit,
+    /** OK en la portada de lo último a medias: sigue viéndolo, sin pasar por la ficha. */
+    onResume: (CatalogItem, ContinueInfo) -> Unit,
     onNewEpisodeClick: (CatalogItem, Episode) -> Unit,
     onUpNextClick: (CatalogItem, Episode) -> Unit,
     onOpenCategory: (Category) -> Unit,
@@ -331,6 +339,7 @@ private fun HomeContent(
                 initialFocus = topFocus,
                 onFocusChange = { topFocus = it },
                 onItemClick = onItemClick,
+                onResume = onResume,
                 onOpenSection = { switchView { openSection = it.name } },
                 onOpenCategory = onOpenCategory,
                 topBar = topBar,
@@ -351,6 +360,7 @@ private fun Billboard(
     initialFocus: TopFocus,
     onFocusChange: (TopFocus) -> Unit,
     onItemClick: (CatalogItem) -> Unit,
+    onResume: (CatalogItem, ContinueInfo) -> Unit,
     onOpenSection: (HomeSection) -> Unit,
     onOpenCategory: (Category) -> Unit,
     topBar: @Composable (Modifier) -> Unit,
@@ -385,7 +395,10 @@ private fun Billboard(
             if (featured.isNotEmpty()) {
                 FeaturedCarousel(
                     items = featured,
-                    onOpen = onItemClick,
+                    onOpen = { slide ->
+                        val resume = slide.resume
+                        if (resume == null) onItemClick(slide.item) else onResume(slide.item, resume)
+                    },
                     bottomInset = ChipsRowHeight,
                     modifier = Modifier
                         .fillMaxSize()
@@ -796,7 +809,7 @@ private fun CatalogRowView(
 
 /** Backdrop del título enfocado, arriba a la derecha, fundido a negro por la izquierda y por abajo. */
 @Composable
-private fun HeroBackdrop(item: CatalogItem) {
+internal fun HeroBackdrop(item: CatalogItem) {
     Box(Modifier.fillMaxSize()) {
         // Toda la pantalla (a petición del dueño: antes ocupaba arriba a la derecha y el tercio de abajo quedaba negro
         // liso). 16:9 como la tele, así que no recorta más; detrás de las carátulas se oscurece casi del todo.

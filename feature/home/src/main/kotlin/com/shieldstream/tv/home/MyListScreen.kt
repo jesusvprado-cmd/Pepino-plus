@@ -1,5 +1,8 @@
 package com.shieldstream.tv.home
 
+import com.shieldstream.tv.ui.theme.LocalLightweightUi
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.FocusDirection
 import com.shieldstream.tv.ui.theme.FocusStyle
 import com.shieldstream.tv.ui.theme.AppColors
 
@@ -97,7 +100,11 @@ fun MyListScreen(
         cardToRestore = null
     }
 
+    val controls = showsMyListControls(state)
     Box(Modifier.fillMaxSize()) {
+        (state as? MyListUiState.Content)?.items?.let { items ->
+            MyListBackdrop(items.firstOrNull { it.key == lastCardKey } ?: items.first())
+        }
         Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 36.dp, top = 24.dp)) {
         val currentSort = when (val s = state) {
             is MyListUiState.Content -> s.sort
@@ -115,7 +122,7 @@ fun MyListScreen(
         // Como las pestañas de arriba: el globo solo bajo el cursor. El filtro elegido va en verde sin globo cuando el
         // cursor está en las carátulas; con el cursor en esta fila, solo es verde donde está.
         var rowFocused by remember { mutableStateOf(false) }
-        Row(
+        if (controls) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .onFocusChanged { rowFocused = it.hasFocus }
@@ -186,7 +193,11 @@ fun MyListScreen(
                 contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = GridSidePadding, end = GridSidePadding),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Sin la fila de filtros, ▼ desde el menú va a la primera carátula y no a la que quede debajo de la pestaña.
+                    .focusProperties { enter = { if (!controls && it == FocusDirection.Down) firstCardRequester else FocusRequester.Default } }
+                    .focusGroup(),
             ) {
                 itemsIndexed(s.items, key = { _, it -> it.key }) { index, item ->
                     val edge = gridEdge(index, s.items.size, columns)
@@ -234,6 +245,30 @@ fun MyListScreen(
                 onCancel = { menuItem = null },
             )
         }
+    }
+}
+
+/** De fondo, la imagen del título con el cursor, como en las filas; más oscura, porque aquí hay textos por toda la pantalla. */
+@Composable
+private fun MyListBackdrop(item: CatalogItem) {
+    if (LocalLightweightUi.current) return
+    var shown by remember { mutableStateOf(item) }
+    LaunchedEffect(item.key) {
+        delay(300)
+        shown = item
+    }
+    Box(Modifier.fillMaxSize()) {
+        HeroBackdrop(shown)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    // Arriba se funde con el menú, que no lleva imagen detrás.
+                    0f to AppColors.Background,
+                    0.18f to AppColors.Background.copy(alpha = 0.45f),
+                    1f to AppColors.Background.copy(alpha = 0.45f),
+                ),
+            ),
+        )
     }
 }
 
