@@ -1,64 +1,18 @@
 package com.shieldstream.tv.home
 
 
-import androidx.compose.animation.core.LinearEasing
-
-import androidx.compose.foundation.layout.wrapContentWidth
-
-import androidx.compose.ui.layout.positionInParent
-
-import androidx.compose.ui.layout.onPlaced
-
-import androidx.compose.foundation.focusable
-
 import androidx.compose.animation.core.Animatable
-
 import androidx.compose.animation.core.FastOutSlowInEasing
-
-import androidx.compose.foundation.gestures.animateScrollBy
-
-import kotlinx.coroutines.launch
-
-import androidx.compose.runtime.rememberCoroutineScope
-
-import com.shieldstream.tv.ui.component.clipToBoundsOnCanvas
-import com.shieldstream.tv.ui.component.ProvideManualScroll
-
-import androidx.compose.ui.graphics.drawscope.clipRect
-
-import androidx.compose.ui.draw.drawWithContent
-
-import androidx.compose.ui.layout.positionInRoot
-
-import androidx.compose.ui.layout.boundsInRoot
-
-import androidx.compose.ui.layout.onGloballyPositioned
-
-import androidx.compose.ui.layout.onSizeChanged
-
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-
-import com.shieldstream.tv.ui.theme.Manrope
-
-import com.shieldstream.tv.ui.component.ProvideCenterScroll
-
-import com.shieldstream.tv.ui.theme.FocusStyle
-
-import com.shieldstream.tv.model.Lang
-import com.shieldstream.tv.strings.R as StringsR
-import com.shieldstream.tv.strings.localizedStringResource
-import com.shieldstream.tv.model.BackdropUrls
-import com.shieldstream.tv.strings.localizedTitle
-import com.shieldstream.tv.ui.theme.LocalHighResBackdrops
-import com.shieldstream.tv.ui.theme.LocalLightweightUi
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,16 +23,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,13 +38,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -101,27 +55,58 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.shieldstream.tv.model.BackdropUrls
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.Category
-import com.shieldstream.tv.model.FeaturedBadge
 import com.shieldstream.tv.model.FeaturedItem
+import com.shieldstream.tv.model.Lang
 import com.shieldstream.tv.model.MediaType
-import com.shieldstream.tv.ui.component.AppIcons
-import com.shieldstream.tv.ui.component.ProvidePivotScroll
-import com.shieldstream.tv.ui.component.loopingItems
-import com.shieldstream.tv.ui.component.rememberLoopingRowState
+import com.shieldstream.tv.strings.R as StringsR
+import com.shieldstream.tv.strings.localizedStringResource
+import com.shieldstream.tv.strings.localizedTitle
+import com.shieldstream.tv.ui.component.clipToBoundsOnCanvas
 import com.shieldstream.tv.ui.component.tvClickable
 import com.shieldstream.tv.ui.theme.AppColors
 import com.shieldstream.tv.ui.theme.AppShapes
 import com.shieldstream.tv.ui.theme.DisplayFont
-import kotlinx.coroutines.delay
+import com.shieldstream.tv.ui.theme.FocusStyle
+import com.shieldstream.tv.ui.theme.LocalHighResBackdrops
+import com.shieldstream.tv.ui.theme.LocalLightweightUi
+import com.shieldstream.tv.ui.theme.Manrope
 import java.util.Locale
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 private val UiLocale: Locale get() = Lang.locale
 private val CardShape = RoundedCornerShape(18.dp)
@@ -422,26 +407,36 @@ private fun CategoryChipsRow(
     var virtual by remember { mutableIntStateOf(n + selected.coerceIn(0, n - 1)) }
     var rowFocused by remember { mutableStateOf(false) }
     var containerWidth by remember { mutableStateOf(0) }
-    val itemX = remember(n) { IntArray(n * 3) }
-    val itemW = remember(n) { IntArray(n * 3) }
-    var measured by remember { mutableStateOf(false) }
     val offset = remember { Animatable(0f) }
+    var placed by remember { mutableStateOf(false) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+
+    // Cada categoría se mide una sola vez y se dibuja a mano, solo las que se ven. Antes la tira triple eran Text de verdad
+    // y había dos (blanca y verde): seis textos por categoría, unos 120 en Películas, que atascaban el cambio de pestaña.
+    val labelStyle = androidx.compose.material3.LocalTextStyle.current.merge(ChipTextStyle)
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val labels = chips.map { it.label }
+    val strip = remember(labels, labelStyle, density, measurer) {
+        val layouts = labels.map { measurer.measure(it, labelStyle, maxLines = 1) }
+        with(density) { ChipStripLayout(layouts, minWidth = 120.dp.roundToPx(), padding = 44.dp.roundToPx()) }
+    }
 
     // Vale para cualquier posición, también fuera de la tira triple: al pulsar ◀ ▶ muy seguido, la animación
     // anterior se cancela antes de recolocar y la posición podía salirse (cierre en la 2.26).
     fun targetFor(v: Int): Float {
-        val m = Math.floorMod(v, n)
-        val period = itemX[n] - itemX[0]
-        val x = itemX[m] + Math.floorDiv(v - m, n) * period
-        return containerWidth / 2f - (x + itemW[m] / 2f)
+        return containerWidth / 2f - strip.centerOf(v)
     }
 
     // Recoloca o anima la tira cuando cambia la categoría; al salir de la copia central salta a la equivalente.
-    LaunchedEffect(virtual, measured, containerWidth) {
-        if (!measured || containerWidth == 0) return@LaunchedEffect
+    LaunchedEffect(virtual, containerWidth) {
+        if (containerWidth == 0) return@LaunchedEffect
         val target = targetFor(virtual)
-        if (offset.value == 0f) offset.snapTo(target) else offset.animateTo(target, tween(220, easing = FastOutSlowInEasing))
+        if (!placed) {
+            offset.snapTo(target)
+            placed = true
+        } else {
+            offset.animateTo(target, tween(220, easing = FastOutSlowInEasing))
+        }
         if (virtual < n || virtual >= 2 * n) {
             val wrapped = n + Math.floorMod(virtual, n)
             offset.snapTo(targetFor(wrapped))
@@ -449,7 +444,7 @@ private fun CategoryChipsRow(
         }
     }
 
-    val boxWidthPx = if (measured) itemW[Math.floorMod(virtual, n)] else 0
+    val boxWidthPx = strip.widths[Math.floorMod(virtual, n)]
     val boxWidth by animateDpAsState(
         targetValue = with(density) { boxWidthPx.toDp() }.coerceAtLeast(120.dp),
         animationSpec = tween(180),
@@ -480,6 +475,7 @@ private fun CategoryChipsRow(
                     else -> false
                 }
             }
+            .semantics { contentDescription = chips[Math.floorMod(virtual, n)].label }
             .focusable(),
     ) {
         // Globo fijo en el centro con el velo de las opciones de Ajustes (antes, relleno verde con el texto oscuro).
@@ -490,91 +486,57 @@ private fun CategoryChipsRow(
                 .graphicsLayer { alpha = boxAlpha }
                 .background(FocusStyle.Fill, AppShapes.Pill),
         )
-        // Tira en blanco.
-        ChipStrip(chips, Color.White, offset, itemX, itemW) { measured = true }
-        // La misma tira en verde, recortada a la zona del globo: la categoría del centro se ve en verde solo con el
-        // cursor en la ruleta. Al salir vuelve a blanco con el globo (a petición del dueño: arriba parecía un segundo
-        // cursor; la elegida ya se reconoce por estar en el centro).
-        Box(
-            Modifier
-                .matchParentSize()
-                .graphicsLayer { alpha = boxAlpha }
-                .drawWithContent {
-                    val bw = boxWidth.toPx()
-                    val left = (size.width - bw) / 2f
-                    val top = (size.height - 48.dp.toPx()) / 2f
-                    clipRect(left, top, left + bw, top + 48.dp.toPx()) { this@drawWithContent.drawContent() }
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            ChipStrip(chips, FocusStyle.Content, offset, null, null) {}
-        }
-    }
-}
-
-/** Las categorías repetidas tres veces, en fila, desplazadas por [offset]. Si recibe los arrays, anota posición y ancho. */
-@Composable
-private fun ChipStrip(
-    chips: List<HomeChip>,
-    color: Color,
-    offset: Animatable<Float, *>,
-    itemX: IntArray?,
-    itemW: IntArray?,
-    onMeasured: () -> Unit,
-) {
-    val n = chips.size
-    androidx.compose.foundation.layout.Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .wrapContentWidth(align = Alignment.Start, unbounded = true)
-            .graphicsLayer { translationX = offset.value },
-    ) {
-        repeat(3 * n) { v ->
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 120.dp)
-                    .then(
-                        if (itemX != null && itemW != null) {
-                            Modifier.onPlaced {
-                                itemX[v] = it.positionInParent().x.toInt()
-                                itemW[v] = it.size.width
-                                if (v == 3 * n - 1) onMeasured()
-                            }
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(horizontal = 22.dp),
-            ) {
-                val chip = chips[v % n]
-                ChipLabel(chip.label, chip.icon, color)
+        // La tira en blanco y encima la misma en verde, recortada a la zona del globo: la categoría del centro se ve en
+        // verde solo con el cursor en la ruleta. Al salir vuelve a blanco con el globo (a petición del dueño: arriba
+        // parecía un segundo cursor; la elegida ya se reconoce por estar en el centro).
+        Canvas(Modifier.matchParentSize()) {
+            if (containerWidth == 0) return@Canvas
+            val x = if (placed) offset.value else targetFor(virtual)
+            drawChips(strip, x, Color.White)
+            if (boxAlpha > 0f) {
+                val bw = boxWidth.toPx()
+                val left = (size.width - bw) / 2f
+                val top = (size.height - 48.dp.toPx()) / 2f
+                clipRect(left, top, left + bw, top + 48.dp.toPx()) {
+                    drawChips(strip, x, FocusStyle.Content.copy(alpha = FocusStyle.Content.alpha * boxAlpha))
+                }
             }
         }
     }
 }
 
-@Composable
-private fun ChipLabel(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        if (icon != null) {
-            androidx.compose.material3.Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+/** Como las pestañas de arriba: 16 sp y sin negrita (antes 18 sp en negrita). */
+private val ChipTextStyle = androidx.compose.ui.text.TextStyle(
+    fontFamily = Manrope,
+    fontWeight = FontWeight.Medium,
+    fontSize = 16.sp,
+    lineHeight = 20.sp,
+)
+
+/** Las categorías ya medidas y su sitio en la tira, que se repite sin fin hacia los dos lados. */
+private class ChipStripLayout(val layouts: List<TextLayoutResult>, minWidth: Int, padding: Int) {
+    val widths = IntArray(layouts.size) { maxOf(minWidth, layouts[it].size.width + padding) }
+    private val starts = IntArray(layouts.size).also { for (i in 1 until it.size) it[i] = it[i - 1] + widths[i - 1] }
+    val period = widths.sum()
+
+    fun startOf(v: Int): Int = starts[Math.floorMod(v, widths.size)] + Math.floorDiv(v, widths.size) * period
+
+    fun centerOf(v: Int): Float = startOf(v) + widths[Math.floorMod(v, widths.size)] / 2f
+}
+
+/** Dibuja las categorías que caben en pantalla con la tira desplazada [x]. */
+private fun DrawScope.drawChips(strip: ChipStripLayout, x: Float, color: Color) {
+    val n = strip.widths.size
+    var v = Math.floorDiv((-x).toInt(), strip.period) * n
+    while (true) {
+        val left = x + strip.startOf(v)
+        if (left >= size.width) return
+        val index = Math.floorMod(v, n)
+        val width = strip.widths[index]
+        if (left + width > 0f) {
+            val text = strip.layouts[index]
+            drawText(text, color, Offset(left + (width - text.size.width) / 2f, (size.height - text.size.height) / 2f))
         }
-        Text(
-            text = label,
-            fontFamily = Manrope,
-            // Como las pestañas de arriba: 16 sp y sin negrita (antes 18 sp en negrita).
-            fontWeight = FontWeight.Medium,
-            fontSize = 16.sp, lineHeight = 20.sp,
-            color = color,
-            maxLines = 1,
-        )
+        v++
     }
 }
