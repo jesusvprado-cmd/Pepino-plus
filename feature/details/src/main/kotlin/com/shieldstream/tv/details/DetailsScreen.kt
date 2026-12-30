@@ -201,7 +201,27 @@ fun DetailsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onScreenHidden() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
+    // La misma imagen que ya enseña el Inicio (está descargada) y puesta desde el primer momento, también mientras llegan los
+    // datos: así no hay un rato en negro. Antes era otra más pequeña y llegaba la última.
+    val item = viewModel.openingItem ?: (state as? DetailsUiState.Content)?.details?.item
+    val backdropUrl = item?.backdropUrl ?: (state as? DetailsUiState.Content)?.details?.item?.backdropUrl
+    val backdrop = BackdropUrls.fullScreen(
+        url = backdropUrl,
+        lightweight = LocalLightweightUi.current,
+        highRes = LocalHighResBackdrops.current,
+    ) ?: item?.posterUrl
+    var backdropReady by remember { mutableStateOf(false) }
+
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
+        AsyncImage(
+            model = backdrop,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onSuccess = { backdropReady = true },
+            onError = { backdropReady = true },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (state !is DetailsUiState.Content) DetailsScrims()
         when (val s = state) {
             DetailsUiState.Loading -> {
                 // La rueda solo si tarda: casi siempre los datos llegan antes y era un destello.
@@ -219,8 +239,52 @@ fun DetailsScreen(
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center),
             )
-            is DetailsUiState.Content -> DetailsContent(s, viewModel, onBack, onOpenPerson, onOpenItem, onOpenTrailer)
+            is DetailsUiState.Content -> DetailsContent(s, backdropReady || backdrop == null, viewModel, onBack, onOpenPerson, onOpenItem, onOpenTrailer)
         }
+    }
+}
+
+/** Oscurecido de la imagen de fondo bajo los textos y los botones. */
+@Composable
+private fun DetailsScrims() {
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    0f to AppColors.Background,
+                    0.40f to AppColors.Background.copy(alpha = 0.88f),
+                    // La sinopsis llega hasta aquí: sobre una imagen clara no se leía el final de las líneas.
+                    0.65f to AppColors.Background.copy(alpha = 0.55f),
+                    0.85f to Color.Transparent,
+                ),
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
+            ),
+        )
+        // Más oscuro y hasta más a la derecha solo en la mitad de abajo, donde van los botones (a petición del dueño:
+        // «Tráiler» y «Más» no se leían sobre una imagen clara). Arriba a la derecha la imagen se queda como estaba.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            0f to AppColors.Background.copy(alpha = 0.7f),
+                            0.5f to AppColors.Background.copy(alpha = 0.6f),
+                            0.72f to AppColors.Background.copy(alpha = 0.45f),
+                            0.95f to Color.Transparent,
+                        ),
+                    )
+                    drawRect(
+                        Brush.verticalGradient(0.25f to Color.Transparent, 0.45f to Color.Black),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+        )
     }
 }
 
@@ -245,6 +309,7 @@ internal fun detailsReady(
 @Composable
 private fun DetailsContent(
     state: DetailsUiState.Content,
+    backdropReady: Boolean,
     viewModel: DetailsViewModel,
     onBack: () -> Unit,
     onOpenPerson: (Int) -> Unit,
@@ -342,15 +407,9 @@ private fun DetailsContent(
         repeat(2) { withFrameNanos { } }
         showRest = true
     }
-    // La ficha aparece entera y no por partes (a petición del dueño): tapada con el color del fondo hasta que están la imagen,
-    // el logo, la saga y los episodios, o hasta que pasa REVEAL_MAX_MS. Se destapa en 0,15 s dibujando encima un velo: no
-    // hacen falta dos pantallas a la vez, como en el fundido de serie. Al volver a ella ya sale destapada.
-    val backdrop = BackdropUrls.fullScreen(
-        url = item.backdropUrl,
-        lightweight = LocalLightweightUi.current,
-        highRes = LocalHighResBackdrops.current,
-    ) ?: item.posterUrl
-    var backdropReady by remember { mutableStateOf(backdrop == null) }
+    // La ficha aparece entera y no por partes (a petición del dueño): sobre la imagen, que ya está, los textos, los botones y
+    // el reparto esperan ocultos al logo, la saga y los episodios, o hasta que pasa REVEAL_MAX_MS, y salen juntos en 0,15 s.
+    // Al volver a ella ya está todo a la vista.
     var logoReady by remember { mutableStateOf(false) }
     var revealed by rememberSaveable { mutableStateOf(false) }
     val cover = remember { Animatable(if (revealed) 0f else 1f) }
@@ -368,62 +427,13 @@ private fun DetailsContent(
     Box(
         Modifier
             .fillMaxSize()
-            .drawWithContent {
-                drawContent()
-                if (cover.value > 0f) drawRect(AppColors.Background, alpha = cover.value)
-            }
             .onBackKey(enabled = panelOpen && !actionsOpen) { panelOpen = false },
     ) {
-        // La misma imagen que enseña el Inicio: así ya está descargada. Antes era otra más pequeña y llegaba tarde.
-        AsyncImage(
-            model = backdrop,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            onSuccess = { backdropReady = true },
-            onError = { backdropReady = true },
-            modifier = Modifier.fillMaxSize(),
-        )
         if (menuOpen) {
             // Con «Más» o «Fuentes» abierto solo quedan la imagen y el logo; oscuro del todo detrás del menú.
             Box(Modifier.fillMaxSize().background(if (actionsOpen) MoreMenuScrim else SourcesMenuScrim))
         } else {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0f to AppColors.Background,
-                        0.40f to AppColors.Background.copy(alpha = 0.88f),
-                        // La sinopsis llega hasta aquí: sobre una imagen clara no se leía el final de las líneas.
-                        0.65f to AppColors.Background.copy(alpha = 0.55f),
-                        0.85f to Color.Transparent,
-                    ),
-                ),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0.40f to Color.Transparent, 1f to AppColors.Background),
-                ),
-            )
-            // Más oscuro y hasta más a la derecha solo en la mitad de abajo, donde van los botones (a petición del dueño:
-            // «Tráiler» y «Más» no se leían sobre una imagen clara). Arriba a la derecha la imagen se queda como estaba.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawRect(
-                            Brush.horizontalGradient(
-                                0f to AppColors.Background.copy(alpha = 0.7f),
-                                0.5f to AppColors.Background.copy(alpha = 0.6f),
-                                0.72f to AppColors.Background.copy(alpha = 0.45f),
-                                0.95f to Color.Transparent,
-                            ),
-                        )
-                        drawRect(
-                            Brush.verticalGradient(0.25f to Color.Transparent, 0.45f to Color.Black),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
-            )
+            DetailsScrims()
         }
 
         if (!menuOpen) {
@@ -446,6 +456,7 @@ private fun DetailsContent(
                 // Con un menú abierto el cursor no puede volver a la ficha.
                 .focusProperties { onEnter = { if (panelOpen || actionsOpen) cancelFocusChange() } }
                 .focusGroup()
+                .graphicsLayer { alpha = 1f - cover.value }
                 .verticalScroll(pageScroll)
                 .padding(top = if (state.isSeries) 28.dp else 44.dp, bottom = 72.dp),
         ) {

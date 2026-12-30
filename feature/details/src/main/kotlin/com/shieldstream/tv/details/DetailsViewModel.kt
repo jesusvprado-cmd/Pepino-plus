@@ -163,6 +163,9 @@ class DetailsViewModel @Inject constructor(
     }
 
     private val _uiState = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
+    /** El título que se abre, antes de que lleguen sus datos: la ficha enseña ya su imagen. */
+    val openingItem: com.shieldstream.tv.model.CatalogItem? = holder.details.value?.item
+
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<DetailsEvent>(extraBufferCapacity = 1)
