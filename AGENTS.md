@@ -37,7 +37,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   text/icon in `FocusStyle.Content`, the same light cucumber green as the accent (`#A3D395`). Font weight never
   changes with focus. Green text without a veil = the section you are in; veil plus green text = where the cursor is.
   Never two greens in the same menu while moving: the item you leave turns back to grey/white at once (so a
-  `TvButton` `Primary` is white, not green, without focus). The vivid green `#4FD65A` (`AppColors.Success`) is only
+  `TvButton` `Primary` is white, not green, without focus). The state green `#7DB56F` (`AppColors.Success`) is only
   for states (switch on, something active). No green vertical bar
   beside focused rows, menu entries or dialog options (removed in Settings, the profile dropdown, dialogs and the
   Details synopsis): veil plus green text is the whole focus cue.

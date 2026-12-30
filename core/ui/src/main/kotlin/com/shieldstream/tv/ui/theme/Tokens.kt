@@ -71,8 +71,8 @@ object AppColors {
     /** Translucent backing for pills drawn over artwork. */
     val PillScrim = Color.Black.copy(alpha = 0.62f)
 
-    /** Estado correcto (activado, guardado): el verde vivo de los interruptores de Pepino IPTV (antes, verde agua). */
-    val Success = Color(0xFF4FD65A)
+    /** Estado correcto (activado, guardado) e interruptores: a juego con [Accent], algo más oscuro (el vivo chocaba con él). */
+    val Success = Color(0xFF7DB56F)
     val Warning = Color(0xFFF5B83D)
     val Error = Color(0xFFFF6B6B)
 
@@ -122,7 +122,7 @@ object AppSpacing {
 /**
  * El cursor, igual que en Pepino IPTV:
  * - Botones, pestañas, menús y filas: velo tenue redondeado detrás y texto e icono en verde pepino claro, sin negrita
- *   (el grosor de la letra no cambia al pasar el cursor). El verde vivo ([AppColors.Success]) es solo para estados.
+ *   (el grosor de la letra no cambia al pasar el cursor). El verde de estado ([AppColors.Success]) es solo para estados.
  * - Carátulas y tarjetas: sin marco; crecen bastante ([PosterScale]) y su título, si lo tienen, se pone en verde.
  */
 object FocusStyle {
