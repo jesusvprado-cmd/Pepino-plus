@@ -1,5 +1,14 @@
 package com.shieldstream.tv.details
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import com.shieldstream.tv.ui.theme.LocalLightweightUi
+import com.shieldstream.tv.ui.theme.LocalHighResBackdrops
+import com.shieldstream.tv.model.BackdropUrls
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.shieldstream.tv.strings.localizedPluralResource
 import androidx.compose.ui.focus.FocusDirection
@@ -194,10 +203,17 @@ fun DetailsScreen(
 
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
         when (val s = state) {
-            DetailsUiState.Loading -> CircularProgressIndicator(
-                color = AppColors.Accent,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            DetailsUiState.Loading -> {
+                // La rueda solo si tarda: casi siempre los datos llegan antes y era un destello.
+                var slow by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(SPINNER_DELAY_MS)
+                    slow = true
+                }
+                if (slow) {
+                    CircularProgressIndicator(color = AppColors.Accent, modifier = Modifier.align(Alignment.Center))
+                }
+            }
             is DetailsUiState.Error -> Text(
                 text = s.message,
                 color = Color.White,
@@ -207,6 +223,24 @@ fun DetailsScreen(
         }
     }
 }
+
+/** Tras esto, la rueda de carga de la ficha. */
+private const val SPINNER_DELAY_MS = 500L
+
+/** Lo más que espera la ficha, ya con sus datos, a la imagen, el logo, la saga y los episodios antes de enseñarse. */
+private const val REVEAL_MAX_MS = 400L
+private const val REVEAL_FADE_MS = 150
+
+/** Ya está todo lo que se ve al abrir la ficha: puede enseñarse de una vez, sin que nada aparezca ni se mueva después. */
+internal fun detailsReady(
+    state: DetailsUiState.Content,
+    showRest: Boolean,
+    backdropReady: Boolean,
+    logoReady: Boolean,
+): Boolean = showRest && backdropReady &&
+    (state.details.logoUrl == null || logoReady) &&
+    (state.details.collection == null || state.collection != null) &&
+    (!state.isSeries || state.details.seasons.isEmpty() || state.episodes !is EpisodesState.Loading)
 
 @Composable
 private fun DetailsContent(
@@ -299,11 +333,54 @@ private fun DetailsContent(
         viewModel.autoPlaySource()
     }
 
-    Box(Modifier.fillMaxSize().onBackKey(enabled = panelOpen && !actionsOpen) { panelOpen = false }) {
+    val pageScroll = rememberScrollState()
+    // La saga y el reparto se montan un instante después de lo de arriba, para que la ficha no se abra de un tirón (no se
+    // nota: la ficha sigue tapada, ver abajo). Al volver a ella (con el cursor en una tarjeta o la página bajada), todo a la
+    // vez: si no, no se recuperaría el sitio.
+    var showRest by remember { mutableStateOf(openedCard != null || pageScroll.value > 0) }
+    LaunchedEffect(Unit) {
+        repeat(2) { withFrameNanos { } }
+        showRest = true
+    }
+    // La ficha aparece entera y no por partes (a petición del dueño): tapada con el color del fondo hasta que están la imagen,
+    // el logo, la saga y los episodios, o hasta que pasa REVEAL_MAX_MS. Se destapa en 0,15 s dibujando encima un velo: no
+    // hacen falta dos pantallas a la vez, como en el fundido de serie. Al volver a ella ya sale destapada.
+    val backdrop = BackdropUrls.fullScreen(
+        url = item.backdropUrl,
+        lightweight = LocalLightweightUi.current,
+        highRes = LocalHighResBackdrops.current,
+    ) ?: item.posterUrl
+    var backdropReady by remember { mutableStateOf(backdrop == null) }
+    var logoReady by remember { mutableStateOf(false) }
+    var revealed by rememberSaveable { mutableStateOf(false) }
+    val cover = remember { Animatable(if (revealed) 0f else 1f) }
+    val ready by rememberUpdatedState(
+        detailsReady(state, showRest = showRest, backdropReady = backdropReady, logoReady = logoReady),
+    )
+    LaunchedEffect(Unit) {
+        if (revealed) return@LaunchedEffect
+        withTimeoutOrNull(REVEAL_MAX_MS) { snapshotFlow { ready }.first { it } }
+        withFrameNanos { }
+        revealed = true
+        cover.animateTo(0f, tween(REVEAL_FADE_MS))
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawWithContent {
+                drawContent()
+                if (cover.value > 0f) drawRect(AppColors.Background, alpha = cover.value)
+            }
+            .onBackKey(enabled = panelOpen && !actionsOpen) { panelOpen = false },
+    ) {
+        // La misma imagen que enseña el Inicio: así ya está descargada. Antes era otra más pequeña y llegaba tarde.
         AsyncImage(
-            model = item.backdropUrl ?: item.posterUrl,
+            model = backdrop,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            onSuccess = { backdropReady = true },
+            onError = { backdropReady = true },
             modifier = Modifier.fillMaxSize(),
         )
         if (menuOpen) {
@@ -349,14 +426,6 @@ private fun DetailsContent(
             )
         }
 
-        val pageScroll = rememberScrollState()
-        // La saga y el reparto se montan un instante después de lo de arriba, para que la ficha no se abra de un tirón. Al
-        // volver a ella (con el cursor en una tarjeta o la página bajada), todo a la vez: si no, no se recuperaría el sitio.
-        var showRest by remember { mutableStateOf(openedCard != null || pageScroll.value > 0) }
-        LaunchedEffect(Unit) {
-            repeat(2) { withFrameNanos { } }
-            showRest = true
-        }
         if (!menuOpen) {
             // Al bajar, los episodios y el reparto pasan por encima de la parte clara de la imagen: se oscurece entera.
             Box(
@@ -401,6 +470,7 @@ private fun DetailsContent(
                     actionsOpen = true
                 },
                 onSynopsisCut = { synopsisCut = it },
+                onLogoReady = { logoReady = true },
                 onTrailer = state.details.trailerKey?.let { first -> { onOpenTrailer(state.details.trailerKeys.ifEmpty { listOf(first) }) } },
                 // Al volver a los botones desde abajo, la página sube del todo: si no, la sinopsis quedaba cortada.
                 modifier = Modifier
@@ -593,6 +663,7 @@ private fun InfoBlock(
     onOpenSources: () -> Unit,
     onOpenActions: () -> Unit,
     onSynopsisCut: (Boolean) -> Unit,
+    onLogoReady: () -> Unit,
     onTrailer: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -604,6 +675,8 @@ private fun InfoBlock(
                 contentDescription = item.title,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
+                onSuccess = { onLogoReady() },
+                onError = { onLogoReady() },
                 // Antes, hasta 110 × 420 dp y luego 80 dp de alto: 70 deja sitio a los episodios sin que la página suba.
                 modifier = Modifier.heightIn(max = 70.dp).widthIn(max = 300.dp),
             )

@@ -2,8 +2,11 @@ package com.shieldstream.tv.details
 
 import com.shieldstream.tv.model.CatalogDetails
 import com.shieldstream.tv.model.CatalogItem
+import com.shieldstream.tv.model.CollectionDetails
+import com.shieldstream.tv.model.CollectionRef
 import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.model.MediaType
+import com.shieldstream.tv.model.Season
 import com.shieldstream.tv.model.WatchProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -145,5 +148,31 @@ class DetailsOverlayTest {
         assertEquals("Los juegos del hambre - Nueva trilogía", collectionTitle("Los juegos del hambre - Nueva trilogía - Colección"))
         assertEquals("The Hunger Games", collectionTitle("The Hunger Games Collection"))
         assertEquals("Colección Torrente", collectionTitle("Colección Torrente"))
+    }
+
+    @Test
+    fun `details wait for backdrop, logo, saga and episodes before showing`() {
+        val movie = CatalogItem("1", null, MediaType.MOVIE, "Uno", "", null, null, 2026, null)
+        val saga = CollectionRef(9, "Saga")
+        fun ready(state: DetailsUiState.Content, rest: Boolean = true, backdrop: Boolean = true, logo: Boolean = true) =
+            detailsReady(state, showRest = rest, backdropReady = backdrop, logoReady = logo)
+
+        val plain = DetailsUiState.Content(CatalogDetails(movie))
+        assertTrue(ready(plain, logo = false))
+        assertFalse(ready(plain, rest = false))
+        assertFalse(ready(plain, backdrop = false))
+
+        val withLogo = DetailsUiState.Content(CatalogDetails(movie, logoUrl = "logo"))
+        assertFalse(ready(withLogo, logo = false))
+        assertTrue(ready(withLogo))
+
+        val inSaga = DetailsUiState.Content(CatalogDetails(movie, collection = saga))
+        assertFalse(ready(inSaga))
+        assertTrue(ready(inSaga.copy(collection = CollectionDetails(9, "Saga", "", null, listOf(movie)))))
+
+        val show = DetailsUiState.Content(CatalogDetails(movie.copy(type = MediaType.TV), seasons = listOf(Season(1, "T1", 8))))
+        assertFalse(ready(show))
+        assertTrue(ready(show.copy(episodes = EpisodesState.Ready(emptyList()))))
+        assertTrue(ready(show.copy(episodes = EpisodesState.Error("x"))))
     }
 }

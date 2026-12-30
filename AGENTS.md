@@ -487,6 +487,9 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - `NavHost` has no enter/exit transition on purpose: the default 700 ms fade draws two full screens at once. Together with
   composing the saga and cast two frames later (`showRest`), reopening Details went from ~190 ms to ~125 ms. When returning
   to a card or to a scrolled page, everything must be composed at once or focus/scroll are not restored.
+- Details appears whole, not in parts (owner's request): it stays covered until backdrop, logo, saga and episodes are in
+  (`detailsReady`, at most `REVEAL_MAX_MS`), then a 150 ms veil fades out over that one screen. It must request the same
+  backdrop URL as Home (`BackdropUrls.fullScreen`), which is already cached; it used to download a different size.
 - The Home/Series/Movies wheel (`CategoryChipsRow`) measures each label once and draws only the visible ones on a Canvas.
   It used to be six `Text` per category (~120 in Movies); tab changes went from ~170 ms to ~110 ms. Keep it drawn.
 
