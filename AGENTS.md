@@ -166,10 +166,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Category rows (Películas and Series tabs) also drop movies still only in cinemas (`withoutCinemaOnlyItems`): they
   appear only in «En cines», in grey: the Inicio section and the Películas category `Category.IN_THEATERS` (second,
   after Plataformas: «En cartelera» and «Próximamente» rows, exempt from that filter).
-- Inicio only: the last half-watched title is the first billboard (`FeaturedItem.resume`), with a thin bar and «Quedan 1 h
-  17 min» («T3:E1 · Quedan 57 min» for a series) under the data line; OK plays it on from there, without opening
-  Details. The room for that bar is kept on every billboard, Películas and Series too, so logo and texts are at the same
-  height on all of them and nothing jumps between slides (owner's request). The carousel starts at it on each visit.
+- Inicio billboards are a showcase only: the half-watched title was tried there (2.289) and removed at the owner's request,
+  so whoever is watching does not see it. It is only behind «Seguir viendo».
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing
   and cluttered the picture. `FeaturedBadge` still exists only to vary which titles the carousel picks.
 - Media badges (4K, DV, Atmos…) are text only: white, 11 sp, thin border, no icon and no per-kind colours (only «CPU»,
@@ -441,7 +439,7 @@ Recent movies (this year or last) get the title check (`ShowNameFilter`) on ever
 Spanish sites: Torrentio hangs other films on new ids («El gato con sombrero» 2026 brought «Chlapec / The Child»,
 «Cat Cam»). Addons with their own format (Nebula) skip it, since their first line is not a release name.
 
-In the «Seguir viendo» row OK opens Details on «Reanudar»; on the Inicio billboard it resumes playback directly; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
+In the «Seguir viendo» row OK opens Details on «Reanudar»; long-press offers Details, Remove, and Cancel. One-shot holder flags must be consumed/reset to prevent delayed playback on a later Details screen.
 
 ### Episode tracking
 

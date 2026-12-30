@@ -13,7 +13,6 @@ import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.CatalogRow
 import com.shieldstream.tv.model.Episode
-import com.shieldstream.tv.model.FeaturedBadge
 import com.shieldstream.tv.model.FeaturedItem
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
@@ -127,33 +126,6 @@ class HomeViewModelsTest {
         advanceUntilIdle()
         assertEquals((1..15).map { it.toString() }, viewModel.baseRowItems())
         assertEquals(20, viewModel.continueRowSize())
-    }
-
-    @Test
-    fun `last unfinished title is the first billboard only in Home`() = runTest {
-        val watching = item("film", MediaType.MOVIE, "Film")
-        fun slide(item: CatalogItem) = FeaturedItem(item, FeaturedBadge.NEW, null, null, null, null)
-        val weekly = slide(item("week", MediaType.MOVIE, "Week"))
-        val catalog = catalog(item("base", MediaType.MOVIE, "Base"), watching)
-        coEvery { catalog.getFeatured(any()) } returns listOf(weekly, slide(watching))
-        coEvery { catalog.getFeaturedItem(MediaType.MOVIE, "film") } returns slide(watching)
-        val viewModel = homeViewModel(
-            catalog,
-            mockk(),
-            profileFlow(traktUser = null),
-            progress = mapOf(WatchProgress.movieKey("film") to progress(updatedAt = 1)),
-        )
-        fun featured() = (viewModel.uiState.value as HomeUiState.Content).featured
-
-        viewModel.load(HomeFilter.ALL)
-        advanceUntilIdle()
-        assertEquals(listOf("film", "week"), featured().map { it.item.id })
-        assertEquals(60_000f / 3_600_000f, featured().first().resume!!.fraction, 0.001f)
-        assertEquals(null, featured().last().resume)
-
-        viewModel.load(HomeFilter.MOVIES)
-        advanceUntilIdle()
-        assertEquals(listOf("week", "film"), featured().map { it.item.id })
     }
 
     @Test

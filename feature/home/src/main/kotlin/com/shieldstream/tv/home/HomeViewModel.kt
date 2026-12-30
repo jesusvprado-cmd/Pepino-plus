@@ -1,6 +1,5 @@
 package com.shieldstream.tv.home
 
-import kotlinx.coroutines.flow.map
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
 import android.util.Log
@@ -84,9 +83,6 @@ private data class RecommendationQuery(
     val maxItems: Int,
 )
 
-/** La portada de lo último a medias; [ready] es false hasta saber si hay (para que no aparezca de golpe). */
-private data class ResumeSlide(val ready: Boolean, val item: FeaturedItem? = null)
-
 private data class RecommendationResult(
     val query: RecommendationQuery,
     val rows: List<CatalogRow>,
@@ -129,13 +125,6 @@ class HomeViewModel @Inject constructor(
 
     private val recommendationRows = MutableStateFlow<List<CatalogRow>>(emptyList())
 
-    private val resumeSlide = MutableStateFlow(ResumeSlide(ready = false))
-
-    /** Solo en el Inicio: Películas y Series empiezan con sus portadas. */
-    private val homeResumeSlide = combine(resumeSlide, filterFlow) { slide, filter ->
-        if (filter == HomeFilter.ALL) slide else ResumeSlide(ready = true)
-    }
-
     private val trailingRows = combine(myListRows, recommendationRows) { listRow, recommendationRow ->
         listRow?.plus(recommendationRow)
     }
@@ -176,12 +165,6 @@ class HomeViewModel @Inject constructor(
                 if (row.style == RowStyle.CONTINUE) row else row.withItemLimit(maxItems)
             },
         )
-    }.combine(homeResumeSlide) { state, slide ->
-        when {
-            state !is HomeUiState.Content -> state
-            !slide.ready -> HomeUiState.Loading
-            else -> state.copy(featured = withResumeFirst(slide.item, state.featured))
-        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState.Loading)
 
     private var loadedFilter: HomeFilter? = null
@@ -213,12 +196,6 @@ class HomeViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .mapLatest { entries -> listOfNotNull(buildContinueRow(entries)) }
                 .collect { continueRows.value = it }
-        }
-        viewModelScope.launch {
-            watchProgress.progress.map { ContinueWatching.entries(it, HomeFilter.ALL).firstOrNull() }
-                .distinctUntilChanged()
-                .mapLatest { entry -> ResumeSlide(ready = true, item = entry?.let { buildResumeSlide(it) }) }
-                .collect { resumeSlide.value = it }
         }
         viewModelScope.launch {
             combine(
@@ -329,38 +306,6 @@ class HomeViewModel @Inject constructor(
     fun removeUpNext(item: CatalogItem, episode: Episode) {
         tracking.dismissEpisodes(
             listOf(com.shieldstream.tv.model.WatchProgress.episodeKey(item.id, episode.season, episode.number)),
-        )
-    }
-
-    /** Los datos de la portada no cambian mientras se ve: solo se piden al cambiar de título. */
-    private var resumeSource: FeaturedItem? = null
-
-    private suspend fun buildResumeSlide(entry: ContinueEntry): FeaturedItem? {
-        val base = resumeSource?.takeIf { it.item.type == entry.type && it.item.id == entry.id }
-            ?: withTimeoutOrNull(RESUME_SLIDE_TIMEOUT_MS) {
-                try {
-                    catalogRepository.getFeaturedItem(entry.type, entry.id)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.d(TAG, "Resume slide failed: ${e.logSummary()}")
-                    null
-                }
-            }
-            ?: return null
-        resumeSource = base
-        val remaining = texts.get(StringsR.string.details_remaining, formatRemaining(entry.progress.remainingMs))
-        return base.copy(
-            resume = ContinueInfo(
-                fraction = entry.progress.fraction,
-                label = if (entry.type == MediaType.TV) {
-                    texts.get(StringsR.string.home_continue_episode_remaining, entry.season.toString(), entry.episode.toString(), remaining)
-                } else {
-                    remaining
-                },
-                season = entry.season,
-                episode = entry.episode,
-            ),
         )
     }
 
@@ -595,7 +540,6 @@ class HomeViewModel @Inject constructor(
 
     internal companion object {
         private const val TAG = "HomeRows"
-        private const val RESUME_SLIDE_TIMEOUT_MS = 3_000L
         const val CONTINUE_ROW_ID = "continue_watching"
         const val NEW_EPISODES_ROW_ID = "new_episodes"
         const val UP_NEXT_ROW_ID = "up_next"
@@ -650,7 +594,3 @@ class HomeViewModel @Inject constructor(
         }
     }
 }
-
-/** Lo último a medias, la primera portada; si ya estaba entre las de la semana, no se repite. */
-internal fun withResumeFirst(resume: FeaturedItem?, featured: List<FeaturedItem>): List<FeaturedItem> =
-    if (resume == null) featured else listOf(resume) + featured.filter { it.item.key != resume.item.key }

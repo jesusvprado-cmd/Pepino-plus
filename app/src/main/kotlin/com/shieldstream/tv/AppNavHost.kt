@@ -279,13 +279,6 @@ fun AppNavHost(
                         navController.navigate("details")
                     }
                 },
-                onResume = { item, info ->
-                    if (entry.isVisible()) {
-                        val target = info.season?.let { season -> info.episode?.let { EpisodeTarget(season, it) } }
-                        holder.selectItem(item, target, playImmediately = true)
-                        navController.navigate("details")
-                    }
-                },
                 onOpenNewEpisode = { item, episode ->
                     if (entry.isVisible()) {
                         holder.selectItem(item, EpisodeTarget(episode.season, episode.number))

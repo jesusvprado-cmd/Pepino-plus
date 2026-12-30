@@ -184,9 +184,6 @@ class CatalogRepositoryImpl @Inject constructor(
         // «featured4»: fuera de la portada los estrenos de cine, aunque tengan enlaces «1080p» falsos.
         else cachedFeatured("featured4_${filter.name}") { extras.featured(filter, ::hasGoodMovieLinks) }
 
-    override suspend fun getFeaturedItem(type: MediaType, id: String): FeaturedItem? =
-        id.toIntOrNull()?.let { extras.featuredItem(type, it) }
-
     /**
      * ¿Tiene ya la película algún enlace bueno? Torrentio sin debrid, quitando grabaciones de cine, otros idiomas (el
      * inglés vale), las de 0 semillas y las de otro título. Null si no se pudo comprobar.

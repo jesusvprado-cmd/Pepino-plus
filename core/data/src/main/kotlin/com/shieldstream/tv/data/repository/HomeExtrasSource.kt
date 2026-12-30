@@ -221,9 +221,6 @@ class HomeExtrasSource @Inject constructor(
         }
     }
 
-    /** Un título suelto con los datos de la portada (el último a medias). La etiqueta no se enseña. */
-    suspend fun featuredItem(type: MediaType, id: Int): FeaturedItem? = loadFeatured(Pick(type, id, FeaturedBadge.POPULAR))
-
     private suspend fun loadFeatured(pick: Pick): FeaturedItem? {
         return if (pick.type == MediaType.MOVIE) loadFeaturedMovie(pick) else loadFeaturedSeries(pick)
     }
