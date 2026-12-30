@@ -2055,9 +2055,8 @@ private fun SourcesPanel(
                                 }
                                 if (shown < list.size) {
                                     item(key = "more:$name") {
-                                        SourcePanelChip(
+                                        ShowRestRow(
                                             text = localizedStringResource(StringsR.string.details_show_rest, list.size - shown),
-                                            highlighted = false,
                                             onClick = {
                                                 firstOfRest = list[shown].id
                                                 complete = complete + name
@@ -2125,6 +2124,23 @@ private fun SourcePanelChip(text: String, @Suppress("UNUSED_PARAMETER") highligh
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
+    )
+}
+
+/** «Ver las demás»: tan ancha como las fuentes; siendo solo el texto, el cursor se la saltaba al subir y al bajar. */
+@Composable
+private fun ShowRestRow(text: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Text(
+        text = text,
+        color = if (focused) FocusStyle.Content else Color.White,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(6.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .tvClickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
     )
 }
 
