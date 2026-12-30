@@ -523,6 +523,12 @@ These are measured project-specific rules, not generic Compose advice. The refer
   package, `.debug` suffix) on a TV before publishing, and check `app/build/outputs/mapping/benchmark/usage.txt`.
 - Never relax the Tink/`security.crypto` rules: if the key store cannot be opened, `TokenStore` rebuilds it empty.
 
+### Regex over long texts
+
+- Never use `Regex.findAll` on a long text (a whole subtitle, a web page): on Android every match creates a new native
+  matcher with its own copy of the full text, outside the Java heap. Reading a film subtitle word by word took
+  1.48 GB and the TV killed the app (2.294). Scan the characters, or loop over one `Matcher` with `find()`.
+
 ### Storage
 
 - The image disk cache is 150 MB on every device (`DeviceProfile.imageDiskCacheBytes`; it was 512 MB outside the Nokia

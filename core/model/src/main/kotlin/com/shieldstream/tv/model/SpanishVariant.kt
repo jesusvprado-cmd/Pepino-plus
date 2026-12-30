@@ -18,17 +18,14 @@ enum class SpanishVariant { CASTILIAN, LATIN, UNKNOWN;
             "ahorita", "chamaco", "güey", "wey", "pinche", "chingados", "chingada", "chévere", "boludo", "pibe",
             "mesero", "alberca", "apúrate", "apúrense", "pendejo", "pendeja", "vos",
         )
-        private val vosotrosVerb = Regex("^\\p{L}+(áis|éis)$")
         private val tag = Regex("<[^>]*>|\\{[^}]*\\}")
-        private val word = Regex("\\p{L}+")
 
         fun detect(text: String): SpanishVariant {
             var castilian = 0
             var latin = 0
-            word.findAll(tag.replace(text, " ").lowercase()).forEach { m ->
-                val w = m.value
+            forEachWord(tag.replace(text, " ").lowercase()) { w ->
                 when {
-                    w in castilianWords || vosotrosVerb.matches(w) -> castilian++
+                    w in castilianWords || isVosotrosVerb(w) -> castilian++
                     w in latinWords -> latin++
                 }
             }
@@ -37,6 +34,24 @@ enum class SpanishVariant { CASTILIAN, LATIN, UNKNOWN;
                 latin >= 4 && latin > castilian * 3 -> LATIN
                 castilian >= 3 -> CASTILIAN
                 else -> UNKNOWN
+            }
+        }
+
+        private fun isVosotrosVerb(word: String) = word.length > 3 && (word.endsWith("áis") || word.endsWith("éis"))
+
+        /**
+         * Letra a letra y no con `Regex.findAll`: en Android cada resultado de `findAll` guarda su propia copia del texto
+         * entero fuera de la memoria de Java. Con un subtítulo de película eran más de 1 GB y la tele cerraba la app.
+         */
+        private inline fun forEachWord(text: String, action: (String) -> Unit) {
+            var start = -1
+            for (i in 0..text.length) {
+                val letter = i < text.length && text[i].isLetter()
+                if (letter && start < 0) start = i
+                if (!letter && start >= 0) {
+                    action(text.substring(start, i))
+                    start = -1
+                }
             }
         }
     }

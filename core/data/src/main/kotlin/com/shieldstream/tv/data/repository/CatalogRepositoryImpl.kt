@@ -855,13 +855,15 @@ class CatalogRepositoryImpl @Inject constructor(
                             else -> "$base/?f=0&c=0_0&q=$enc"
                         }
                         val html = torrentio.page(url, BROWSER_UA).string()
-                        MAGNET.findAll(html).forEach { m ->
-                            val params = m.groupValues[2].replace("&amp;", "&")
+                        // Un solo buscador para toda la página: con findAll, Android copia el texto entero por cada resultado.
+                        val magnets = MAGNET.toPattern().matcher(html)
+                        while (magnets.find()) {
+                            val params = magnets.group(2).orEmpty().replace("&amp;", "&")
                             val name = Regex("[?&]dn=([^&]+)").find(params)?.groupValues?.get(1)
-                                ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) } ?: return@forEach
-                            if (!accepts(name)) return@forEach
+                                ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) } ?: continue
+                            if (!accepts(name)) continue
                             val size = Regex("[?&]xl=(\\d+)").find(params)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-                            found += scraperDto(p, name, m.groupValues[1], size, 0)
+                            found += scraperDto(p, name, magnets.group(1).orEmpty(), size, 0)
                         }
                     }
                 }
