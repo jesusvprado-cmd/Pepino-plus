@@ -32,9 +32,9 @@ Pepino+ (a fork of Bambi 1.0.8; code namespace and Gradle root project still nam
 Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and the focus rule live in
 `core/ui/.../theme/Tokens.kt`; do not add loose `Color(0x…)` values or white focus styles in screens.
 
-- Background `#050906`; accent (progress, selection, active tab) light cucumber green `#A6EE90` (`AppColors.Accent`).
+- Background `#050906`; accent (progress, selection, active tab) light cucumber green `#A3D395` (`AppColors.Accent`).
 - Focus is green, never white, and never bold: the cursor sits on the faint rounded `FocusStyle.Fill` veil with its
-  text/icon in `FocusStyle.Content`, the same light cucumber green as the accent (`#A6EE90`). Font weight never
+  text/icon in `FocusStyle.Content`, the same light cucumber green as the accent (`#A3D395`). Font weight never
   changes with focus. Green text without a veil = the section you are in; veil plus green text = where the cursor is.
   Never two greens in the same menu while moving: the item you leave turns back to grey/white at once (so a
   `TvButton` `Primary` is white, not green, without focus). The vivid green `#4FD65A` (`AppColors.Success`) is only

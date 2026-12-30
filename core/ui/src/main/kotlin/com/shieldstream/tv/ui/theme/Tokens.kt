@@ -35,7 +35,7 @@ object AppColors {
     val Placeholder = Color(0xFF1F2621)
 
     /** Acento del perfil activo: progreso, selección e indicadores activos. */
-    var Accent by mutableStateOf(Color(0xFFA6EE90))
+    var Accent by mutableStateOf(Color(0xFFA3D395))
         private set
 
     /** Variante oscura del acento (degradados y estados secundarios). */
@@ -50,7 +50,7 @@ object AppColors {
      * The single accent: "new" dots and counts, progress bars, the active rail marker and small
      * section labels. Keep it to small details; large accent areas compete with the artwork.
      */
-    var Highlight by mutableStateOf(Color(0xFFA6EE90))
+    var Highlight by mutableStateOf(Color(0xFFA3D395))
         private set
 
     /**
@@ -135,10 +135,10 @@ object FocusStyle {
     val Border = 2.dp
 
     /** Borde de los campos de texto con el cursor: el verde pepino claro de Pepino IPTV. */
-    val Frame = Color(0xFFA6EE90)
+    val Frame = Color(0xFFA3D395)
 
     /** Texto e iconos con el cursor (botones, pestañas, menús, filas): el mismo verde pepino claro del acento. */
-    val Content = Color(0xFFA6EE90)
+    val Content = Color(0xFFA3D395)
 
     /** Fondo de una fila o tecla con el cursor: apenas un velo, sin rellenar de blanco. */
     val Fill = Color.White.copy(alpha = 0.10f)
