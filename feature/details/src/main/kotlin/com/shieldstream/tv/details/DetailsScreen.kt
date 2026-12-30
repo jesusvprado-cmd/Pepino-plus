@@ -1578,6 +1578,10 @@ private fun MetaRow(details: CatalogDetails, state: DetailsUiState.Content, auto
             if (index > 0) MetaDot()
             Text(fact, color = AppColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
         }
+        details.certification?.let {
+            Spacer(Modifier.width(12.dp))
+            com.shieldstream.tv.ui.component.AgeBadge(it)
+        }
     }
         // Las de la fuente que pondrá «Reproducir», no las de la primera que llegó: esa podía estar rota o haber fallado.
         autoPick?.let { best ->

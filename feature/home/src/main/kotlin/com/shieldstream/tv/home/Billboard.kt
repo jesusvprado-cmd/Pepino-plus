@@ -76,6 +76,7 @@ import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.strings.localizedTitle
+import com.shieldstream.tv.ui.component.AgeBadge
 import com.shieldstream.tv.ui.component.clipToBoundsOnCanvas
 import com.shieldstream.tv.ui.component.tvClickable
 import com.shieldstream.tv.ui.theme.AppColors
@@ -308,31 +309,8 @@ private fun MetaLine(featured: FeaturedItem) {
         )
         featured.certification?.let { cert ->
             Spacer(Modifier.width(10.dp))
-            val (certBackground, certText) = certificationColors(cert)
-            Text(
-                text = cert,
-                color = certText,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .background(certBackground, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
-            )
+            AgeBadge(cert)
         }
-    }
-}
-
-/**
- * Fondo y texto de la calificación por edades: verde TP, 7 y 12; rojo 18; amarillo el resto (13, 16...).
- * Sobre el amarillo, el número va en negro para que se lea.
- */
-internal fun certificationColors(cert: String): Pair<Color, Color> {
-    val age = cert.removeSuffix("+").toIntOrNull()
-    return when {
-        age == null || age <= 12 -> AppColors.RatingGreen to Color.White
-        age >= 18 -> AppColors.RatingRed to Color.White
-        else -> AppColors.RatingYellow to AppColors.OnRatingYellow
     }
 }
 

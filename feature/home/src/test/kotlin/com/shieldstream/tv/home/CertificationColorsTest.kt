@@ -1,6 +1,7 @@
 package com.shieldstream.tv.home
 
 import androidx.compose.ui.graphics.Color
+import com.shieldstream.tv.ui.component.certificationColors
 import com.shieldstream.tv.ui.theme.AppColors
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -6,6 +6,8 @@ data class CatalogDetails(
     val logoUrl: String? = null,
     val runtimeMinutes: Int? = null,
     val genres: List<String> = emptyList(),
+    /** Edad recomendada ya escrita («TP», «16+»); null si nadie la ha clasificado. */
+    val certification: String? = null,
     val tagline: String? = null,
     val seasons: List<Season> = emptyList(),
     val latestEpisode: Episode? = null,
