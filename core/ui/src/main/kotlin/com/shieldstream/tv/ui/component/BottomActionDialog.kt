@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -144,7 +145,8 @@ fun ActionMenuDialog(
                     else Modifier.widthIn(min = 260.dp, max = 560.dp).width(androidx.compose.foundation.layout.IntrinsicSize.Max),
                 )
                 // El cursor no sale del menú: antes ▼ podía caer en una carátula de detrás con el menú aún abierto.
-                .focusProperties { exit = { FocusRequester.Cancel } }
+                // Solo con las flechas: la pantalla de detrás sí puede recuperar el cursor al cerrar el menú.
+                .focusProperties { exit = { if (it in MenuTrappedDirections) FocusRequester.Cancel else FocusRequester.Default } }
                 .focusGroup()
                 // Sin caja ni borde (a petición del dueño, como la pantalla de salir y el menú del perfil).
                 .padding(horizontal = 24.dp, vertical = 22.dp),
@@ -172,6 +174,10 @@ fun ActionMenuDialog(
         }
     }
 }
+
+private val MenuTrappedDirections = listOf(
+    FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right, FocusDirection.Next, FocusDirection.Previous,
+)
 
 /**
  * Opción de un menú: solo texto, centrado (sin iconos, a petición del dueño: parecían de plantilla); con el cursor, en

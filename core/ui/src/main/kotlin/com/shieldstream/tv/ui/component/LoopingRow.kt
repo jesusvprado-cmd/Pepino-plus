@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 
 const val LOOP_MIN_ITEMS = 8
 
@@ -21,11 +22,12 @@ fun firstVirtualIndex(size: Int): Int = if (shouldLoop(size)) loopStartIndex(siz
 @Composable
 // Prefetch only the next couple of nested cards: seven causes excessive composition and image work on low-power boxes.
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun rememberLoopingRowState(size: Int): LazyListState =
-    rememberLazyListState(
-        initialFirstVisibleItemIndex = firstVirtualIndex(size),
-        prefetchStrategy = androidx.compose.foundation.lazy.LazyListPrefetchStrategy(nestedPrefetchItemCount = 7),
-    )
+fun rememberLoopingRowState(size: Int): LazyListState {
+    // Con remember: rememberLazyListState crea otra posición si le llega otra estrategia, y la fila volvía al principio
+    // cada vez que se redibujaba (al quitar un título de «Seguir viendo» el cursor se perdía).
+    val prefetch = remember { androidx.compose.foundation.lazy.LazyListPrefetchStrategy(nestedPrefetchItemCount = 7) }
+    return rememberLazyListState(initialFirstVisibleItemIndex = firstVirtualIndex(size), prefetchStrategy = prefetch)
+}
 
 fun <T> LazyListScope.loopingItems(
     items: List<T>,

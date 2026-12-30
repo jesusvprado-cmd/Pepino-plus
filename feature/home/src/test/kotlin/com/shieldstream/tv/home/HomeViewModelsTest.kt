@@ -11,6 +11,7 @@ import com.shieldstream.tv.domain.SettingsRepository
 import com.shieldstream.tv.domain.TraktRepository
 import com.shieldstream.tv.domain.WatchProgressRepository
 import com.shieldstream.tv.model.CatalogItem
+import com.shieldstream.tv.ui.component.firstVirtualIndex
 import com.shieldstream.tv.model.CatalogRow
 import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.model.FeaturedItem
@@ -568,14 +569,18 @@ class HomeViewModelsTest {
     }
 
     @Test
-    fun `up next focus key follows show identity after reordering`() {
-        val first = item("first", MediaType.TV, "First")
-        val second = item("second", MediaType.TV, "Second")
-        val row = CatalogRow("up_next", "Up next", listOf(second, first), style = RowStyle.UP_NEXT)
-
-        assertEquals("up_next/0", focusKeyForItem(listOf(row), row.id, second.key))
-        assertEquals("up_next/1", focusKeyForItem(listOf(row), row.id, first.key))
-        assertNull(focusKeyForItem(listOf(row), row.id, "missing"))
+    fun `the neighbour of a removed title lands next to where it was`() {
+        val start = firstVirtualIndex(12)
+        // Lejos del principio, como tras recorrer la fila: la posición elegida es la del título y está cerca.
+        listOf(start, start + 5, start + 40, start - 33).forEach { virtual ->
+            (0 until 11).forEach { index ->
+                val landing = nearestVirtual(index, virtual, 11)
+                assertEquals(index, landing % 11)
+                assertTrue(kotlin.math.abs(landing - virtual) <= 5)
+            }
+        }
+        // Fila corta: no da la vuelta.
+        assertEquals(3, nearestVirtual(3, start, 7))
     }
 
     @Test

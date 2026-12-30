@@ -168,6 +168,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Category rows (Películas and Series tabs) also drop movies still only in cinemas (`withoutCinemaOnlyItems`): they
   appear only in «En cines», in grey: the Inicio section and the Películas category `Category.IN_THEATERS` (second,
   after Plataformas: «En cartelera» and «Próximamente» rows, exempt from that filter).
+- Removing a title from a row («Seguir viendo»…): its right-hand neighbour takes the same place on screen with the cursor
+  (`RemoveFromRowTest`). Give the cursor back to the card BEFORE hiding a menu, or it jumps to the first visible card.
 - Inicio billboards are a showcase only: the half-watched title was tried there (2.289) and removed at the owner's request,
   so whoever is watching does not see it. It is only behind «Seguir viendo».
 - The billboard has no badge («La más popular», «Serie del momento»…): removed at the owner's request, it added nothing

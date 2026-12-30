@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -250,7 +251,19 @@ private val TopBarHeight = 64.dp
 private val ChipsRowHeight = 82.dp
 private data class ItemMenu(val row: CatalogRow, val virtual: Int, val item: CatalogItem)
 private data class UpNextMenu(val row: CatalogRow, val virtual: Int, val item: CatalogItem, val episode: Episode)
-private data class PendingFocus(val rowId: String, val itemKey: String?, val fallbackKey: String)
+/** Tras «Quitar» o «Marcar como visto» en [itemKey], que estaba en [virtual]: dónde cae el cursor cuando cambie la fila. */
+private class PendingFocus(
+    val rowId: String,
+    val itemKey: String,
+    val neighbourKey: String?,
+    val virtual: Int,
+    /** La fila de entonces, si el título puede seguir en ella (otro capítulo); null si seguro que desaparece. */
+    val oldRow: CatalogRow? = null,
+)
+
+private data class Landing(val rowId: String, val virtual: Int) {
+    val key: String get() = "$rowId/$virtual"
+}
 
 @Composable
 private fun HomeContent(
@@ -459,12 +472,17 @@ internal fun RowsBrowser(
     LaunchedEffect(Unit) {
         restoreRequester.requestFocusWithRetry()
     }
-    LaunchedEffect(rows) {
-        val pending = pendingFocus ?: return@LaunchedEffect
-        restoreKey = pending.itemKey
-            ?.let { itemKey -> focusKeyForItem(rows, pending.rowId, itemKey) }
-            ?: pending.fallbackKey
-        savedFocus.value = restoreKey
+    // El cursor vuelve a su carátula (la de [restoreKey] desde que se abre el menú) ANTES de cerrarlo: si no, pasaba un
+    // instante por la primera que se ve y la fila se movía.
+    fun backToCard() {
+        runCatching { restoreRequester.requestFocus() }
+    }
+    // En cuanto la fila llega sin el título, su vecina ocupa el mismo sitio de la pantalla, con el cursor.
+    val landing = pendingFocus?.let { landingAfter(rows, it) }
+    LaunchedEffect(landing) {
+        if (landing == null) return@LaunchedEffect
+        restoreKey = landing.key
+        savedFocus.value = landing.key
         restoreRequester.requestFocusWithRetry()
         pendingFocus = null
     }
@@ -518,16 +536,26 @@ internal fun RowsBrowser(
                             row = row,
                             header = header,
                             centeredFocus = centeredFocus,
-                            focusKey = restoreKey,
+                            focusKey = landing?.key ?: restoreKey,
+                            landOn = landing?.takeIf { it.rowId == row.id }?.virtual,
                             restoreRequester = restoreRequester,
                             onFocused = { virtual -> savedFocus.value = keyOf(row, virtual) },
                             onItemClick = onItemClick,
                             onNewEpisodeClick = onNewEpisodeClick,
                             onContinueClick = onContinueClick,
                             onUpNextClick = onUpNextClick,
-                            onContinueMenu = { virtual, item -> continueMenu = ItemMenu(row, virtual, item) },
-                            onMyListMenu = { virtual, item -> myListMenu = ItemMenu(row, virtual, item) },
-                            onUpNextMenu = { virtual, item, episode -> upNextMenu = UpNextMenu(row, virtual, item, episode) },
+                            onContinueMenu = { virtual, item ->
+                                restoreKey = keyOf(row, virtual)
+                                continueMenu = ItemMenu(row, virtual, item)
+                            },
+                            onMyListMenu = { virtual, item ->
+                                restoreKey = keyOf(row, virtual)
+                                myListMenu = ItemMenu(row, virtual, item)
+                            },
+                            onUpNextMenu = { virtual, item, episode ->
+                                restoreKey = keyOf(row, virtual)
+                                upNextMenu = UpNextMenu(row, virtual, item, episode)
+                            },
                             modifier = if (rowIndex == 0 && onExitTop != null) {
                                 Modifier.onPreviewKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
@@ -554,11 +582,15 @@ internal fun RowsBrowser(
                     onItemClick(menu.item)
                 },
                 onRemove = {
-                    pendingFocus = PendingFocus(menu.row.id, itemKey = null, fallbackKey = neighbourKey(rows, menu.row, menu.virtual))
+                    pendingFocus = PendingFocus(menu.row.id, menu.item.key, neighbourOf(menu.row, menu.virtual), menu.virtual)
                     onRemoveContinue(menu.item)
+                    backToCard()
                     continueMenu = null
                 },
-                onCancel = { continueMenu = null },
+                onCancel = {
+                    backToCard()
+                    continueMenu = null
+                },
             )
         }
         myListMenu?.let { menu ->
@@ -569,11 +601,15 @@ internal fun RowsBrowser(
                     onItemClick(menu.item)
                 },
                 onRemove = {
-                    pendingFocus = PendingFocus(menu.row.id, itemKey = null, fallbackKey = neighbourKey(rows, menu.row, menu.virtual))
+                    pendingFocus = PendingFocus(menu.row.id, menu.item.key, neighbourOf(menu.row, menu.virtual), menu.virtual)
                     onRemoveMyList(menu.item)
+                    backToCard()
                     myListMenu = null
                 },
-                onCancel = { myListMenu = null },
+                onCancel = {
+                    backToCard()
+                    myListMenu = null
+                },
             )
         }
         upNextMenu?.let { menu ->
@@ -584,20 +620,21 @@ internal fun RowsBrowser(
                     onItemClick(menu.item)
                 },
                 onMarkWatched = {
-                    pendingFocus = PendingFocus(
-                        menu.row.id,
-                        itemKey = menu.item.key,
-                        fallbackKey = neighbourKey(rows, menu.row, menu.virtual),
-                    )
+                    pendingFocus = PendingFocus(menu.row.id, menu.item.key, neighbourOf(menu.row, menu.virtual), menu.virtual, oldRow = menu.row)
                     onMarkUpNextWatched?.invoke(menu.item, menu.episode)
+                    backToCard()
                     upNextMenu = null
                 },
                 onRemove = {
-                    pendingFocus = PendingFocus(menu.row.id, itemKey = null, fallbackKey = neighbourKey(rows, menu.row, menu.virtual))
+                    pendingFocus = PendingFocus(menu.row.id, menu.item.key, neighbourOf(menu.row, menu.virtual), menu.virtual, oldRow = menu.row)
                     onRemoveUpNext?.invoke(menu.item, menu.episode)
+                    backToCard()
                     upNextMenu = null
                 },
-                onCancel = { upNextMenu = null },
+                onCancel = {
+                    backToCard()
+                    upNextMenu = null
+                },
             )
         }
     }
@@ -660,7 +697,11 @@ private fun CatalogRowView(
     onMyListMenu: (Int, CatalogItem) -> Unit,
     onUpNextMenu: (Int, CatalogItem, Episode) -> Unit,
     modifier: Modifier = Modifier,
+    /** Se acaba de quitar un título: esta posición va donde estaba él. */
+    landOn: Int? = null,
 ) {
+    // Dónde estaba en la fila la carátula cuyo menú se abrió.
+    val menuOffset = remember { intArrayOf(0) }
     Column(modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -679,8 +720,17 @@ private fun CatalogRowView(
             // Inicio: + 6 dp, lo que crece por cada lado el póster enfocado; así su borde sigue alineado con el título.
             // Categorías: el enfocado va al centro y crece más; más aire alrededor para que no tape a sus vecinos.
             RowScrollStyle(centeredFocus, leading = ContentStart + 6.dp) {
+                val rowState = rememberLoopingRowState(row.items.size)
+                fun rememberPlace(virtual: Int) {
+                    rowState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == virtual }?.let { menuOffset[0] = it.offset }
+                }
+                // Antes de volver a colocar la fila (no en una corrutina), para que no se vea ni un salto.
+                DisposableEffect(landOn) {
+                    if (landOn != null) rowState.requestScrollToItem(landOn, -menuOffset[0])
+                    onDispose { }
+                }
                 LazyRow(
-                    state = rememberLoopingRowState(row.items.size),
+                    state = rowState,
                     // ▶ en la última carátula de una fila corta no salta a otra fila.
                     modifier = Modifier.keepHorizontalFocus(),
                     contentPadding = PaddingValues(
@@ -712,7 +762,10 @@ private fun CatalogRowView(
                                 item = item,
                                 onClick = { onItemClick(item) },
                                 onFocused = { onFocused(virtual) },
-                                onLongClick = { onMyListMenu(virtual, item) },
+                                onLongClick = {
+                                    rememberPlace(virtual)
+                                    onMyListMenu(virtual, item)
+                                },
                                 // Sin etiqueta «3 NUEVOS» sobre la carátula: cuántos hay sale en la cabecera.
                                 modifier = itemModifier,
                             )
@@ -726,7 +779,10 @@ private fun CatalogRowView(
                                         if (info == null || onContinueClick == null) onItemClick(item)
                                         else onContinueClick(item, info)
                                     },
-                                    onLongClick = { onContinueMenu(virtual, item) },
+                                    onLongClick = {
+                                        rememberPlace(virtual)
+                                        onContinueMenu(virtual, item)
+                                    },
                                     onFocused = { onFocused(virtual) },
                                     modifier = itemModifier,
                                 )
@@ -780,7 +836,10 @@ private fun CatalogRowView(
                                             if (onUpNextClick == null) onItemClick(item)
                                             else onUpNextClick(item, episode)
                                         },
-                                        onLongClick = { onUpNextMenu(virtual, item, episode) },
+                                        onLongClick = {
+                                            rememberPlace(virtual)
+                                            onUpNextMenu(virtual, item, episode)
+                                        },
                                         onFocused = { onFocused(virtual) },
                                         modifier = itemModifier,
                                     )
@@ -1096,21 +1155,40 @@ private fun findByKey(rows: List<CatalogRow>, key: String?): CatalogItem? {
     return row.items[virtual % row.items.size]
 }
 
-internal fun focusKeyForItem(rows: List<CatalogRow>, rowId: String, itemKey: String): String? {
-    val row = rows.firstOrNull { it.id == rowId } ?: return null
-    val index = row.items.indexOfFirst { it.key == itemKey }
-    if (index < 0) return null
-    return keyOf(row, firstVirtualIndex(row.items.size) + index)
+private fun landingAfter(rows: List<CatalogRow>, pending: PendingFocus): Landing? {
+    val row = rows.firstOrNull { it.id == pending.rowId }
+    // Era el último de su fila.
+    if (row == null || row.items.isEmpty()) {
+        val other = rows.firstOrNull { it.items.isNotEmpty() } ?: return null
+        return Landing(other.id, firstVirtualIndex(other.items.size))
+    }
+    val stays = row.items.any { it.key == pending.itemKey }
+    // Todavía no ha llegado la fila cambiada.
+    if (if (pending.oldRow != null) row == pending.oldRow else stays) return null
+    val index = row.items.indexOfFirst { it.key == if (stays) pending.itemKey else pending.neighbourKey }.coerceAtLeast(0)
+    return Landing(row.id, nearestVirtual(index, pending.virtual, row.items.size))
 }
 
-private fun neighbourKey(rows: List<CatalogRow>, row: CatalogRow, virtual: Int): String {
-    val newSize = row.items.size - 1
-    if (newSize <= 0) {
-        val below = rows.getOrNull(rows.indexOf(row) + 1) ?: rows.first()
-        return firstKey(below)
+/** La de la derecha; si era la última de una fila corta (que no da la vuelta), la de la izquierda. */
+private fun neighbourOf(row: CatalogRow, virtual: Int): String? {
+    val size = row.items.size
+    val index = virtual % size
+    return when {
+        size < 2 -> null
+        index < size - 1 -> row.items[index + 1].key
+        shouldLoop(size) -> row.items[0].key
+        else -> row.items[index - 1].key
     }
-    val index = minOf(virtual % row.items.size, newSize - 1)
-    return keyOf(row, firstVirtualIndex(newSize) + index)
+}
+
+/**
+ * La posición del título [index] más cercana a [virtual]: en una fila que da la vuelta cada título está en muchas, y la
+ * del principio podía quedar tan lejos de lo que se ve que el cursor se perdía.
+ */
+internal fun nearestVirtual(index: Int, virtual: Int, size: Int): Int {
+    if (!shouldLoop(size)) return index
+    val ahead = Math.floorMod(index - virtual, size)
+    return if (ahead > size / 2) virtual + ahead - size else virtual + ahead
 }
 
 /** Categorías: cuánto crece la carátula con el cursor (en el resto de filas, [FocusStyle.PosterScale]). */
