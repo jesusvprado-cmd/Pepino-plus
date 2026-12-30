@@ -773,7 +773,10 @@ class DetailsViewModel @Inject constructor(
                 .catch { e ->
                     updateContent {
                         it.copy(
-                            sources = SourcesState.Error(texts.get(StringsR.string.details_sources_load_error, e.message ?: e.javaClass.simpleName)),
+                            sources = SourcesState.Error(
+                                if (e is com.shieldstream.tv.domain.NoSourcesYetException) e.message
+                                else texts.get(StringsR.string.details_sources_load_error, e.message ?: e.javaClass.simpleName),
+                            ),
                             pendingPlay = false,
                         )
                     }
@@ -957,6 +960,7 @@ class DetailsViewModel @Inject constructor(
             requestedAtNs = requestedAtNs,
             manualPick = manualPick,
             logoUrl = c.details.logoUrl,
+            posterUrl = item.posterUrl,
         )
         _events.tryEmit(DetailsEvent.OpenPlayer)
     }

@@ -108,6 +108,7 @@ object AppIcons {
  * lines next to the filled icons used inside screens.
  */
 object LineIcons {
+    val Mic = line("line_mic", "M15,6.5V11.5A3,3 0,0 1,9 11.5V6.5A3,3 0,0 1,15 6.5Z M6,11.5A6,6 0,0 0,18 11.5 M12,17.5V21 M9,21H15")
     val Search = line("line_search", "M17,11A6,6 0,1 1,5,11A6,6 0,1 1,17,11Z M15.5,15.5L20,20")
     val Home = line("line_home", "M4,10.5L12,4L20,10.5V19a1,1 0,0 1,-1,1H15V14H9v6H5a1,1 0,0 1,-1,-1Z")
     val Movie = line(

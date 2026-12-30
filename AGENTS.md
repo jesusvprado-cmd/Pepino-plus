@@ -112,6 +112,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Player header, like Prime Video: the title's TMDB logo (`PlaybackRequest.logoUrl`, from Details) with only the
   episode («T1 E3 · Name») under it; the written title only when there is no logo or it fails to load. No technical
   badges on screen: resolution, HDR, codec and HW/CPU are the «Vídeo» line in the Reproducción panel.
+- Film sources whose name has only the original title of a foreign film and states no language are copies in that language
+  and are dropped (`withoutForeignCopies`, «Skrzat.Nowy.poczatek…» for «Pixie»).
+- Playing has a media session (`PlaybackSessions`), one per ExoPlayer and always closed before it (`PlayerViewModel.release`):
+  the Assistant and the phone can pause, seek, go to the next episode (`playNextNow`) and stop (closes the player), never
+  change the item, tracks or speed. The player takes Android's audio focus. No `setHandleAudioBecomingNoisy`: that notice
+  also fires for HDMI, which drops when the TV changes refresh rate.
 - Player subtitles: only Spanish, English or unlabelled tracks are listed, and external search offers only Spanish and
   English (`SubtitleLanguages`). The file's own subtitles are drawn full screen (`EmbeddedSubtitleOverlay`), not in
   PlayerView's subtitle view, which only covers the picture: that made them smaller and higher than the appearance
@@ -224,7 +230,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   and «Teclado del sistema» in grey. The field is as wide as the keyboard and has no box, only a thin line below; the words of
   the last two rows start under the «A» and end under the «G»; ⌫ is the outline `LineIcons.Backspace`. Posters fill their column. Recent searches sit above «Lo más visto hoy» and
   store the title of the result opened, never what was typed. Coming down from the menu lands on the «A»; coming back from
-  Details lands on the poster that was opened.
+  Details lands on the poster that was opened. The microphone at the end of the field (above the «G») dictates with the TV's
+  own voice service (`VoiceSearch`, `SpeechRecognizer`; on the Mi Box Google's dictation window cannot be opened from another
+  app); it is hidden where there is none, asks for the permission on first use and searches exactly like typed text.
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
   of bare numbers centred over the dimmed screen, the pill only under the cursor. Every place that asks for a PIN uses
   `UnlockPinDialog`, which checks it through `ProfilePinChecker` (never `ProfilePin.matches` directly): it says how many
@@ -300,7 +308,11 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   «Solo en cines» / «Próximamente» instead of «year · genre»; with the cursor they get their colour back. Decided from
   TMDB release dates (`ReleaseWindows.classify`: a digital/physical/TV date already past = available; cinema-only for
   at most 180 days, since TMDB misses digital dates of old films; festival screenings, which TMDB often files as cinema,
-  and premieres never count as a release, so festival shorts stay grey), asked only for the posters on screen
+  and premieres never count as a release, not even filed as digital, so festival shorts stay grey). A film without an IMDb
+  page never counts as available, because no provider can find it: «Solo en cines» if it reached a cinema in the last 180
+  days, «Sin fuentes» otherwise; its Details says «… todavía no tiene fuentes». When the dates only suggest it is available
+  (`ReleaseWindows.isGuess`: under 3 years old and no home release in Spain or an English-speaking country, e.g. only on
+  Netflix Poland) the real links are checked (`CatalogRepository.hasUsableLinks`). Asked only for the posters on screen
   (`ReleaseWindowRepository`, 3 at a time, saved; non-available rechecked after 12 h) and handed to `PosterCard` through
   `LocalReleaseWindows`.
 - Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key

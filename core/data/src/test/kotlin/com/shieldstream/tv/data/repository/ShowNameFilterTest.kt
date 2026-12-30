@@ -76,4 +76,14 @@ class ShowNameFilterTest {
         assertTrue(ShowNameFilter.matches("101 - The One Where Monica Gets a Roommate.mkv", listOf("Friends")))
         assertTrue(ShowNameFilter.matches("[Cap.101] 720p", listOf("Friends")))
     }
+
+    @Test
+    fun `a release with only the original title of a foreign film is told apart`() {
+        val local = listOf("El elfo: Misterio en el bosque verde", "Pixie. The New Beginning")
+        val original = "Skrzat. Nowy początek"
+        assertTrue(ShowNameFilter.hasOnlyOriginalTitle("Skrzat.Nowy.poczatek.2025.P.WEB-DLRip", original, local))
+        assertFalse(ShowNameFilter.hasOnlyOriginalTitle("Pixie.The.New.Beginning.2025.1080p.WEB-DL", original, local))
+        assertFalse(ShowNameFilter.hasOnlyOriginalTitle("Sirat.2025.1080p.WEB-DL", "Sirat", listOf("Sirat. Trance en el desierto", "Sirat")))
+        assertFalse(ShowNameFilter.hasOnlyOriginalTitle("Seven.Samurai.1954.1080p.BluRay", "七人の侍", listOf("Seven Samurai")))
+    }
 }

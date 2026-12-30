@@ -52,6 +52,15 @@ object UnwantedSources {
         return foreign && SpanishAudio.score(text) == 0 && !englishWords.containsMatchIn(text)
     }
 
+    /** No dice en qué idioma viene: ni banderas, ni palabras de español o inglés, ni «dual» o «multi». */
+    fun saysNoLanguage(source: StreamSource): Boolean {
+        val text = source.title + " " + source.fileName.orEmpty()
+        return source.languages.isEmpty() && SpanishAudio.score(text) == 0 && !englishWords.containsMatchIn(text) &&
+            !severalLanguages.containsMatchIn(text)
+    }
+
+    private val severalLanguages = Regex("""(?i)$L(multi|dual)""")
+
     /**
      * Nadie la comparte (0 semillas) y el debrid no la tiene: no llegaría a bajarse. Si ya está en el debrid («al
      * instante») se queda, porque se reproduce igual aunque no tenga semillas. Sin dato de semillas, también se queda.

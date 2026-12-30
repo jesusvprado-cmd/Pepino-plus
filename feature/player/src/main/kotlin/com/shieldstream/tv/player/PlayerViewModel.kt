@@ -4,11 +4,13 @@ import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.TrackSelectionOverride
@@ -107,6 +109,7 @@ class PlayerViewModel @Inject constructor(
     private val trackMemory: TrackMemoryRepository,
     private val texts: Texts,
     private val rejections: com.shieldstream.tv.domain.SourceRejectionRepository,
+    private val sessions: PlaybackSessions,
 ) : ViewModel() {
 
     private val _player = MutableStateFlow<ExoPlayer?>(null)
@@ -159,6 +162,11 @@ class PlayerViewModel @Inject constructor(
     private val _goNext = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val goNext: SharedFlow<Unit> = _goNext.asSharedFlow()
 
+    private val _closeRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** «Para» desde el Asistente o el móvil: se cierra el reproductor. */
+    val closeRequests: SharedFlow<Unit> = _closeRequests.asSharedFlow()
+
     private val _backToSources = MutableSharedFlow<Unit>(replay = 1)
 
     /** Se cierra el reproductor para elegir otra fuente (la elegida a mano falló y no se cambia sola). */
@@ -199,7 +207,7 @@ class PlayerViewModel @Inject constructor(
         val index = currentQueueIndex.value.takeIf { it >= 0 && resolvedUrl != null }
         if (index != null) manualSwitchPositionMs = (player?.currentPosition ?: resumePositionMs).takeIf { it > 0 }
         _uiState.value = PlayerUiState.Resolving(texts.get(StringsR.string.player_preparing), (index ?: 0) + 1, queueSnapshot.size)
-        player?.release()
+        player?.let(::release)
         _player.value = null
         resolvedUrl = null
         playFrom(index ?: 0)
@@ -601,7 +609,34 @@ class PlayerViewModel @Inject constructor(
 
     fun autoSyncNow() = subtitleCoordinator.autoSyncNow()
 
-    private fun buildMediaItem(url: String): MediaItem = MediaItem.Builder().setUri(url).build()
+    /** Con el título, el episodio y la carátula, que es lo que enseña el mando del móvil. */
+    private fun buildMediaItem(url: String): MediaItem = MediaItem.Builder()
+        .setUri(url)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(if (logoSubtitle.isEmpty()) title.value else mediaSnapshot?.title)
+                .setArtist(logoSubtitle.ifEmpty { null })
+                .setArtworkUri(playbackSnapshot?.posterUrl?.toUri())
+                .build(),
+        )
+        .build()
+
+    private var closeSession: (() -> Unit)? = null
+
+    /** Sin sesión se ve igual (solo no se maneja desde fuera): si el sistema no deja abrirla, no se corta nada. */
+    private fun openSession(player: ExoPlayer) {
+        closeSession?.invoke()
+        closeSession = runCatching {
+            sessions.open(player, onNext = nextSnapshot?.let { { playNextNow() } }, onStop = { _closeRequests.tryEmit(Unit) })
+        }.onFailure { Log.w("PlayerVM", "Sin sesión multimedia: ${it.message}") }.getOrNull()
+    }
+
+    /** La sesión se cierra antes que su reproductor. */
+    private fun release(player: ExoPlayer) {
+        closeSession?.invoke()
+        closeSession = null
+        player.release()
+    }
 
     // -----------------------------------------------------------------------
     // Progreso y ciclo de vida
@@ -735,7 +770,7 @@ class PlayerViewModel @Inject constructor(
                 saveProgress()
                 resumePositionMs = player.currentPosition
             }
-            player.release()
+            release(player)
             if (_player.value === player) _player.value = null
             resolvedUrl = null
             playFrom(action.index)
@@ -828,7 +863,7 @@ class PlayerViewModel @Inject constructor(
         _player.value?.let { p ->
             resumePositionMs = p.currentPosition
             trackSelectionToRestore = p.trackSelectionParameters
-            p.release()
+            release(p)
         }
         _player.value = null
         _videoInfo.value = null
@@ -1018,6 +1053,7 @@ class PlayerViewModel @Inject constructor(
         sourceFailover.onPlayerCreated()
         if (_playbackSpeed.value != 1f) player.setPlaybackSpeed(_playbackSpeed.value) // al cambiar de fuente se mantiene
         _player.value = player
+        openSession(player)
         if (earlyFrameRate != null) {
             earlyPreparationPending = player
             player.playWhenReady = false
@@ -1058,7 +1094,7 @@ class PlayerViewModel @Inject constructor(
         earlyPreparationPending = null
         saveProgress()
         scrobble(ScrobbleAction.STOP)
-        _player.value?.release()
+        _player.value?.let(::release)
         _player.value = null
         _videoInfo.value = null
         super.onCleared()

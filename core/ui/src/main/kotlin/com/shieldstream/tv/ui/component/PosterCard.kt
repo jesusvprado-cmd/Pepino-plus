@@ -142,8 +142,7 @@ fun PosterCard(
     val style = LocalPosterFocus.current
     val scale = focusScale(focused, style.scale)
     val window = releaseWindowOf(item)
-    val noSources = window == com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS ||
-        window == com.shieldstream.tv.model.ReleaseWindow.UPCOMING
+    val noSources = window != null && window != com.shieldstream.tv.model.ReleaseWindow.AVAILABLE
 
     val poster = @Composable { outer: Modifier ->
         Box(
@@ -225,6 +224,7 @@ internal fun PosterCaption(
     val note = when (window) {
         com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS -> localizedStringResource(R.string.poster_in_cinemas_only)
         com.shieldstream.tv.model.ReleaseWindow.UPCOMING -> localizedStringResource(R.string.poster_coming_soon)
+        com.shieldstream.tv.model.ReleaseWindow.NO_SOURCES -> localizedStringResource(R.string.poster_no_sources)
         else -> null
     }
     // Mi lista: los episodios nuevos de la serie van en lugar de «año · género», en blanco para que se vean.

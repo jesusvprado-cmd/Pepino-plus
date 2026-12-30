@@ -127,6 +127,7 @@ fun PlayerScreen(
     val texts = rememberTexts()
     LaunchedEffect(Unit) { viewModel.goNext.collect { onBack() } }
     LaunchedEffect(Unit) { viewModel.backToSources.collect { onBack() } }
+    LaunchedEffect(Unit) { viewModel.closeRequests.collect { onBack() } }
     LaunchedEffect(Unit) {
         viewModel.sleepTimerFinished.collect {
             delay(1_500)

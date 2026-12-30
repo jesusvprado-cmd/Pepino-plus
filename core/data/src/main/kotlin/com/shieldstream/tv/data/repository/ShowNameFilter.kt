@@ -70,6 +70,18 @@ internal object ShowNameFilter {
         rest.isEmpty()
     }
 
+    /**
+     * La release lleva solo el título original ([original]) y ninguno de los que tiene en español o inglés ([local]):
+     * «Skrzat.Nowy.poczatek.2025.P.WEB-DLRip» es la copia polaca de «Pixie» aunque no diga el idioma.
+     */
+    fun hasOnlyOriginalTitle(release: String, original: String, local: List<String>): Boolean {
+        val originalKey = key(words(original))
+        val releaseKey = key(words(showPart(release)))
+        // Un título que no usa el alfabeto latino se queda sin letras: no se puede comparar.
+        if (originalKey.length < 3 || releaseKey != originalKey) return false
+        return titleKeys(local).none { it.startsWith(releaseKey) }
+    }
+
     private const val SHORT_NAME = 5
 
     internal fun showPart(release: String): String {

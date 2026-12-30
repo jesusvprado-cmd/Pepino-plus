@@ -69,6 +69,25 @@ class PlayerViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
+    private var openedSessions = 0
+    private var closedSessions = 0
+
+    @Test
+    fun `each player has its own remote session and leaves none open`() = runBlocking {
+        val viewModel = fixture(FakePlayers(Tracks.EMPTY), flowOf(40), SubtitlePreference.OFF).viewModel
+        viewModel.start()
+        yield()
+        assertEquals(1 to 0, openedSessions to closedSessions)
+
+        viewModel.onStop()
+        assertEquals(1 to 1, openedSessions to closedSessions)
+
+        viewModel.onStart()
+        yield()
+        viewModel.onStop()
+        assertEquals(2 to 2, openedSessions to closedSessions)
+    }
+
     @Test
     fun `player creation does not finish after lifecycle stops`() = runBlocking {
         val allowSettingsRead = CompletableDeferred<Unit>()
@@ -383,6 +402,12 @@ class PlayerViewModelTest {
         next: NextEpisode? = null,
         media: PlaybackMedia = PlaybackMedia(MediaType.MOVIE, "tt1", "Movie", "Movie", 2020),
     ): Fixture {
+        val sessions = mockk<PlaybackSessions> {
+            every { open(any(), any(), any()) } answers {
+                openedSessions++
+                { closedSessions++ }
+            }
+        }
         val policy = PlaybackPolicy.automatic(512L * 1024 * 1024)
         val media3Factory = mockk<Media3Factory>()
         every { media3Factory.createPlayer(any(), any()) } answers { players.create() }
@@ -457,6 +482,7 @@ class PlayerViewModelTest {
                 trackMemory = mockk(relaxed = true),
                 texts = mockk<Texts>(relaxed = true),
                 rejections = mockk(relaxed = true),
+                sessions = sessions,
             ),
         )
     }

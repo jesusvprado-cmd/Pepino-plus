@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.os.Handler
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
@@ -87,6 +88,14 @@ class Media3Factory @Inject constructor(
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, LenientExtractorsFactory()))
+            // Pide el sonido a Android: lo que suene en otra app se calla, y si otra lo pide, se pausa. Sin
+            // setHandleAudioBecomingNoisy: ese aviso también salta con el HDMI, que se corta al cambiar los Hz de la tele.
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                /* handleAudioFocus= */ true,
+            )
+            .setSeekBackIncrementMs(REMOTE_SEEK_MS)
+            .setSeekForwardIncrementMs(REMOTE_SEEK_MS)
             .build()
             .also { if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) it.addAnalyticsListener(EventLogger()) }
     }
@@ -111,6 +120,9 @@ private fun hasDigitalAudioOutput(context: Context): Boolean {
         audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in digital }
     }.getOrDefault(true)
 }
+
+/** Atrás/adelante pedido desde el móvil: lo mismo que un toque de ◀ ▶. */
+private const val REMOTE_SEEK_MS = 10_000L
 
 /** AudioDeviceInfo.TYPE_HDMI_EARC (Android 12); el valor a mano porque la app empieza en Android 8. */
 private const val TYPE_HDMI_EARC = 29

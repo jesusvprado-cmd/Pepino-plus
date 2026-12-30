@@ -52,6 +52,10 @@ class SearchViewModel @Inject constructor(
         _notice.value = null
     }
 
+    fun showNotice(message: String) {
+        _notice.value = message
+    }
+
     /** Perfil infantil: pide a un adulto un título bloqueado. */
     fun requestTitle(item: CatalogItem) {
         requests.request(item)

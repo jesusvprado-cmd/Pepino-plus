@@ -71,4 +71,9 @@
     <string name="home_section_new_shows">Novedades series</string>
     <string name="home_section_top_movies">Películas top</string>
     <string name="home_section_top_shows">Series top</string>
+    <string name="home_voice_search">Buscar por voz</string>
+    <string name="home_voice_listening">Te escucho…</string>
+    <string name="home_voice_not_heard">No te he entendido. Prueba otra vez.</string>
+    <string name="home_voice_no_permission">Para buscar por voz, permite el micrófono a Pepino+ en los ajustes de la tele.</string>
+    <string name="home_voice_unavailable">Ahora no se puede buscar por voz. Prueba en un rato.</string>
 </resources>

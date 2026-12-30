@@ -120,7 +120,7 @@
     <string name="data_rd_file_selection_rejected">Real-Debrid rejected the file selection (HTTP %1$d)</string>
     <string name="data_season_name">Season %1$d</string>
     <string name="data_episode_name">Episode %1$d</string>
-    <string name="data_imdb_id_missing">Couldn\'t find the IMDb id for “%1$s”</string>
+    <string name="data_no_sources_yet">“%1$s” has no sources yet</string>
     <string name="data_provider_unavailable">%1$s isn\'t responding right now. Try again later.</string>
     <string name="data_debrid_key_missing">%1$s key missing. Add it in Settings (gear, top right).</string>
 </resources>

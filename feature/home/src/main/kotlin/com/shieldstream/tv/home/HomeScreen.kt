@@ -954,6 +954,7 @@ private fun metaFacts(item: CatalogItem): List<String> {
     val note = when (releaseWindowOf(item)) {
         com.shieldstream.tv.model.ReleaseWindow.IN_CINEMAS -> localizedStringResource(StringsR.string.poster_in_cinemas_only)
         com.shieldstream.tv.model.ReleaseWindow.UPCOMING -> localizedStringResource(StringsR.string.poster_coming_soon)
+        com.shieldstream.tv.model.ReleaseWindow.NO_SOURCES -> localizedStringResource(StringsR.string.poster_no_sources)
         else -> null
     }
     return buildList {

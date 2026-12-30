@@ -96,6 +96,7 @@
     <string name="coming_soon">COMING SOON</string>
     <string name="poster_in_cinemas_only">In cinemas only</string>
     <string name="poster_coming_soon">Coming soon</string>
+    <string name="poster_no_sources">No sources</string>
     <plurals name="poster_new_episodes">
         <item quantity="one">NEW</item>
         <item quantity="other">%1$d NEW</item>

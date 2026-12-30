@@ -154,6 +154,15 @@ fun SearchScreen(
         if (!backOnCard) runCatching { firstKey.requestFocus() }
     }
 
+    val voiceProblems = mapOf(
+        VoiceProblem.NOT_HEARD to localizedStringResource(StringsR.string.home_voice_not_heard),
+        VoiceProblem.NO_PERMISSION to localizedStringResource(StringsR.string.home_voice_no_permission),
+        VoiceProblem.UNAVAILABLE to localizedStringResource(StringsR.string.home_voice_unavailable),
+    )
+    // Busca igual que lo tecleado: en un perfil infantil, con sus mismos límites.
+    val voiceButton = rememberVoiceSearch(onText = viewModel::setQuery, onProblem = { viewModel.showNotice(voiceProblems.getValue(it)) })
+    val listening = voiceButton?.voice?.listening == true
+
     val keyboard = LocalSoftwareKeyboardController.current
     val fieldRequester = remember { FocusRequester() }
     var systemKeyboard by remember { mutableStateOf(false) }
@@ -201,12 +210,12 @@ fun SearchScreen(
                     .drawBehind {
                         val line = 1.dp.toPx()
                         drawRect(
-                            if (systemKeyboard) FocusStyle.Content else Color.White.copy(alpha = 0.25f),
+                            if (systemKeyboard || listening) FocusStyle.Content else Color.White.copy(alpha = 0.25f),
                             topLeft = Offset(0f, size.height - line),
                             size = Size(size.width, line),
                         )
                     }
-                    .padding(horizontal = 14.dp),
+                    .padding(start = 14.dp, end = if (voiceButton == null) 14.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(AppIcons.Search, contentDescription = null, tint = AppColors.TextSecondary)
@@ -219,7 +228,8 @@ fun SearchScreen(
                             viewModel.setQuery(it.text.replace("\n", ""))
                         },
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White),
+                        // Mientras escucha, en su sitio se lee lo que va entendiendo.
+                        textStyle = MaterialTheme.typography.titleMedium.copy(color = if (listening) Color.Transparent else Color.White),
                         cursorBrush = SolidColor(Color.White),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { closeSystemKeyboard() }, onDone = { closeSystemKeyboard() }),
@@ -235,14 +245,24 @@ fun SearchScreen(
                             }
                             .onFocusChanged { if (!it.isFocused && systemKeyboard) systemKeyboard = false },
                     )
-                    if (query.isEmpty()) {
+                    if (query.isEmpty() || listening) {
+                        val heard = voiceButton?.voice?.partial.orEmpty()
                         Text(
-                            text = localizedStringResource(StringsR.string.home_search),
-                            color = AppColors.TextTertiary,
+                            text = when {
+                                !listening -> localizedStringResource(StringsR.string.home_search)
+                                else -> heard.ifEmpty { localizedStringResource(StringsR.string.home_voice_listening) }
+                            },
+                            color = if (listening && heard.isNotEmpty()) Color.White else AppColors.TextTertiary,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                }
+                // Encima de la «G». Solo en las teles con servicio de voz.
+                voiceButton?.let { button ->
+                    KeyButton(onClick = button.onClick, width = 44.dp, color = if (listening) FocusStyle.Content else Color.White) {
+                        Icon(LineIcons.Mic, contentDescription = localizedStringResource(StringsR.string.home_voice_search), tint = it, modifier = Modifier.size(24.dp))
                     }
                 }
             }

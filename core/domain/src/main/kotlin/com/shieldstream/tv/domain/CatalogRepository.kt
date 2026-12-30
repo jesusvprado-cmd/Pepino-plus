@@ -42,6 +42,9 @@ interface CatalogRepository {
 
     suspend fun getDetails(item: CatalogItem): CatalogDetails
 
+    /** ¿Tiene ya la película (id de TMDB) alguna fuente que se pueda ofrecer? Null si no se pudo mirar. */
+    suspend fun hasUsableLinks(movieId: Int): Boolean? = null
+
     suspend fun getItem(type: MediaType, id: String): CatalogItem?
 
     /** Películas de una saga (colección de TMDB) por orden de estreno. */

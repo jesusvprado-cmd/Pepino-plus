@@ -71,4 +71,9 @@
     <string name="home_section_new_shows">New shows</string>
     <string name="home_section_top_movies">Top movies</string>
     <string name="home_section_top_shows">Top shows</string>
+    <string name="home_voice_search">Voice search</string>
+    <string name="home_voice_listening">Listening…</string>
+    <string name="home_voice_not_heard">I didn\'t catch that. Try again.</string>
+    <string name="home_voice_no_permission">To search by voice, allow Pepino+ to use the microphone in the TV settings.</string>
+    <string name="home_voice_unavailable">Voice search isn\'t available right now. Try again later.</string>
 </resources>

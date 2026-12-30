@@ -35,6 +35,8 @@ data class PlaybackRequest(
     val manualPick: Boolean = false,
     /** Logo del título (TMDB) para la cabecera del reproductor, como en Prime; sin él se escribe el título. */
     val logoUrl: String? = null,
+    /** Carátula para el mando del móvil. */
+    val posterUrl: String? = null,
 )
 
 private const val SLEEP_TIMER_GRACE_MS = 2 * 60_000L
@@ -103,7 +105,8 @@ class SelectedContentHolder {
         requestedAtNs: Long = System.nanoTime(),
         manualPick: Boolean = false,
         logoUrl: String? = null,
+        posterUrl: String? = null,
     ) {
-        _playback.value = PlaybackRequest(sources, label, progressKey, fromStart, media, next, requestedAtNs, manualPick, logoUrl)
+        _playback.value = PlaybackRequest(sources, label, progressKey, fromStart, media, next, requestedAtNs, manualPick, logoUrl, posterUrl)
     }
 }

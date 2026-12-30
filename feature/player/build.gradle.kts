@@ -50,6 +50,7 @@ dependencies {
     implementation(libs.coil.compose) // logo del título en la cabecera
 
     implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session) // Asistente y mando del móvil
     implementation(libs.media3.ui)
     implementation(libs.media3.common)
     implementation(libs.media3.transformer) // miniaturas al buscar (ExperimentalFrameExtractor)

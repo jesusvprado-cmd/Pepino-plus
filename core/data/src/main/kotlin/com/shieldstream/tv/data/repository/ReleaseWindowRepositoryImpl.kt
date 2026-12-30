@@ -33,6 +33,8 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
     @ApplicationContext context: Context,
     private val tmdb: TmdbApi,
     private val store: TokenStore,
+    // Con Provider: el catálogo también usa este repositorio.
+    private val catalog: javax.inject.Provider<com.shieldstream.tv.domain.CatalogRepository>,
 ) : ReleaseWindowRepository {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -87,13 +89,28 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
                     val aired = show.last_episode_to_air != null || (first != null && !first.isAfter(today))
                     if (aired) ReleaseWindow.AVAILABLE else ReleaseWindow.UPCOMING
                 } else {
-                    val dto = tmdb.movieReleaseDates(id, key)
-                    val dates = dto.results.flatMap { country ->
+                    // En la misma consulta, las fechas y si tiene ficha en IMDb.
+                    val dto = tmdb.movieDetails(id, key, append = "release_dates")
+                    val dates = dto.release_dates?.results.orEmpty().flatMap { country ->
                         country.release_dates.map {
-                            ReleaseDateEntry(it.type, parseDate(it.release_date), festival = it.note.contains("fest", ignoreCase = true))
+                            ReleaseDateEntry(it.type, parseDate(it.release_date), festival = it.note.contains("fest", ignoreCase = true), country = country.iso_3166_1)
                         }
                     }
-                    ReleaseWindows.classify(dates, LocalDate.now())
+                    val today = LocalDate.now()
+                    val hasImdb = !dto.imdb_id.isNullOrBlank()
+                    if (hasImdb && ReleaseWindows.isGuess(dates, today)) {
+                        when (catalog.get().hasUsableLinks(id)) {
+                            true -> ReleaseWindow.AVAILABLE
+                            false -> ReleaseWindows.withoutSources(dates, today)
+                            // No se pudo mirar: a color por ahora y sin guardarlo, para volver a probar.
+                            null -> {
+                                _windows.update { it + (movieId to ReleaseWindow.AVAILABLE) }
+                                return@withPermit ReleaseWindow.AVAILABLE
+                            }
+                        }
+                    } else {
+                        ReleaseWindows.classify(dates, today, hasImdb)
+                    }
                 }
                 val now = System.currentTimeMillis()
                 checkedAt[movieId] = now
@@ -113,7 +130,8 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
 
     private companion object {
         // v2: los festivales ya no cuentan como cines; lo guardado antes como «disponible» se vuelve a mirar.
-        const val PREFS = "release_windows_v2"
+        // v3: sin ficha en IMDb o con la salida digital en un festival tampoco hay fuentes.
+        const val PREFS = "release_windows_v3"
         const val TV_PREFIX = "tv_"
         const val CONCURRENCY = 3
         const val RECHECK_MS = 12L * 60 * 60 * 1000

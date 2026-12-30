@@ -190,6 +190,8 @@ class CatalogRepositoryImpl @Inject constructor(
      * [strict]: la película sigue en cines según TMDB; entonces solo cuentan los enlaces que dicen de dónde salen
      * (WEB-DL, BluRay…): los que solo ponen «1080p» son grabaciones de cine con la etiqueta cambiada (Doomsday).
      */
+    override suspend fun hasUsableLinks(movieId: Int): Boolean? = hasGoodMovieLinks(movieId, strict = false)
+
     private suspend fun hasGoodMovieLinks(tmdbId: Int, strict: Boolean): Boolean? = runCatching {
         val d = tmdb.movieDetails(tmdbId, key, append = "")
         val imdb = d.imdb_id?.takeIf { it.startsWith("tt") } ?: return@runCatching false
@@ -207,6 +209,7 @@ class CatalogRepositoryImpl @Inject constructor(
         val good = torrentio.streams("movie", imdb).streams
             .withoutOtherShows(item, checkRecentMovies = true)
             .mapNotNull { it.toStreamSource(item) }
+            .withoutForeignCopies(item)
             .filterNot { s -> item.year?.let { UnwantedSources.isOtherYear(s, it, listOfNotNull(d.title, d.original_title)) } ?: false }
             .count { !UnwantedSources.isUnwanted(it) && (!strict || UnwantedSources.saysHomeRelease(it)) }
         Log.i("Catalog", "Portada: ${d.title} tiene $good enlaces buenos (estricto=$strict)")
@@ -282,7 +285,8 @@ class CatalogRepositoryImpl @Inject constructor(
             RowSpec("now_playing", texts.get(StringsR.string.data_now_in_theaters)) { page -> tmdb.nowPlayingMovies(key, page = page).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() } },
             // Películas que ya se pueden ver en casa (estreno digital o en disco) en los últimos meses.
             RowSpec("new_movies", texts.get(StringsR.string.home_section_new_movies)) { page ->
-                tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results.filterNot { it.isUnwantedOrigin }.map { it.toCatalogItem() }
+                // Con [watchable]: la salida digital puede ser solo en otro país y no haber fuentes.
+                watchable(tmdb.discoverMovieQuery(key, newMoviesQuery(page, today)).results)
             },
             // Series que han empezado en los últimos meses.
             RowSpec("new_tv", texts.get(StringsR.string.home_section_new_shows)) { page ->
@@ -565,7 +569,8 @@ class CatalogRepositoryImpl @Inject constructor(
         val providers = SourceProvider.entries.filter {
             it in enabled && (it != SourceProvider.AIOSTREAMS || aioConfigured)
         }
-        val imdbId = item.imdbId ?: resolveImdb(item) ?: error(texts.get(StringsR.string.data_imdb_id_missing, item.title))
+        val imdbId = item.imdbId?.takeIf { it.isNotBlank() } ?: resolveImdb(item)
+            ?: throw com.shieldstream.tv.domain.NoSourcesYetException(texts.get(StringsR.string.data_no_sources_yet, item.title))
         val (type, streamId) = if (item.type == MediaType.TV) {
             val ep = episode ?: error(texts.get(StringsR.string.data_pick_an_episode))
             "series" to "$imdbId:${ep.season}:${ep.number}"
@@ -598,7 +603,7 @@ class CatalogRepositoryImpl @Inject constructor(
             providers.map { p ->
                 launch {
                     val r = try {
-                        Result.success(withTimeout(PROVIDER_TIMEOUT_MS) { providerStreams(p, item, type, streamId, episode) })
+                        Result.success(withTimeout(PROVIDER_TIMEOUT_MS) { providerStreams(p, item, type, streamId, episode).withoutForeignCopies(item) })
                     } catch (e: TimeoutCancellationException) {
                         Result.failure(e)
                     } catch (e: CancellationException) {
@@ -933,6 +938,7 @@ class CatalogRepositoryImpl @Inject constructor(
                 }.let { englishTitle(it.translations) ?: it.original_name }
             } else {
                 tmdb.movieDetails(id, key).also { d ->
+                    d.original_title?.takeIf { d.original_language != null && d.original_language !in KEPT_LANGUAGES }?.let { foreignTitles[item.key] = it }
                     showTitles[item.key] = buildList {
                         add(item.title); add(d.title); d.original_title?.let(::add)
                         d.translations?.translations.orEmpty()
@@ -946,6 +952,21 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     private val animeSeasons = java.util.concurrent.ConcurrentHashMap<String, Map<Int, Int>>()
+
+    /** Título original de las películas que no son españolas ni en inglés, para [withoutForeignCopies]. */
+    private val foreignTitles = ConcurrentHashMap<String, String>()
+
+    /**
+     * Fuera las copias en el idioma original de una película extranjera: solo se quieren en español o inglés. Si la
+     * release no dice el idioma se da por inglesa, salvo que lleve nada más que el título original.
+     */
+    private suspend fun List<StreamSource>.withoutForeignCopies(item: CatalogItem): List<StreamSource> {
+        if (item.type != MediaType.MOVIE || isEmpty()) return this
+        val titles = showTitlesFor(item)
+        // Si aquí se llama igual que en su país, el nombre no dice nada del idioma.
+        val original = foreignTitles[item.key]?.takeIf { it != item.title } ?: return this
+        return filterNot { UnwantedSources.saysNoLanguage(it) && ShowNameFilter.hasOnlyOriginalTitle(it.title, original, titles - original) }
+    }
 
     private val showTitles = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
@@ -1052,13 +1073,9 @@ class CatalogRepositoryImpl @Inject constructor(
 
     private suspend fun resolveImdb(item: CatalogItem): String? {
         val numericId = item.id.toIntOrNull() ?: return null
-        return runCatching {
-            if (item.type == MediaType.TV) {
-                tmdb.tvExternalIds(numericId, key).imdb_id
-            } else {
-                tmdb.movieExternalIds(numericId, key).imdb_id
-            }
-        }.getOrNull()
+        // Si falla la red, que se diga eso: antes parecía que el título no tenía ficha en IMDb.
+        val ids = if (item.type == MediaType.TV) tmdb.tvExternalIds(numericId, key) else tmdb.movieExternalIds(numericId, key)
+        return ids.imdb_id?.takeIf { it.isNotBlank() }
     }
 
     private fun englishTitle(t: TmdbTranslationsDto?): String? =
@@ -1172,6 +1189,9 @@ class CatalogRepositoryImpl @Inject constructor(
             "coreano" to "KO", "korean" to "KO", "catalán" to "CA", "catalan" to "CA",
         )
         val SEEDERS_REGEX = Regex("👤\\s*(\\d+)")
+        /** Español, inglés y las demás lenguas de España: su título original no delata una copia en otro idioma. */
+        val KEPT_LANGUAGES = setOf("es", "en", "ca", "gl", "eu")
+
         /** Webs españolas de Torrentio: las busca por título, no por id de IMDb. */
         val SPANISH_SITE = Regex("⚙️\\s*(MejorTorrent|Wolfmax4k|Cinecalidad)", RegexOption.IGNORE_CASE)
         /** Torrentio limitado a las webs españolas, con el castellano delante. */
