@@ -241,11 +241,14 @@ private fun ProfileTile(profile: Profile, manage: Boolean, onClick: () -> Unit, 
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
-        if (profile.traktUser != null || profile.kids || profile.locked) {
+        // Trakt: verde si está conectado y gris apagado si no. En los infantiles solo sale si está conectado.
+        val traktLinked = profile.traktUser != null
+        val showTrakt = traktLinked || !profile.kids
+        if (showTrakt || profile.kids || profile.locked) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (profile.traktUser != null) {
-                    // Green reads as "linked/OK" here; Trakt's brand red looked like a warning.
-                    Text("Trakt ✓", color = AppColors.Success.copy(alpha = if (focused) 1f else 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (showTrakt) {
+                    val traktColor = if (traktLinked) AppColors.Success else Color.White.copy(alpha = 0.4f)
+                    Text("Trakt", color = traktColor.copy(alpha = traktColor.alpha * if (focused) 1f else 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 if (profile.kids) {
                     Text(localizedStringResource(StringsR.string.settings_kids), color = Color(0xFF56CCF2).copy(alpha = if (focused) 1f else 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
