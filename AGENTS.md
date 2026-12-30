@@ -491,6 +491,15 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - Preserve the order of clickable/focus handling before scaling in `PosterCard`; changing it caused vertical list jumps.
 - Use explicit focus requesters/properties where geometric focus chooses the wrong TV destination. Test Back, held Up/Down, and returning from Details/player.
 
+### R8 (release and benchmark builds)
+
+- Release is minified and resource-shrunk with R8, without obfuscation; rules live in `app/proguard-rules.pro`. Anything
+  created by name (reflection, JNI) needs a keep rule **with its constructor**: `-keep class X` alone does not keep it.
+  The first attempt crashed on start because WorkManager's Room database had lost its constructor.
+- Unit tests do not run minified code. After adding a library or reflection, install `:app:assembleBenchmark` (separate
+  package, `.debug` suffix) on a TV before publishing, and check `app/build/outputs/mapping/benchmark/usage.txt`.
+- Never relax the Tink/`security.crypto` rules: if the key store cannot be opened, `TokenStore` rebuilds it empty.
+
 ### Storage
 
 - The image disk cache is 150 MB on every device (`DeviceProfile.imageDiskCacheBytes`; it was 512 MB outside the Nokia

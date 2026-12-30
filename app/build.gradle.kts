@@ -86,8 +86,10 @@ android {
             manifestPlaceholders["appLabel"] = "Pepino+ (pruebas)"
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8: quita el código y los recursos que no se usan y optimiza el resto (ver proguard-rules.pro).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (signingPass != null) signingConfigs.getByName("release") else null
         }
         // Release-like performance testing without touching the stable app or enabling self-updates.
