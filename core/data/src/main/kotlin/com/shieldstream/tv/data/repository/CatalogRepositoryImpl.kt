@@ -235,7 +235,7 @@ class CatalogRepositoryImpl @Inject constructor(
         // Películas y Series ya no tienen piso de abajo, y el perfil infantil no ve estos apartados.
         if (kids || filter != HomeFilter.ALL) return emptyList()
         val pages = ((maxItems + TMDB_PAGE_SIZE - 1) / TMDB_PAGE_SIZE).coerceIn(1, MAX_HOME_PAGES)
-        return cachedRows("home5_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
+        return cachedRows("home6_${filter.name}_p$pages") { loadHome(homeRows(), pages) }
     }
 
     private suspend fun loadHome(specs: List<RowSpec>, pages: Int): List<CatalogRow> = coroutineScope {

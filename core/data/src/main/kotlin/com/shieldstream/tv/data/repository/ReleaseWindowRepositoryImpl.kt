@@ -131,7 +131,8 @@ class ReleaseWindowRepositoryImpl @Inject constructor(
     private companion object {
         // v2: los festivales ya no cuentan como cines; lo guardado antes como «disponible» se vuelve a mirar.
         // v3: sin ficha en IMDb o con la salida digital en un festival tampoco hay fuentes.
-        const val PREFS = "release_windows_v3"
+        // v4: lo que está ahora en los cines de España se comprueba siempre.
+        const val PREFS = "release_windows_v4"
         const val TV_PREFIX = "tv_"
         const val CONCURRENCY = 3
         const val RECHECK_MS = 12L * 60 * 60 * 1000

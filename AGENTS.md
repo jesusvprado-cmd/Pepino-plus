@@ -312,13 +312,14 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   page never counts as available, because no provider can find it: «Solo en cines» if it reached a cinema in the last 180
   days, «Sin fuentes» otherwise; its Details says «… todavía no tiene fuentes». When the dates only suggest it is available
   (`ReleaseWindows.isGuess`: under 3 years old and no home release in Spain or an English-speaking country, e.g. only on
-  Netflix Poland) the real links are checked (`CatalogRepository.hasUsableLinks`). Asked only for the posters on screen
+  Netflix Poland) the real links are checked (`CatalogRepository.hasUsableLinks`), and always for anything shown in a Spanish cinema or festival in the last 180 days,
+  however old. Asked only for the posters on screen
   (`ReleaseWindowRepository`, 3 at a time, saved; non-available rechecked after 12 h) and handed to `PosterCard` through
   `LocalReleaseWindows`.
 - Series with no episode aired yet get the same grey poster and «Próximamente» (`ReleaseWindowRepository` key
   `tv_<id>`, from TMDB TV details: no `last_episode_to_air` and first air date in the future or unknown).
-- Turkish and Indian films and series (`isUnwantedOrigin` on the TMDB DTOs: original language `tr` or country TR; an
-  Indian language, or India as the only country, so English co-productions stay) are dropped from every TMDB list for
+- Turkish, Indian and Nepali films and series (`isUnwantedOrigin` on the TMDB DTOs: original language `tr` or country TR; an
+  Indian language or Nepali, or India or Nepal as the only country, so English co-productions stay) are dropped from every TMDB list for
   all profiles (owner's request): rows, categories, billboard, search, a person's credits. Titles already in
   Seguir viendo or Mi lista are left alone.
 - «Nuevos episodios» in Inicio uses clean posters (no «8 EPISODIOS NUEVOS» label, no episode text on the image): the

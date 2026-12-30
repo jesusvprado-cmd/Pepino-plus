@@ -2,15 +2,15 @@ package com.shieldstream.tv.network.dto
 
 import kotlinx.serialization.Serializable
 
-/** Idiomas de la India: con el idioma basta, porque las listas de películas de TMDB no traen el país. */
-private val INDIAN_LANGUAGES = setOf("hi", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu", "or", "as")
+/** Idiomas de la India y el nepalí: con el idioma basta, porque las listas de películas de TMDB no traen el país. */
+private val INDIAN_LANGUAGES = setOf("hi", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu", "or", "as", "ne")
 
 /**
  * Turca (idioma original o país) o india (idioma, o solo de la India: una película en inglés hecha a medias con otro país
- * se queda).
+ * se queda) o nepalí, con la misma regla.
  */
 internal fun isUnwantedOrigin(language: String?, countries: List<String>): Boolean =
-    language == "tr" || "TR" in countries || language in INDIAN_LANGUAGES || countries.singleOrNull() == "IN"
+    language == "tr" || "TR" in countries || language in INDIAN_LANGUAGES || countries.singleOrNull() in setOf("IN", "NP")
 
 @Serializable
 data class TmdbPaginated<T>(

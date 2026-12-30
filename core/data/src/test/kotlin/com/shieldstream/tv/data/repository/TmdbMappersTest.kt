@@ -120,6 +120,8 @@ class TmdbMappersTest {
     fun `los títulos indios se reconocen por idioma o país, no las coproducciones en inglés`() {
         org.junit.Assert.assertTrue(TmdbTvDto(original_language = "hi", origin_country = listOf("IN")).isUnwantedOrigin)
         org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "te").isUnwantedOrigin)
+        org.junit.Assert.assertTrue(TmdbMovieDto(original_language = "ne").isUnwantedOrigin)
+        org.junit.Assert.assertFalse(TmdbMovieDto(original_language = "en", origin_country = emptyList()).isUnwantedOrigin)
         org.junit.Assert.assertTrue(TmdbSearchResultDto(original_language = "en", origin_country = listOf("IN")).isUnwantedOrigin)
         org.junit.Assert.assertFalse(TmdbMovieDto(original_language = "en", origin_country = listOf("GB", "IN")).isUnwantedOrigin)
     }

@@ -33,11 +33,14 @@ object ReleaseWindows {
      * Las fechas dicen «disponible», pero es una suposición y hay que mirar si de verdad hay fuentes: han pasado los
      * [CINEMA_DAYS] días sin que conste una salida en casa, o solo consta en otro país («Pixie», en el Netflix de
      * Polonia; un documental eslovaco, estrenado allí hace año y medio). Con salida en España o en un país de habla
-     * inglesa no se duda, ni con las de hace más de [DOUBT_DAYS] días, que serían demasiadas preguntas.
+     * inglesa no se duda, ni con las de hace más de [DOUBT_DAYS] días, que serían demasiadas preguntas. Lo que ha pasado
+     * hace poco por un cine o un festival de España (lo que sale en «En cines») se mira siempre, tenga los años que
+     * tenga («Emiliana Gat-alana», de 2023).
      */
     fun isGuess(dates: List<ReleaseDateEntry>, today: LocalDate): Boolean {
         if (byDates(dates, today) != ReleaseWindow.AVAILABLE) return false
         val past = dates.filter { it.date != null && !it.date.isAfter(today) }
+        if (past.any { it.country == "ES" && it.type in CINEMA_TYPES && !it.date!!.plusDays(CINEMA_DAYS).isBefore(today) }) return true
         if (past.any { it.type in HOME_TYPES && !it.festival && it.country in SURE_COUNTRIES }) return false
         val first = past.mapNotNull { it.date }.minOrNull() ?: return true
         return !first.plusDays(DOUBT_DAYS).isBefore(today)

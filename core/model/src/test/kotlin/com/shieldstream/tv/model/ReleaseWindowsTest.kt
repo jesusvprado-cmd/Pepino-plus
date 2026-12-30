@@ -56,9 +56,22 @@ class ReleaseWindowsTest {
         assertTrue(ReleaseWindows.isGuess(hlasLesa, today))
         assertEquals(ReleaseWindow.NO_SOURCES, ReleaseWindows.withoutSources(hlasLesa, today))
 
-        assertFalse(ReleaseWindows.isGuess(pixie + d(4, "2026-11-01").copy(country = "US"), today))
+        assertFalse(ReleaseWindows.isGuess(listOf(d(3, "2025-09-19"), d(4, "2026-11-01").copy(country = "US")), today))
         assertFalse(ReleaseWindows.isGuess(listOf(d(3, "1999-05-01")), today))
         assertFalse(ReleaseWindows.isGuess(listOf(d(3, "2026-12-01")), today))
+    }
+
+    @Test
+    fun `whatever is now in Spanish cinemas is always checked, even an old film`() {
+        // «Emiliana Gat-alana»: de 2023, y ahora en un festival de Barcelona.
+        val emiliana = listOf(
+            d(3, "2023-11-07").copy(country = "ES"),
+            ReleaseDateEntry(3, LocalDate.parse("2026-12-05"), festival = true, country = "ES"),
+        )
+        assertTrue(ReleaseWindows.isGuess(emiliana, today))
+        assertEquals(ReleaseWindow.NO_SOURCES, ReleaseWindows.withoutSources(emiliana, today))
+        assertTrue(ReleaseWindows.isGuess(listOf(d(4, "2025-01-01").copy(country = "US"), d(3, "2026-12-05").copy(country = "ES")), today))
+        assertFalse(ReleaseWindows.isGuess(listOf(d(3, "2023-11-07").copy(country = "ES")), today))
     }
 
     @Test
