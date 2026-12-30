@@ -288,8 +288,8 @@ private fun DetailsScrims() {
     }
 }
 
-/** Tras esto, la rueda de carga de la ficha. */
-private const val SPINNER_DELAY_MS = 500L
+/** Tras esto, la rueda de carga de la ficha (con 500 ms asomaba un instante en las series). */
+private const val SPINNER_DELAY_MS = 1_200L
 
 /** Lo más que espera la ficha, ya con sus datos, a la imagen, el logo, la saga y los episodios antes de enseñarse. */
 private const val REVEAL_MAX_MS = 400L
