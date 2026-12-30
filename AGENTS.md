@@ -196,7 +196,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   Episode cards always show their duration under the title, never «Quedan X min» (it would repeat the line above).
 - Details Sources: providers and sources are clean rows (no grey bands, no bold), the pill only under the cursor. The
   panel has no box (like «Más»), is 480 dp wide on the right over `SourcesMenuScrim` and has no title (you just pressed «Fuentes»): only «Mostrar todas» and «Solo en español» as
-  plain words (pill only under the cursor, ✓ when on), the episode («T1:E3 · Name», grey) on the left for series, and
+  plain words (pill only under the cursor; «Solo en español» green when on, grey when off, no ✓), the episode («T1:E3 · Name», grey) on the left for series, and
   the list. Each source is one line («1080p DD+ 4.5 GB EN · ES · 38 semillas ⚡»; a Stremio addon's name goes last) and the
   file name shows only under the one with the cursor. The size of each source has the same size and weight as its languages («ES», «EN · ES»).
   No «Mantén OK en una fuente para descartarla» and no «59 visibles · 84 en total». No chevron. A cached source shows a thin line bolt (`LineIcons.Bolt`, 18 dp,

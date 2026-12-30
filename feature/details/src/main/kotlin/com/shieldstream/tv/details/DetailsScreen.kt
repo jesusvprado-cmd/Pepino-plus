@@ -2093,8 +2093,9 @@ private fun SourcesPanel(
 @Composable
 private fun SpanishOnlyChip(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SourcePanelChip(
-        text = if (enabled) "✓ " + localizedStringResource(StringsR.string.details_spanish_only) else localizedStringResource(StringsR.string.details_spanish_only),
+        text = localizedStringResource(StringsR.string.details_spanish_only),
         highlighted = enabled,
+        toggle = true,
         onClick = onClick,
         modifier = modifier,
     )
@@ -2112,12 +2113,24 @@ private fun ShowAllChip(showAll: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SourcePanelChip(text: String, @Suppress("UNUSED_PARAMETER") highlighted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SourcePanelChip(
+    text: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Se enciende y se apaga: verde encendido y gris apagado. Apagado, con el cursor va en blanco, no en verde. */
+    toggle: Boolean = false,
+) {
     var focused by remember { mutableStateOf(false) }
     Text(
         text = text,
-        color = if (focused) FocusStyle.Content else Color.White,
-        // Sin globo ni negrita sin el cursor (antes siempre un globo gris): activado lo dice el ✓ o el texto.
+        color = when {
+            toggle && highlighted -> if (focused) FocusStyle.Content else AppColors.Success
+            toggle -> if (focused) Color.White else AppColors.TextTertiary
+            focused -> FocusStyle.Content
+            else -> Color.White
+        },
+        // Sin globo ni negrita sin el cursor (antes siempre un globo gris): activado lo dice el color o el texto.
         style = MaterialTheme.typography.bodyMedium,
         modifier = modifier
             .background(if (focused) FocusStyle.Fill else Color.Transparent, RoundedCornerShape(50))
