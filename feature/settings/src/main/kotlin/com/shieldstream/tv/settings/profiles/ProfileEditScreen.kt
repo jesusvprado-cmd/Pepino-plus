@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shieldstream.tv.model.Category
@@ -274,7 +275,11 @@ fun ProfileEditScreen(
     if (creatingPin) {
         val profileName = profile.name.ifBlank { localizedStringResource(StringsR.string.settings_this_profile) }
         val pinMismatchMessage = localizedStringResource(StringsR.string.settings_they_don_t_match_enter_the_new)
+        // Guardar el PIN tarda medio segundo: el cuadro se cierra al terminar, para no poder dar a Guardar sin él.
+        val pinScope = androidx.compose.runtime.rememberCoroutineScope()
+        var savingPin by remember { mutableStateOf(false) }
         PinDialog(
+            enabled = !savingPin,
             title = if (firstPin == null) localizedStringResource(StringsR.string.settings_new_pin) else localizedStringResource(StringsR.string.settings_repeat_the_pin),
             subtitle = localizedStringResource(StringsR.string.settings_pin_digits_for, profileName),
             error = pinError,
@@ -286,9 +291,12 @@ fun ProfileEditScreen(
                         pinError = null
                     }
                     first == pin -> {
-                        viewModel.setPin(pin)
-                        creatingPin = false
-                        firstPin = null
+                        savingPin = true
+                        pinScope.launch {
+                            viewModel.setPin(pin)
+                            creatingPin = false
+                            firstPin = null
+                        }
                     }
                     else -> {
                         firstPin = null

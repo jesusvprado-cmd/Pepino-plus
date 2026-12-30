@@ -51,6 +51,8 @@ fun PinDialog(
     error: String?,
     onPin: (String) -> Unit,
     onDismiss: () -> Unit,
+    /** False mientras se comprueba el PIN o hay que esperar: las cifras no hacen nada; ✕ y Atrás, sí. */
+    enabled: Boolean = true,
 ) {
     var pin by remember { mutableStateOf("") }
     val firstKey = remember { FocusRequester() }
@@ -62,7 +64,7 @@ fun PinDialog(
     }
     LaunchedEffect(error) { if (error != null) pin = "" }
     fun type(d: Char) {
-        if (pin.length >= ProfilePin.LENGTH) return
+        if (!enabled || pin.length >= ProfilePin.LENGTH) return
         pin += d
         if (pin.length == ProfilePin.LENGTH) {
             val done = pin

@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import com.shieldstream.tv.domain.EpisodeTarget
 import com.shieldstream.tv.model.MediaType
+import com.shieldstream.tv.model.Profile
+import com.shieldstream.tv.model.WatchProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -59,6 +61,43 @@ class WatchNextDeepLinkTest {
         )
 
         assertNull(parseWatchNextRequest(intent))
+    }
+
+    @Test
+    fun `ignores the old intent when reopened from recents`() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("shieldstream://resume/movie/603?profile=default"))
+            .addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+
+        assertNull(parseWatchNextRequest(intent))
+    }
+
+    @Test
+    fun `closes any screen opened over home but waits on the entry screens`() {
+        listOf("details", "player", "settings", "downloads", "person/{id}", "addons", "profile_edit/{id}").forEach {
+            assertEquals(it, true, watchNextInterrupts(it))
+        }
+        listOf(null, "main", "setup", "phone_setup", "profiles", "profile_loading").forEach {
+            assertEquals(it, false, watchNextInterrupts(it))
+        }
+    }
+
+    @Test
+    fun `an old request no longer starts playback`() {
+        val request = WatchNextRequest("default", MediaType.MOVIE, "603", null, requestedAtNs = 0L)
+
+        assertEquals(false, request.isStale(nowNs = 60_000_000_000L))
+        assertEquals(true, request.isStale(nowNs = 121_000_000_000L))
+    }
+
+    @Test
+    fun `a profile with pin publishes nothing on the android tv home`() {
+        val open = Profile(id = "default", name = "A", avatar = 0)
+        val progress = mapOf(
+            WatchProgress.movieKey("603") to WatchProgress(600_000L, 6_000_000L, updatedAt = 1L),
+        )
+
+        assertEquals(1, WatchNextManager.snapshotOf(open, progress).entries.size)
+        assertEquals(0, WatchNextManager.snapshotOf(open.copy(pinHash = "x"), progress).entries.size)
     }
 
     private fun parse(uri: String): WatchNextRequest? =

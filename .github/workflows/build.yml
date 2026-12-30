@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
@@ -34,7 +34,7 @@ jobs:
           SDKM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKM" --licenses > /dev/null || true
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # Aplicación de Trakt: secreto TRAKT_CLIENT_ID (obligatorio para Trakt) y TRAKT_CLIENT_SECRET (opcional; las apps
       # nuevas de Trakt usan PKCE y no tienen secreto). Sin TRAKT_CLIENT_ID, Trakt queda desactivado.
@@ -53,7 +53,7 @@ jobs:
       # Copia de Android que usan las pruebas con Robolectric (Android 15). Se descarga aquí, con reintentos, y se
       # guarda entre compilaciones: si la bajaba cada prueba por su cuenta, a veces fallaba la descarga.
       - name: Copia de Android para las pruebas (caché)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/repository/org/robolectric/android-all-instrumented
           key: robolectric-android-all-15-robolectric-12650502-i7
@@ -134,7 +134,7 @@ jobs:
       - name: Renombrar APK
         run: cp app/build/outputs/apk/release/app-release.apk PepinoPlus.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PepinoPlus-apk
           path: PepinoPlus.apk
@@ -149,7 +149,7 @@ jobs:
 
       - name: Publicar versión descargable
         if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ github.run_number }}
           name: Pepino+ ${{ github.run_number }}

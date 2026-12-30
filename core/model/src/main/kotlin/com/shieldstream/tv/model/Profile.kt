@@ -47,12 +47,68 @@ enum class ProfileTheme(
 object ProfilePin {
     const val LENGTH = 4
 
-    fun hash(profileId: String, pin: String): String {
-        val bytes = java.security.MessageDigest.getInstance("SHA-256").digest("bambi-pin:$profileId:$pin".toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
+    /** Vueltas de PBKDF2: medio segundo en una Mi Box 4 (medido). Por eso [hash] y [matches] van fuera del hilo principal. */
+    private const val ITERATIONS = 40_000
+    private const val PREFIX = "pbkdf2"
+
+    /** «pbkdf2:vueltas:sal:resultado», con una sal al azar: dos perfiles con el mismo PIN no se parecen. */
+    fun hash(pin: String): String {
+        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        return listOf(PREFIX, ITERATIONS.toString(), salt.hex(), derive(pin, salt, ITERATIONS).hex()).joinToString(":")
     }
 
-    fun matches(profile: Profile, pin: String): Boolean = profile.pinHash == null || profile.pinHash == hash(profile.id, pin)
+    fun matches(profile: Profile, pin: String): Boolean {
+        val stored = profile.pinHash ?: return true
+        if (isOldFormat(profile)) return sameText(stored, oldHash(profile.id, pin))
+        val parts = stored.split(':')
+        val iterations = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..1_000_000 }
+        val salt = parts.getOrNull(2)?.bytesFromHex()?.takeIf { it.isNotEmpty() }
+        if (parts.size != 4 || parts[0] != PREFIX || iterations == null || salt == null) return false
+        return sameText(parts[3], derive(pin, salt, iterations).hex())
+    }
+
+    /** PIN guardado antes de la 2.277 (un SHA-256 sin sal): sigue valiendo y se pasa al formato nuevo al acertarlo. */
+    fun isOldFormat(profile: Profile): Boolean = profile.pinHash != null && ':' !in profile.pinHash
+
+    internal fun oldHash(profileId: String, pin: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest("bambi-pin:$profileId:$pin".toByteArray()).hex()
+
+    private fun derive(pin: String, salt: ByteArray, iterations: Int): ByteArray =
+        javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(javax.crypto.spec.PBEKeySpec(pin.toCharArray(), salt, iterations, 256))
+            .encoded
+
+    private fun sameText(a: String, b: String): Boolean =
+        java.security.MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
+
+    private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+
+    private fun String.bytesFromHex(): ByteArray? =
+        if (length % 2 != 0) null else runCatching { chunked(2).map { it.toInt(16).toByte() }.toByteArray() }.getOrNull()
+}
+
+/** Fallos seguidos al meter el PIN de un perfil y hasta cuándo hay que esperar para volver a probar. */
+data class PinAttempts(val failures: Int = 0, val blockedUntil: Long = 0L) {
+    /** Lo que falta para poder probar. Nunca más que la espera que toca, aunque el reloj de la tele haya cambiado. */
+    fun waitMs(now: Long): Long = (blockedUntil - now).coerceIn(0L, waitAfter(failures))
+
+    fun failed(now: Long): PinAttempts = (failures + 1).let { PinAttempts(it, now + waitAfter(it)) }
+
+    /** Fallos que quedan antes de la primera espera. */
+    val left: Int get() = (FREE_FAILURES - failures).coerceAtLeast(0)
+
+    companion object {
+        const val FREE_FAILURES = 5
+
+        /** Cinco fallos sin espera; después 30 s, 1 min, 2 min y 5 min por cada fallo más. */
+        fun waitAfter(failures: Int): Long = when {
+            failures < FREE_FAILURES -> 0L
+            failures == FREE_FAILURES -> 30_000L
+            failures == FREE_FAILURES + 1 -> 60_000L
+            failures == FREE_FAILURES + 2 -> 120_000L
+            else -> 300_000L
+        }
+    }
 }
 
 object ProfileManagement {

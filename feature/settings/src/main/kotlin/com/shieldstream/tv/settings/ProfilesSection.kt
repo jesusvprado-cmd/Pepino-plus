@@ -32,8 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shieldstream.tv.model.Profile
 import com.shieldstream.tv.model.ProfileManagement
-import com.shieldstream.tv.model.ProfilePin
-import com.shieldstream.tv.settings.profiles.PinDialog
+import com.shieldstream.tv.settings.profiles.UnlockPinDialog
 import com.shieldstream.tv.settings.profiles.ProfileEditViewModel
 import com.shieldstream.tv.settings.profiles.ProfilesUiState
 import com.shieldstream.tv.settings.profiles.ProfilesViewModel
@@ -73,32 +72,22 @@ internal fun rememberProfileRows(onEdit: (String) -> Unit, viewModel: ProfilesVi
     val requester = remember { FocusRequester() }
     var unlocked by rememberSaveable { mutableStateOf(false) }
     var asking by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
     val profiles = ready?.profiles.orEmpty()
     val active = profiles.firstOrNull { it.id == ready?.activeId }
     val manager = active?.let { ProfileManagement.profilesPin(it, profiles) }
 
     val pending = asking
     if (pending != null && manager != null) {
-        val wrongPin = localizedStringResource(StringsR.string.settings_wrong_pin)
-        PinDialog(
+        UnlockPinDialog(
+            profile = manager,
             title = localizedStringResource(StringsR.string.settings_management_pin),
             subtitle = localizedStringResource(StringsR.string.settings_management_pin_for, manager.name),
-            error = error,
-            onPin = { pin ->
-                if (ProfilePin.matches(manager, pin)) {
-                    unlocked = true
-                    asking = null
-                    error = null
-                    onEdit(pending)
-                } else {
-                    error = wrongPin
-                }
-            },
-            onDismiss = {
+            onUnlocked = {
+                unlocked = true
                 asking = null
-                error = null
+                onEdit(pending)
             },
+            onDismiss = { asking = null },
         )
     }
     return ProfileRows(
@@ -110,7 +99,6 @@ internal fun rememberProfileRows(onEdit: (String) -> Unit, viewModel: ProfilesVi
         openRow = { id ->
             // El perfil propio se edita sin más; los de los demás, con el PIN de administración si aún no se ha metido.
             if (manager != null && !unlocked && id != active.id) {
-                error = null
                 asking = id
             } else {
                 onEdit(id)

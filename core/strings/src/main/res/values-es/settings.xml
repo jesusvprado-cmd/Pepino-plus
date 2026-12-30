@@ -41,6 +41,9 @@
     <string name="settings_who_s_watching">¿Quién está viendo?</string>
     <string name="settings_management_pin">PIN de administración</string>
     <string name="settings_wrong_pin">PIN incorrecto</string>
+    <string name="settings_wrong_pin_left">PIN incorrecto. Quedan %1$d intentos</string>
+    <string name="settings_wrong_pin_last">PIN incorrecto. Queda 1 intento</string>
+    <string name="settings_pin_wait">Demasiados intentos. Espera %1$d s</string>
     <string name="settings_enter_the_4_digit_pin">Escribe el PIN de 4 cifras para entrar</string>
     <string name="settings_kids">Infantil</string>
     <string name="settings_pin_protected">Con PIN</string>

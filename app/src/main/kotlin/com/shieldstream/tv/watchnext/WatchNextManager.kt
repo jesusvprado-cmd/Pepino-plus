@@ -16,6 +16,8 @@ import com.shieldstream.tv.domain.mapConcurrent
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
+import com.shieldstream.tv.model.Profile
+import com.shieldstream.tv.model.WatchProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,14 +48,13 @@ class WatchNextManager @Inject constructor(
         scope.launch { runCatching { continueWatchingChannel.ensureChannel() } }
         syncJob = scope.launch {
             combine(profiles.active, watchProgress.progress) { profile, progress ->
-                WatchNextSnapshot(
-                    profileId = profile.id,
-                    entries = ContinueWatching.entries(progress, HomeFilter.ALL).take(MAX_PROGRAMS),
-                )
+                snapshotOf(profile, progress)
             }
+                .distinctUntilChanged()
                 // Player progress is saved every 10 seconds. Waiting for a quiet period avoids
                 // rewriting launcher rows and fetching metadata throughout playback.
-                .debounce(SYNC_QUIET_PERIOD_MS)
+                // Un perfil con PIN no espera: lo que hubiera de antes se quita del inicio de Android TV enseguida.
+                .debounce { if (it.locked) 0L else SYNC_QUIET_PERIOD_MS }
                 .collect { snapshot ->
                     runCatching { sync(snapshot) }
                 }
@@ -132,8 +134,9 @@ class WatchNextManager @Inject constructor(
         return programs
     }
 
-    private data class WatchNextSnapshot(
+    internal data class WatchNextSnapshot(
         val profileId: String,
+        val locked: Boolean,
         val entries: List<ContinueEntry>,
     )
 
@@ -145,6 +148,17 @@ class WatchNextManager @Inject constructor(
     companion object {
         private const val MAX_PROGRAMS = 10
         private const val SYNC_QUIET_PERIOD_MS = 15_000L
+
+        /** El inicio de Android TV lo ve cualquiera: de un perfil con PIN no se publica nada. */
+        internal fun snapshotOf(profile: Profile, progress: Map<String, WatchProgress>) = WatchNextSnapshot(
+            profileId = profile.id,
+            locked = profile.locked,
+            entries = if (profile.locked) {
+                emptyList()
+            } else {
+                ContinueWatching.entries(progress, HomeFilter.ALL).take(MAX_PROGRAMS)
+            },
+        )
 
         internal fun internalId(profileId: String, entry: ContinueEntry): String =
             launcherInternalId(profileId, entry)

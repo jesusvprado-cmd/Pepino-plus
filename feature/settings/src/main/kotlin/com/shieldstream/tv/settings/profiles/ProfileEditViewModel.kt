@@ -109,7 +109,10 @@ class ProfileEditViewModel @Inject constructor(
         it.copy(profile = it.profile.copy(hiddenCategories = emptySet()), confirmDelete = false)
     }
 
-    fun setPin(pin: String) = edit { it.copy(profile = it.profile.copy(pinHash = ProfilePin.hash(it.profile.id, pin)), confirmRemovePin = false) }
+    suspend fun setPin(pin: String) {
+        val hash = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ProfilePin.hash(pin) }
+        edit { it.copy(profile = it.profile.copy(pinHash = hash), confirmRemovePin = false) }
+    }
 
     fun removePin() {
         val state = _uiState.value as? ProfileEditUiState.Editing ?: return

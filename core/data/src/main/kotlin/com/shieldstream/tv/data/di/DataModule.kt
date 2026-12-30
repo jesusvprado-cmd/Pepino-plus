@@ -108,6 +108,12 @@ abstract class DataModule {
 
     @Binds
     @Singleton
+    abstract fun bindProfilePinChecker(
+        impl: com.shieldstream.tv.data.repository.ProfilePinCheckerImpl,
+    ): com.shieldstream.tv.domain.ProfilePinChecker
+
+    @Binds
+    @Singleton
     abstract fun bindTraktRepository(impl: TraktRepositoryImpl): TraktRepository
 
     @Binds

@@ -43,9 +43,8 @@ import com.shieldstream.tv.settings.profiles.ProfileEditViewModel
 import com.shieldstream.tv.settings.profiles.ProfilePickerScreen
 import com.shieldstream.tv.settings.profiles.ProfilesViewModel
 import com.shieldstream.tv.settings.profiles.ProfilesUiState
-import com.shieldstream.tv.settings.profiles.PinDialog
+import com.shieldstream.tv.settings.profiles.UnlockPinDialog
 import com.shieldstream.tv.model.Profile
-import com.shieldstream.tv.model.ProfilePin
 import com.shieldstream.tv.model.ProfileManagement
 import com.shieldstream.tv.strings.localizedStringResource
 import com.shieldstream.tv.strings.R as StringsR
@@ -57,6 +56,7 @@ import com.shieldstream.tv.settings.update.UpdatePrompt
 import com.shieldstream.tv.ui.component.restartApp
 import com.shieldstream.tv.watchnext.WatchNextNavigationViewModel
 import com.shieldstream.tv.watchnext.WatchNextRequest
+import com.shieldstream.tv.watchnext.watchNextInterrupts
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -115,7 +115,7 @@ fun AppNavHost(
     val currentEntry by navController.currentBackStackEntryFlow.collectAsState(initial = null)
 
     LaunchedEffect(request?.requestedAtNs) {
-        if (request != null && navController.currentDestination?.route in WATCH_NEXT_INTERRUPT_ROUTES) {
+        if (request != null && watchNextInterrupts(navController.currentDestination?.route)) {
             navController.popBackStack("main", inclusive = false)
         }
     }
@@ -123,6 +123,11 @@ fun AppNavHost(
     LaunchedEffect(request, currentEntry?.destination?.route) {
         val pending = request ?: return@LaunchedEffect
         if (currentEntry?.destination?.route != "main") return@LaunchedEffect
+        // Se pidió hace rato (p. ej., se quedó en «¿Quién está viendo?»): ya no se reproduce solo.
+        if (pending.isStale()) {
+            onWatchNextHandled(pending)
+            return@LaunchedEffect
+        }
 
         val resolved = watchNextNavigation.resolve(pending)
         if (resolved != null) {
@@ -214,7 +219,6 @@ fun AppNavHost(
             // Cambio directo de perfil desde el desplegable del menú de arriba: igual que en «¿Quién está viendo?»,
             // con el PIN si el perfil lo tiene.
             var pinFor by remember { mutableStateOf<Profile?>(null) }
-            var pinError by remember { mutableStateOf<String?>(null) }
             val switchTo: (Profile) -> Unit = { profile ->
                 profiles.select(profile.id)
                 if (intro.isReady()) toMainFresh() else navController.navigate("profile_loading")
@@ -224,11 +228,9 @@ fun AppNavHost(
             val allProfiles = (profileState as? ProfilesUiState.Ready)?.profiles.orEmpty()
             LaunchedEffect(active.id) { if (settingsUnlockedFor != active.id) settingsUnlockedFor = null }
             var settingsPin by remember { mutableStateOf(false) }
-            var settingsPinError by remember { mutableStateOf<String?>(null) }
             val openSettings: () -> Unit = {
                 if (entry.isVisible()) {
                     if (settingsUnlockedFor != active.id && ProfileManagement.settingsNeedPin(active, allProfiles)) {
-                        settingsPinError = null
                         settingsPin = true
                     } else {
                         navController.navigate("settings")
@@ -248,7 +250,6 @@ fun AppNavHost(
                 onPickProfile = { profile ->
                     if (entry.isVisible()) {
                         if (profile.locked) {
-                            pinError = null
                             pinFor = profile
                         } else {
                             switchTo(profile)
@@ -287,7 +288,6 @@ fun AppNavHost(
                 },
                 onOpenSettings = openSettings,
             )
-            val wrongPin = localizedStringResource(StringsR.string.settings_wrong_pin)
             if (settingsPin) {
                 val manager = ProfileManagement.pinProfile(allProfiles)
                 if (manager == null) {
@@ -297,45 +297,29 @@ fun AppNavHost(
                         navController.navigate("settings")
                     }
                 } else {
-                    PinDialog(
+                    UnlockPinDialog(
+                        profile = manager,
                         title = localizedStringResource(StringsR.string.settings_management_pin),
                         subtitle = localizedStringResource(StringsR.string.settings_management_pin_for, manager.name),
-                        error = settingsPinError,
-                        onPin = { pin ->
-                            if (ProfilePin.matches(manager, pin)) {
-                                settingsPin = false
-                                settingsPinError = null
-                                settingsUnlockedFor = active.id
-                                navController.navigate("settings")
-                            } else {
-                                settingsPinError = wrongPin
-                            }
-                        },
-                        onDismiss = {
+                        onUnlocked = {
                             settingsPin = false
-                            settingsPinError = null
+                            settingsUnlockedFor = active.id
+                            navController.navigate("settings")
                         },
+                        onDismiss = { settingsPin = false },
                     )
                 }
             }
             pinFor?.let { profile ->
-                PinDialog(
+                UnlockPinDialog(
+                    profile = profile,
                     title = localizedStringResource(StringsR.string.settings_profile_pin, profile.name),
                     subtitle = localizedStringResource(StringsR.string.settings_enter_the_4_digit_pin),
-                    error = pinError,
-                    onPin = { pin ->
-                        if (ProfilePin.matches(profile, pin)) {
-                            pinFor = null
-                            pinError = null
-                            switchTo(profile)
-                        } else {
-                            pinError = wrongPin
-                        }
-                    },
-                    onDismiss = {
+                    onUnlocked = {
                         pinFor = null
-                        pinError = null
+                        switchTo(profile)
                     },
+                    onDismiss = { pinFor = null },
                 )
             }
             UpdatePrompt()
@@ -497,8 +481,6 @@ private fun ResumeIntroOverlay(
 private const val ICON_WARM_DELAY_MS = 8_000L
 
 private val NO_RESUME_INTRO_ROUTES = setOf("intro", "player", "setup", "phone_setup", "profile_loading")
-
-private val WATCH_NEXT_INTERRUPT_ROUTES = setOf("details", "player", "settings")
 
 /** Lo que decide qué enseña el Inicio de un perfil: si cambia en Ajustes, al salir se vuelve a montar. */
 private fun Profile.homeContentKey(): String = "$id|$kids|${hiddenCategories.sorted()}"

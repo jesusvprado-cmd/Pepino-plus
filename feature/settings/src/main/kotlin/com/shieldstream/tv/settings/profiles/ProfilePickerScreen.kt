@@ -75,7 +75,6 @@ fun ProfilePickerScreen(
     var manage by remember { mutableStateOf(false) }
     var managementUnlocked by remember { mutableStateOf(false) }
     var managementAction by remember { mutableStateOf<ManagementAction?>(null) }
-    var managementPinError by remember { mutableStateOf<String?>(null) }
     val managementPinProfile = ProfileManagement.pinProfile(ready.profiles)
 
     fun requestManagement(action: ManagementAction) {
@@ -86,12 +85,10 @@ fun ProfilePickerScreen(
                 ManagementAction.ADD -> onAdd()
             }
         } else {
-            managementPinError = null
             managementAction = action
         }
     }
     var pinFor by remember { mutableStateOf<Pair<Profile, Boolean>?>(null) }
-    var pinError by remember { mutableStateOf<String?>(null) }
     val activeRequester = remember { FocusRequester() }
     LaunchedEffect(manage) {
         repeat(4) {
@@ -134,7 +131,6 @@ fun ProfilePickerScreen(
                         onClick = {
                             when {
                                 profile.locked && !(manage && managementUnlocked) -> {
-                                    pinError = null
                                     pinFor = profile to manage
                                 }
                                 manage -> onEdit(profile.id)
@@ -160,56 +156,39 @@ fun ProfilePickerScreen(
         }
     }
 
-    val wrongPinMessage = localizedStringResource(StringsR.string.settings_wrong_pin)
     managementAction?.let { action ->
         val profile = managementPinProfile ?: return@let
-        PinDialog(
+        UnlockPinDialog(
+            profile = profile,
             title = localizedStringResource(StringsR.string.settings_management_pin),
             subtitle = localizedStringResource(StringsR.string.settings_management_pin_for, profile.name),
-            error = managementPinError,
-            onPin = { pin ->
-                if (com.shieldstream.tv.model.ProfilePin.matches(profile, pin)) {
-                    managementUnlocked = true
-                    managementAction = null
-                    managementPinError = null
-                    when (action) {
-                        ManagementAction.MANAGE -> manage = true
-                        ManagementAction.ADD -> onAdd()
-                    }
-                } else {
-                    managementPinError = wrongPinMessage
+            onUnlocked = {
+                managementUnlocked = true
+                managementAction = null
+                when (action) {
+                    ManagementAction.MANAGE -> manage = true
+                    ManagementAction.ADD -> onAdd()
                 }
             },
-            onDismiss = {
-                managementAction = null
-                managementPinError = null
-            },
+            onDismiss = { managementAction = null },
         )
     }
 
     pinFor?.let { (profile, forEdit) ->
-        PinDialog(
+        UnlockPinDialog(
+            profile = profile,
             title = localizedStringResource(StringsR.string.settings_profile_pin, profile.name),
             subtitle = localizedStringResource(StringsR.string.settings_enter_the_4_digit_pin),
-            error = pinError,
-            onPin = { pin ->
-                if (com.shieldstream.tv.model.ProfilePin.matches(profile, pin)) {
-                    pinFor = null
-                    pinError = null
-                    if (forEdit) {
-                        onEdit(profile.id)
-                    } else {
-                        viewModel.select(profile.id)
-                        onSelected()
-                    }
+            onUnlocked = {
+                pinFor = null
+                if (forEdit) {
+                    onEdit(profile.id)
                 } else {
-                    pinError = wrongPinMessage
+                    viewModel.select(profile.id)
+                    onSelected()
                 }
             },
-            onDismiss = {
-                pinFor = null
-                pinError = null
-            },
+            onDismiss = { pinFor = null },
         )
     }
 }

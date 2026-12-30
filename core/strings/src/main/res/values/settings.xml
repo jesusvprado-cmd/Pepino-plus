@@ -41,6 +41,9 @@
     <string name="settings_who_s_watching">Who\'s watching?</string>
     <string name="settings_management_pin">Management PIN</string>
     <string name="settings_wrong_pin">Wrong PIN</string>
+    <string name="settings_wrong_pin_left">Wrong PIN. %1$d attempts left</string>
+    <string name="settings_wrong_pin_last">Wrong PIN. 1 attempt left</string>
+    <string name="settings_pin_wait">Too many attempts. Wait %1$d s</string>
     <string name="settings_enter_the_4_digit_pin">Enter the 4-digit PIN</string>
     <string name="settings_kids">Kids</string>
     <string name="settings_pin_protected">PIN protected</string>

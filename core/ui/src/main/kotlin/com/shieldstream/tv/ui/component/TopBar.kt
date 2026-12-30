@@ -221,8 +221,9 @@ fun TopBar(
 }
 
 /**
- * El perfil en uso y su desplegable (como en Netflix), que abre ◀ desde la primera pestaña: el cursor baja solo a la
- * primera opción. ▲ ▼ recorren la lista; ▶ o Atrás la cierran y devuelven el cursor a la pestaña abierta.
+ * El perfil en uso y su desplegable (como en Netflix), que abre ◀ desde la primera pestaña: el cursor empieza en
+ * «Ajustes» (en «Salir» si no se ofrece), nunca en otro perfil: un OK de más cambiaba de perfil sin querer.
+ * ▲ ▼ recorren la lista; ▶ o Atrás la cierran y devuelven el cursor a la pestaña abierta.
  */
 @Composable
 private fun ProfileSection(
@@ -382,7 +383,6 @@ private fun ProfileMenu(
                 last = false,
                 closeRequester = closeRequester,
                 onClick = { onPickProfile(profile) },
-                modifier = if (index == 0) Modifier.focusRequester(firstRequester) else Modifier,
             ) {
                 ProfileAvatar(
                     initial = profile.initial,
@@ -401,7 +401,7 @@ private fun ProfileMenu(
                 last = false,
                 closeRequester = closeRequester,
                 onClick = onSettings,
-                modifier = if (others.isEmpty()) Modifier.focusRequester(firstRequester) else Modifier,
+                modifier = Modifier.focusRequester(firstRequester),
             )
         }
         MenuEntry(
@@ -410,7 +410,7 @@ private fun ProfileMenu(
             last = true,
             closeRequester = closeRequester,
             onClick = onExitApp,
-            modifier = if (others.isEmpty() && !showSettings) Modifier.focusRequester(firstRequester) else Modifier,
+            modifier = if (!showSettings) Modifier.focusRequester(firstRequester) else Modifier,
         )
     }
 }

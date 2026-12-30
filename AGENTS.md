@@ -226,7 +226,12 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   store the title of the result opened, never what was typed. Coming down from the menu lands on the «A»; coming back from
   Details lands on the poster that was opened.
 - The profile PIN window (`PinDialog`) follows the same style: no box, border or lock icon; title, dots and a keypad
-  of bare numbers centred over the dimmed screen, the pill only under the cursor.
+  of bare numbers centred over the dimmed screen, the pill only under the cursor. Every place that asks for a PIN uses
+  `UnlockPinDialog`, which checks it through `ProfilePinChecker` (never `ProfilePin.matches` directly): it says how many
+  tries are left and, after 5 failures, makes you wait 30 s, 1, 2 and then 5 min (kept on disk). PINs are stored as
+  salted PBKDF2; the old SHA-256 ones still work and are converted when the right PIN is entered.
+- Android TV's own home («Seguir viendo» rows, `WatchNextManager`) never gets titles from a profile with PIN. Opening one
+  of those rows closes whatever is open over Inicio (`watchNextInterrupts`); a request older than 2 minutes is dropped.
 - Details «Más» (`MoreSidePanel`) has no box and no icons: the options sit on the right over `MoreMenuScrim`
   (the backdrop and logo on the left, 95 % dark behind the options), text only, not bold, the pill under the cursor as wide as its text; the
   block always starts at the same point, 64 % of the width (`MORE_MENU_START`), submenus too; coming back from a submenu the cursor lands on
@@ -256,7 +261,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
 - Top bar: the active profile avatar sits at the top left (no app logo or name there); tabs (16 sp) in the centre with Search last;
   a small grey clock, downloads and the app logo (`BrandMark`) on the right. ◀ from the first tab opens a Netflix-like dropdown under the
   avatar without OK (the avatar itself never takes focus, so focus falling top-left during a screen swap cannot flash
-  it) (the other profiles with PIN, then Settings and «Salir»; adding and editing profiles is in Settings → Perfiles, owner's request; the current profile is not listed, it shows top left; no box or border: a soft dark veil grows from the avatar's corner and fades out right and down; only the other profiles carry their avatar, «Ajustes» and «Salir» are text only, with the tabs' pill, like the exit prompt); Settings
+  it); the cursor starts on «Ajustes» («Salir» when it is not offered), never on another profile (the other profiles with PIN, then Settings and «Salir»; adding and editing profiles is in Settings → Perfiles, owner's request; the current profile is not listed, it shows top left; no box or border: a soft dark veil grows from the avatar's corner and fades out right and down; only the other profiles carry their avatar, «Ajustes» and «Salir» are text only, with the tabs' pill, like the exit prompt); Settings
   lives there (not in the exit dialog), not as a gear in the bar. Settings asks for the management
   PIN when any profile has one (`ProfileManagement.settingsNeedPin`) and is not offered in kids profiles. Tabs: only the
   focused tab sits on a pill (`FocusStyle.Fill`, `AppShapes.Pill`) with `FocusStyle.Content` text; with the cursor
