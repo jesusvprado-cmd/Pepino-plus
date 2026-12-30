@@ -350,6 +350,13 @@ private fun DetailsContent(
         }
 
         val pageScroll = rememberScrollState()
+        // La saga y el reparto se montan un instante después de lo de arriba, para que la ficha no se abra de un tirón. Al
+        // volver a ella (con el cursor en una tarjeta o la página bajada), todo a la vez: si no, no se recuperaría el sitio.
+        var showRest by remember { mutableStateOf(openedCard != null || pageScroll.value > 0) }
+        LaunchedEffect(Unit) {
+            repeat(2) { withFrameNanos { } }
+            showRest = true
+        }
         if (!menuOpen) {
             // Al bajar, los episodios y el reparto pasan por encima de la parte clara de la imagen: se oscurece entera.
             Box(
@@ -417,7 +424,7 @@ private fun DetailsContent(
 
             // La colección enseña solo las otras películas de la saga: la que estás viendo ya está en la ficha (antes salía
             // también, marcada con una raya blanca debajo).
-            val otherParts = state.collection?.parts.orEmpty().filter { it.id != item.id }
+            val otherParts = if (showRest) state.collection?.parts.orEmpty().filter { it.id != item.id } else emptyList()
             state.collection?.takeIf { otherParts.isNotEmpty() }?.let { saga ->
                 Spacer(Modifier.height(28.dp))
                 SectionTitle(collectionTitle(saga.name))
@@ -433,7 +440,7 @@ private fun DetailsContent(
                     returnRequester = cardRequester,
                 )
             }
-            val people = if (state.showCast) state.details.directors + state.details.cast else emptyList()
+            val people = if (showRest && state.showCast) state.details.directors + state.details.cast else emptyList()
             if (people.isNotEmpty()) {
                 Spacer(Modifier.height(28.dp))
                 val shown = people.distinctBy { it.id }

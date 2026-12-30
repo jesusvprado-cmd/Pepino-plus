@@ -482,6 +482,14 @@ These are measured project-specific rules, not generic Compose advice. The refer
 - Lightweight mode skips changing row backdrops. Normal mode retains them. Do not request a new backdrop on every focus movement; the existing delayed hero update avoids that.
 - Avoid new full-screen shadows, blur, entrance animations, or simultaneous backdrop compositing without measurement.
 
+### Screen changes (measured on the Mi Box 4, worst frame)
+
+- `NavHost` has no enter/exit transition on purpose: the default 700 ms fade draws two full screens at once. Together with
+  composing the saga and cast two frames later (`showRest`), reopening Details went from ~190 ms to ~125 ms. When returning
+  to a card or to a scrolled page, everything must be composed at once or focus/scroll are not restored.
+- The Home/Series/Movies wheel (`CategoryChipsRow`) measures each label once and draws only the visible ones on a Canvas.
+  It used to be six `Text` per category (~120 in Movies); tab changes went from ~170 ms to ~110 ms. Keep it drawn.
+
 ### Recomposition and focus
 
 - Cache formatted episode/date labels with `remember` at the item level. Caching these labels reduced a measured path from 97 ms to 44 ms. Do not repeatedly construct `SimpleDateFormat` during row recomposition.

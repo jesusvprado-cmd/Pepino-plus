@@ -1,5 +1,7 @@
 package com.shieldstream.tv
 
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.runtime.Composable
 import com.shieldstream.tv.intro.ResumeIntro
 import androidx.compose.runtime.key
@@ -158,7 +160,13 @@ fun AppNavHost(
             },
     ) {
     if (hostAllowed) {
-    NavHost(navController = navController, startDestination = start) {
+    // Sin fundido entre pantallas: el de serie (0,7 s) dibuja dos pantallas completas a la vez y atascaba la ficha.
+    NavHost(
+        navController = navController,
+        startDestination = start,
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+    ) {
         composable("setup") {
             val toProfiles = {
                 navController.navigate("profiles") { popUpTo("setup") { inclusive = true } }
