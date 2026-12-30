@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import com.shieldstream.tv.domain.SourceProvider
+import com.shieldstream.tv.model.startedTitles
 import com.shieldstream.tv.model.UnwantedSources
 import com.shieldstream.tv.model.Lang
 import android.net.Uri
@@ -83,6 +84,7 @@ class CatalogRepositoryImpl @Inject constructor(
     /** Copia en disco del último Inicio (null en tests). */
     private val diskCache: HomeDiskCache? = null,
     private val releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository? = null,
+    private val watchProgress: com.shieldstream.tv.domain.WatchProgressRepository? = null,
 ) : CatalogRepository {
 
     private val kids: Boolean get() = profiles.active.value.kids
@@ -176,13 +178,11 @@ class CatalogRepositoryImpl @Inject constructor(
     private suspend fun cachedRows(baseKey: String, load: suspend () -> List<CatalogRow>): List<CatalogRow> =
         cachedHome(baseKey, { c, k -> c.readRows(k) }, { c, k, v -> c.writeRows(k, v) }, load)
 
-    private suspend fun cachedFeatured(baseKey: String, load: suspend () -> List<FeaturedItem>): List<FeaturedItem> =
-        cachedHome(baseKey, { c, k -> c.readFeatured(k) }, { c, k, v -> c.writeFeatured(k, v) }, load)
-
-    override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> =
-        if (kids) cachedFeatured("featured_kids_${filter.name}") { extras.kidsFeatured(filter) }
-        // «featured4»: fuera de la portada los estrenos de cine, aunque tengan enlaces «1080p» falsos.
-        else cachedFeatured("featured4_${filter.name}") { extras.featured(filter, ::hasGoodMovieLinks) }
+    override suspend fun getFeatured(filter: HomeFilter): List<FeaturedItem> {
+        // Lo que el perfil tiene a medias o ya ha visto no sale en la portada.
+        val mine = watchProgress?.progress?.value.orEmpty().startedTitles()
+        return extras.featured(filter, kids, isMine = { type, id -> (type to id.toString()) in mine }, ::hasGoodMovieLinks)
+    }
 
     /**
      * ¿Tiene ya la película algún enlace bueno? Torrentio sin debrid, quitando grabaciones de cine, otros idiomas (el

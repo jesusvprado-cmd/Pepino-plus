@@ -36,3 +36,16 @@ data class WatchProgress(
         fun showPrefix(showId: String) = "tv:$showId:"
     }
 }
+
+/** Películas y series empezadas o vistas de verdad ([WatchProgress.isMeaningful]), por tipo e id de TMDB. */
+fun Map<String, WatchProgress>.startedTitles(): Set<Pair<MediaType, String>> = entries
+    .filter { it.value.isMeaningful }
+    .mapNotNullTo(HashSet()) { (key, _) ->
+        val parts = key.split(':')
+        when {
+            parts.size < 2 -> null
+            parts[0] == "movie" -> MediaType.MOVIE to parts[1]
+            parts[0] == "tv" -> MediaType.TV to parts[1]
+            else -> null
+        }
+    }

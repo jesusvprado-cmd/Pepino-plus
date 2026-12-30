@@ -157,7 +157,9 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   background (black) at the top and at the bottom. ▼ from the tabs is set by hand (`LocalTopBarDown`).
 - The billboard line under the title is not bold (only the age badge is). It is «Película · Comedia · 2026 [16+]»: no rating and no duration/seasons (owner's
   request; they are in Details and the rows header).
-- The billboard carousel has 5 titles in Inicio, Películas and Series alike (`HomeExtrasSource.choosePicks`).
+- The billboard carousel has 5 titles in Inicio, Películas and Series alike and they change every day
+  (owner's request): a weekly pool of ~30 (`HomeExtrasSource.weeklyPool`, `kidsPool`) gives 5 a day, never repeating while others
+  are left (`BillboardRotation.kt`). Not shown: what the profile has started or watched, nor in Series/Películas what Inicio has that day.
   No movie without good links goes on the billboard of Inicio or Películas: recent ones (last year) are checked on
   Torrentio (`hasGoodMovieLinks`: no cinema rips, dead or other-language links; English is fine) and that decides,
   whatever TMDB says; if the check fails, the TMDB release dates decide. Picks are chosen once a week. A movie TMDB

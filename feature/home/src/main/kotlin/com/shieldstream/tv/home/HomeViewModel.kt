@@ -24,6 +24,7 @@ import com.shieldstream.tv.model.CatalogRow
 import com.shieldstream.tv.model.ContinueInfo
 import com.shieldstream.tv.model.Episode
 import com.shieldstream.tv.model.FeaturedItem
+import com.shieldstream.tv.model.startedTitles
 import com.shieldstream.tv.model.HomeFilter
 import com.shieldstream.tv.model.MediaType
 import com.shieldstream.tv.model.ReleaseWindow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -180,6 +182,14 @@ class HomeViewModel @Inject constructor(
             preloader.refreshed.collect { version ->
                 val filter = loadedFilter
                 if (version > 0 && filter != null) load(filter, force = true, silent = true)
+            }
+        }
+        // Al empezar a ver algo de la portada, su sitio lo ocupa otro título: lo que está a medias no se enseña ahí.
+        viewModelScope.launch {
+            watchProgress.progress.map { it.startedTitles() }.distinctUntilChanged().collect { started ->
+                val filter = loadedFilter ?: return@collect
+                val featured = (_uiState.value as? HomeUiState.Content)?.featured.orEmpty()
+                if (featured.any { (it.item.type to it.item.id) in started }) load(filter, force = true, silent = true)
             }
         }
         // Al cambiar "Elementos por fila de Inicio" se vuelven a pedir las filas con el nuevo tamaño.

@@ -85,6 +85,9 @@ class HomeExtrasSourceTest {
         val ids = source.featured(HomeFilter.ALL).map { it.item.id }
 
         assertEquals(listOf("10", "2", "3", "11"), ids)
+        // El mismo día no cambian; lo que el perfil empieza a ver desaparece.
+        assertEquals(ids, source.featured(HomeFilter.ALL).map { it.item.id })
+        assertEquals(listOf("10", "2", "11"), source.featured(HomeFilter.ALL, isMine = { _, id -> id == 3 }).map { it.item.id })
     }
 
     @Test

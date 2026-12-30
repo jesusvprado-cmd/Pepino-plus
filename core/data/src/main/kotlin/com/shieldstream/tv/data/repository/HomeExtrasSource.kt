@@ -4,6 +4,7 @@ import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
 import com.shieldstream.tv.model.Lang
 import android.content.Context
+import android.util.Log
 import com.shieldstream.tv.model.CatalogItem
 import com.shieldstream.tv.model.CatalogRow
 import com.shieldstream.tv.model.Category
@@ -19,12 +20,21 @@ import com.shieldstream.tv.network.dto.TmdbReleaseDatesDto
 import com.shieldstream.tv.network.dto.TmdbSearchResultDto
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.shieldstream.tv.domain.mapConcurrent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Collections
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -38,6 +48,8 @@ class HomeExtrasSource @Inject constructor(
     private val store: TokenStore,
     private val texts: Texts,
     private val releaseWindows: com.shieldstream.tv.domain.ReleaseWindowRepository? = null,
+    /** Fichas de la reserva de portadas (null en tests). */
+    private val diskCache: HomeDiskCache? = null,
 ) {
     private val key: String get() = store.tmdbKey.orEmpty()
     private val prefs = context.getSharedPreferences("featured", Context.MODE_PRIVATE)
@@ -47,77 +59,180 @@ class HomeExtrasSource @Inject constructor(
     // Portada grande
     // =====================================================================================
 
-    private data class Pick(val type: MediaType, val id: Int, val badge: FeaturedBadge)
+    private val billboardMutex = Mutex()
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val preparing: MutableSet<String> = Collections.synchronizedSet(HashSet())
+    /** Fichas ya cargadas de cada reserva, por título. */
+    private val billboardItems = ConcurrentHashMap<String, Map<String, FeaturedItem>>()
 
-    suspend fun featured(filter: HomeFilter, hasGoodLinks: suspend (Int, Boolean) -> Boolean? = { _, _ -> null }): List<FeaturedItem> {
-        val week = weekKey()
-        val prefKey = picksKey(filter)
-        val chosen = readPicks(prefs.getString(prefKey, null), week) ?: choosePicks(filter, hasGoodLinks).also { picks ->
-            if (picks.isNotEmpty()) prefs.edit().putString(prefKey, writePicks(week, picks)).apply()
+    /**
+     * Las portadas de hoy. Cada semana se prepara una reserva de unos [POOL_SIZE] títulos y cada día salen 5 distintos
+     * ([chooseBillboards]); lo de hoy no cambia hasta mañana. [isMine]: lo que el perfil tiene a medias o visto, que no
+     * sale. Series y Películas no repiten lo que hoy está en el Inicio.
+     */
+    suspend fun featured(
+        filter: HomeFilter,
+        kids: Boolean = false,
+        isMine: (MediaType, Int) -> Boolean = { _, _ -> false },
+        hasGoodLinks: suspend (Int, Boolean) -> Boolean? = { _, _ -> null },
+    ): List<FeaturedItem> = withContext(Dispatchers.IO) {
+        val name = poolName(filter, kids)
+        val picks = billboardMutex.withLock {
+            if (readPool(name) == null) {
+                // Primera vez: una reserva corta para no hacer esperar; la completa se prepara por detrás.
+                buildPool(filter, kids, full = false, hasGoodLinks).takeIf { it.isNotEmpty() }?.let { savePool(name, "", it) }
+            }
+            todayPicks(filter, kids, isMine)
         }
-        // Series y Películas no empiezan con lo mismo que el Inicio (la novedad de la semana solía ser la misma).
-        val homeFirst = if (filter == HomeFilter.ALL) null else readPicks(prefs.getString(picksKey(HomeFilter.ALL), null), week)?.firstOrNull()
-        val picks = avoidSameFirst(chosen, homeFirst) { a, b -> a.type == b.type && a.id == b.id }
-        return coroutineScope {
-            picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
+        val items = billboardItems(name, picks)
+        prepareInBackground(filter, kids, hasGoodLinks)
+        // Sin red y sin las fichas de hoy: mejor alguna de las guardadas que ninguna.
+        items.ifEmpty { cachedItems(name).values.filterNot { isMine(it.item.type, it.item.id.toInt()) }.take(BILLBOARDS_PER_DAY) }
+    }
+
+    private fun poolName(filter: HomeFilter, kids: Boolean) = if (kids) "kids_${filter.name}" else filter.name
+
+    private fun readPool(name: String) = decodePicks(prefs.getString("pool1_$name", null))
+
+    private fun savePool(name: String, week: String, picks: List<BillboardPick>) =
+        prefs.edit().putString("pool1_$name", encodePicks(week, picks)).apply()
+
+    /** Lo elegido para hoy es común a todos los perfiles; lo que uno tiene a medias o visto se le cambia por otra. */
+    private fun todayPicks(filter: HomeFilter, kids: Boolean, isMine: (MediaType, Int) -> Boolean): List<BillboardPick> {
+        val name = poolName(filter, kids)
+        val pool = readPool(name)?.second ?: return emptyList()
+        val today = isoDate(Date())
+        val shown = readShown()
+        val before = shown.filterValues { it < today }
+        val inHome = if (filter == HomeFilter.ALL) emptySet() else todayPicks(HomeFilter.ALL, kids, isMine).mapTo(HashSet()) { it.key }
+        val saved = decodePicks(prefs.getString("day1_$name", null))?.takeIf { it.first == today }?.second
+        val chosen = saved ?: chooseBillboards(pool, filter, before, inHome).also {
+            if (it.isNotEmpty()) prefs.edit().putString("day1_$name", encodePicks(today, it)).apply()
+        }
+        val blocked = (chosen + pool).filter { isMine(it.type, it.id) }.mapTo(HashSet(inHome)) { it.key }
+        val picks = replaceBlocked(chosen, pool, before, blocked)
+        if (picks.any { shown[it.key] != today }) saveShown(shown + picks.associate { it.key to today })
+        return picks
+    }
+
+    private fun readShown(): Map<String, String> = prefs.getString("shown1", null).orEmpty().split('|')
+        .mapNotNull { entry -> entry.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
+        .toMap()
+
+    private fun saveShown(shown: Map<String, String>) {
+        val limit = isoDate(Date(System.currentTimeMillis() - SHOWN_DAYS * 24 * 3600 * 1000))
+        val kept = shown.filterValues { it >= limit }.entries.joinToString("|") { "${it.key}=${it.value}" }
+        prefs.edit().putString("shown1", kept).apply()
+    }
+
+    private fun itemsKey(name: String) = "billboards1_${name}_${Lang.current.name}"
+
+    private fun cachedItems(name: String): Map<String, FeaturedItem> = billboardItems.getOrPut(itemsKey(name)) {
+        diskCache?.readFeatured(itemsKey(name))?.value.orEmpty().associateBy { "${it.item.type.name}:${it.item.id}" }
+    }
+
+    private suspend fun billboardItems(name: String, picks: List<BillboardPick>, reload: Boolean = false): List<FeaturedItem> {
+        val cached = cachedItems(name)
+        val loaded = picks.filter { reload || it.key !in cached }
+            .mapConcurrent(if (reload) 2 else BILLBOARDS_PER_DAY) { pick -> pick.key to runCatching { loadFeatured(pick) }.getOrNull() }
+            .mapNotNull { (key, item) -> item?.let { key to it } }
+            .toMap()
+        if (loaded.isNotEmpty()) {
+            synchronized(billboardItems) {
+                // Se queda solo lo que sigue en la reserva o se acaba de pedir.
+                val keep = (readPool(name)?.second.orEmpty() + picks).mapTo(HashSet()) { it.key }
+                val all = (cachedItems(name) + loaded).filterKeys { it in keep }
+                billboardItems[itemsKey(name)] = all
+                diskCache?.writeFeatured(itemsKey(name), all.values.toList())
+            }
+        }
+        return picks.mapNotNull { loaded[it.key] ?: cached[it.key] }
+    }
+
+    /**
+     * Sin prisa y cuando ya se ha entrado: la reserva de la semana (se estrena mañana, lo de hoy no cambia) y las fichas
+     * de toda la reserva, para que cada día las portadas nuevas salgan al instante.
+     */
+    private fun prepareInBackground(filter: HomeFilter, kids: Boolean, hasGoodLinks: suspend (Int, Boolean) -> Boolean?) {
+        val name = poolName(filter, kids)
+        val (savedWeek, savedPool) = readPool(name) ?: return
+        val week = weekKey()
+        if (savedWeek == week && cachedItems(name).keys.containsAll(savedPool.map { it.key })) return
+        if (!preparing.add(name)) return
+        background.launch {
+            try {
+                delay(PREPARE_DELAY_MS)
+                var pool = savedPool
+                val renew = savedWeek != week
+                if (renew) {
+                    val fresh = buildPool(filter, kids, full = true, hasGoodLinks)
+                    // Con media reserva por un fallo de red se sigue con la que había y se prueba otra vez.
+                    if (fresh.size < MIN_POOL) return@launch
+                    savePool(name, week, fresh)
+                    pool = fresh
+                }
+                val missing = if (renew) pool else pool.filter { it.key !in cachedItems(name) }
+                billboardItems(name, missing, reload = true)
+                Log.i("Billboards", "Reserva de $name: ${pool.size} títulos")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Billboards", "No se pudo preparar la reserva de $name: ${e.message}")
+            } finally {
+                preparing.remove(name)
+            }
         }
     }
 
-    /** «week2» en el Inicio: lo elegido antes podía traer películas que siguen en cines. */
-    // «week4»: se vuelve a elegir sin los estrenos de cine con enlaces falsos.
-    // «week5»: y sin títulos indios.
-    private fun picksKey(filter: HomeFilter) = "week5_${filter.name}"
+    private suspend fun buildPool(
+        filter: HomeFilter,
+        kids: Boolean,
+        full: Boolean,
+        hasGoodLinks: suspend (Int, Boolean) -> Boolean?,
+    ): List<BillboardPick> = (if (kids) kidsPool(filter) else weeklyPool(filter, full, hasGoodLinks)).distinctBy { it.key }.take(POOL_SIZE)
 
-    suspend fun kidsFeatured(filter: HomeFilter): List<FeaturedItem> = coroutineScope {
+    /** Perfil infantil: lo más popular para niños y las películas mejor valoradas. */
+    private suspend fun kidsPool(filter: HomeFilter): List<BillboardPick> = coroutineScope {
         val movieParams = mapOf(
             "with_genres" to "16|10751",
             "certification_country" to "US",
             "certification.lte" to "PG",
             "include_adult" to "false",
         )
-        val tvParams = mapOf("with_genres" to "10762", "include_adult" to "false")
+        val tvParams = mapOf("with_genres" to "10762", "include_adult" to "false", "sort_by" to "popularity.desc")
         val popular = mapOf("sort_by" to "popularity.desc")
-        val acclaimed = mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "300")
-        val wantMovies = filter != HomeFilter.TV
-        val wantTv = filter != HomeFilter.MOVIES
-        val movies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + popular).results.filterNot { it.isUnwantedOrigin } }.getOrDefault(emptyList()) else emptyList() }
-        val shows = async { if (wantTv) runCatching { tmdb.discoverTvQuery(key, tvParams + popular).results.filterNot { it.isUnwantedOrigin } }.getOrDefault(emptyList()) else emptyList() }
-        val bestMovies = async { if (wantMovies) runCatching { tmdb.discoverMovieQuery(key, movieParams + acclaimed).results.filterNot { it.isUnwantedOrigin } }.getOrDefault(emptyList()) else emptyList() }
-        val m = movies.await().filter { it.backdrop_path != null }.map { Pick(MediaType.MOVIE, it.id, FeaturedBadge.POPULAR) }
-        val s = shows.await().filter { it.backdrop_path != null }.map { Pick(MediaType.TV, it.id, FeaturedBadge.POPULAR) }
-        val best = bestMovies.await().filter { it.backdrop_path != null }.map { Pick(MediaType.MOVIE, it.id, FeaturedBadge.ACCLAIMED) }
-        val picks = ArrayList<Pick>()
-        fun add(p: Pick?, badge: FeaturedBadge) {
-            if (p != null && picks.none { it.type == p.type && it.id == p.id }) picks += p.copy(badge = badge)
+        val best = mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "300")
+        suspend fun movies(params: Map<String, String>, badge: FeaturedBadge) = if (filter == HomeFilter.TV) emptyList() else {
+            runCatching { tmdb.discoverMovieQuery(key, movieParams + params).results }.getOrDefault(emptyList())
+                .filter { !it.isUnwantedOrigin && it.backdrop_path != null }
+                .map { BillboardPick(MediaType.MOVIE, it.id, badge) }
         }
-        fun MutableList<Pick>.next() = firstOrNull { p -> picks.none { it.type == p.type && it.id == p.id } }
-        val mm = m.toMutableList(); val ss = s.toMutableList()
-        when (filter) {
-            HomeFilter.ALL -> {
-                add(mm.next(), FeaturedBadge.POPULAR)
-                add(ss.next(), FeaturedBadge.SERIES_NOW)
-                add(mm.next(), FeaturedBadge.MOVIE_NOW)
-                add(best.toMutableList().next(), FeaturedBadge.ACCLAIMED)
-                add(ss.next(), FeaturedBadge.RISING)
-            }
-            HomeFilter.MOVIES -> {
-                add(mm.next(), FeaturedBadge.POPULAR)
-                add(mm.next(), FeaturedBadge.MOVIE_NOW)
-                add(best.toMutableList().next(), FeaturedBadge.ACCLAIMED)
-                add(mm.next(), FeaturedBadge.RISING)
-                add(mm.next(), FeaturedBadge.RISING)
-            }
-            HomeFilter.TV -> {
-                add(ss.next(), FeaturedBadge.POPULAR)
-                add(ss.next(), FeaturedBadge.SERIES_NOW)
-                repeat(3) { add(ss.next(), FeaturedBadge.RISING) }
+        val popularMovies = async { movies(popular, FeaturedBadge.POPULAR) }
+        val bestMovies = async { movies(best, FeaturedBadge.ACCLAIMED) }
+        val shows = async {
+            if (filter == HomeFilter.MOVIES) emptyList() else {
+                runCatching { tmdb.discoverTvQuery(key, tvParams).results }.getOrDefault(emptyList())
+                    .filter { !it.isUnwantedOrigin && it.backdrop_path != null }
+                    .map { BillboardPick(MediaType.TV, it.id, FeaturedBadge.POPULAR) }
             }
         }
-        picks.map { pick -> async { runCatching { loadFeatured(pick) }.getOrNull() } }.awaitAll().filterNotNull()
+        interleave(popularMovies.await(), shows.await(), bestMovies.await())
     }
 
-    private suspend fun choosePicks(filter: HomeFilter, hasGoodLinks: suspend (Int, Boolean) -> Boolean?): List<Pick> {
-        val trending = (tmdb.trendingAllWeek(key, 1).results + runCatching { tmdb.trendingAllWeek(key, 2).results }.getOrDefault(emptyList()))
+    /** Una de cada lista por turnos, para que al recortar la reserva quede de todo. */
+    private fun <T> interleave(vararg lists: List<T>): List<T> =
+        (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
+
+    /** [full]: la reserva entera; si no, lo justo para el primer día. */
+    private suspend fun weeklyPool(filter: HomeFilter, full: Boolean, hasGoodLinks: suspend (Int, Boolean) -> Boolean?): List<BillboardPick> {
+        val pages = if (full) 5 else 2
+        val trending = (1..pages).toList()
+            .mapConcurrent(2) { page ->
+                if (page == 1) tmdb.trendingAllWeek(key, 1).results
+                else runCatching { tmdb.trendingAllWeek(key, page).results }.getOrDefault(emptyList())
+            }
+            // Más allá de lo primero de la lista, con pocos votos salen títulos raros y sin traducir.
+            .flatMapIndexed { i, page -> if (i < 2) page else page.filter { it.vote_count >= 50 } }
             .filter { it.media_type == "movie" || it.media_type == "tv" }
             .filterNot { it.isUnwantedOrigin }
             .filter { it.backdrop_path != null && it.poster_path != null }
@@ -129,68 +244,38 @@ class HomeExtrasSource @Inject constructor(
                 }
             }
             .distinctBy { it.media_type + it.id }
-            .let { if (filter != HomeFilter.TV) watchableMovies(it, hasGoodLinks) else it }
-        if (trending.isEmpty()) return emptyList()
-        // La portada del Inicio enseña novedades que ya se pueden ver en casa, no estrenos de cine (a petición del dueño).
-        val newMovies = if (filter == HomeFilter.ALL) {
+            .let { if (filter != HomeFilter.TV) watchableMovies(it, hasGoodLinks, limit = if (full) 24 else 8) else it }
+        // Novedades que ya se pueden ver en casa, no estrenos de cine (a petición del dueño).
+        val newMovies = if (filter == HomeFilter.TV) {
+            emptyList()
+        } else {
             runCatching { tmdb.discoverMovieQuery(key, newMoviesQuery()).results }.getOrDefault(emptyList())
                 .filter { !it.isUnwantedOrigin && it.backdrop_path != null && it.poster_path != null }
-                .take(6)
-                .let { list ->
-                    // Novedades ya en casa según TMDB; además, que tengan algún enlace bueno.
-                    val ok = coroutineScope { list.map { m -> async { hasGoodLinks(m.id, false) != false } }.awaitAll() }
-                    list.filterIndexed { i, _ -> ok[i] }
-                }
-        } else {
-            emptyList()
+                .take(if (full) 12 else 6)
+                // Novedades ya en casa según TMDB; además, que tengan algún enlace bueno.
+                .mapConcurrent(if (full) 2 else 6) { m -> m.takeIf { hasGoodLinks(m.id, false) != false } }
+                .filterNotNull()
         }
-
-        val today = isoDate(Date())
-        val recentLimit = isoDate(Date(System.currentTimeMillis() - 60L * 24 * 3600 * 1000))
-        val used = HashSet<String>()
-        val picks = ArrayList<Pick>()
-        fun add(dto: TmdbSearchResultDto?, badge: FeaturedBadge) {
-            if (dto == null || !used.add(dto.media_type + dto.id)) return
-            picks += Pick(if (dto.media_type == "tv") MediaType.TV else MediaType.MOVIE, dto.id, badge)
+        val acclaimed = trending.filter { it.vote_count >= 300 }.sortedByDescending { it.vote_average }.take(6).toSet()
+        return newMovies.map { BillboardPick(MediaType.MOVIE, it.id, FeaturedBadge.NEW) } + trending.map {
+            BillboardPick(
+                type = if (it.media_type == "tv") MediaType.TV else MediaType.MOVIE,
+                id = it.id,
+                badge = if (it in acclaimed) FeaturedBadge.ACCLAIMED else FeaturedBadge.POPULAR,
+            )
         }
-        fun dateOf(d: TmdbSearchResultDto) = (d.release_date ?: d.first_air_date).orEmpty()
-        fun unused(predicate: (TmdbSearchResultDto) -> Boolean) =
-            trending.firstOrNull { it.media_type + it.id !in used && predicate(it) }
-
-        fun addNewMovie(badge: FeaturedBadge): Boolean {
-            val movie = newMovies.firstOrNull { "movie${it.id}" !in used } ?: return false
-            used += "movie${movie.id}"
-            picks += Pick(MediaType.MOVIE, movie.id, badge)
-            return true
-        }
-
-        if (!addNewMovie(FeaturedBadge.NEW)) add(unused { dateOf(it) in recentLimit..today }, FeaturedBadge.NEW)
-        add(unused { true }, FeaturedBadge.POPULAR)
-        when (filter) {
-            HomeFilter.ALL -> {
-                add(unused { it.media_type == "tv" }, FeaturedBadge.SERIES_NOW)
-                if (!addNewMovie(FeaturedBadge.MOVIE_NOW)) add(unused { it.media_type == "movie" }, FeaturedBadge.MOVIE_NOW)
-            }
-            // Películas y Series también llevan 5 en la portada, como el Inicio (antes 4).
-            else -> repeat(2) { add(unused { true }, FeaturedBadge.RISING) }
-        }
-        add(
-            trending.filter { it.media_type + it.id !in used && it.vote_count >= 300 }.maxByOrNull { it.vote_average },
-            FeaturedBadge.ACCLAIMED,
-        )
-        return picks.take(5)
     }
 
     /**
      * Fuera de la portada las películas sin enlaces buenos (solo en cines o en grabación de cine), a petición del
      * dueño. Las recientes (último año) se deciden por sus enlaces: si los hay, aunque sea en inglés, valen, diga lo
      * que diga TMDB. Si no se pueden mirar, manda lo que dice TMDB de los estrenos. Las antiguas se dan por buenas.
-     * Se miran pocas (las primeras de la lista), una vez por semana: la portada se elige una vez por semana.
+     * Se miran solo las primeras de la lista, una vez por semana, al preparar la reserva de portadas.
      */
     private suspend fun watchableMovies(
         titles: List<TmdbSearchResultDto>,
         hasGoodLinks: suspend (Int, Boolean) -> Boolean?,
-        limit: Int = 8,
+        limit: Int,
     ): List<TmdbSearchResultDto> {
         val yearAgo = isoDate(Date(System.currentTimeMillis() - 365L * 24 * 3600 * 1000))
         val movies = titles.filter { it.media_type == "movie" }
@@ -199,17 +284,13 @@ class HomeExtrasSource @Inject constructor(
         // Recién estrenada en cines (menos de 45 días) y TMDB sin salida en casa: no hay copias buenas, aunque digan
         // «1080p» (son grabaciones de cine con otra etiqueta). Ni se miran los enlaces.
         val freshLimit = isoDate(Date(System.currentTimeMillis() - 45L * 24 * 3600 * 1000))
-        val verdict = coroutineScope {
-            recent.map { m ->
-                async {
-                    val cinema = m !in byTmdb
-                    m.id to when {
-                        cinema && !m.release_date.isNullOrBlank() && m.release_date!! >= freshLimit -> false
-                        else -> hasGoodLinks(m.id, cinema)
-                    }
-                }
-            }.awaitAll().toMap()
-        }
+        val verdict = recent.mapConcurrent(if (limit > 8) 2 else 8) { m ->
+            val cinema = m !in byTmdb
+            m.id to when {
+                cinema && !m.release_date.isNullOrBlank() && m.release_date!! >= freshLimit -> false
+                else -> hasGoodLinks(m.id, cinema)
+            }
+        }.toMap()
         return titles.filter { t ->
             when {
                 t.media_type != "movie" -> true
@@ -221,11 +302,11 @@ class HomeExtrasSource @Inject constructor(
         }
     }
 
-    private suspend fun loadFeatured(pick: Pick): FeaturedItem? {
+    private suspend fun loadFeatured(pick: BillboardPick): FeaturedItem? {
         return if (pick.type == MediaType.MOVIE) loadFeaturedMovie(pick) else loadFeaturedSeries(pick)
     }
 
-    private suspend fun loadFeaturedMovie(pick: Pick): FeaturedItem? {
+    private suspend fun loadFeaturedMovie(pick: BillboardPick): FeaturedItem? {
         val d = tmdb.movieDetails(pick.id, key, append = "images,release_dates")
         return FeaturedItem(
             item = CatalogItem(
@@ -248,7 +329,7 @@ class HomeExtrasSource @Inject constructor(
         )
     }
 
-    private suspend fun loadFeaturedSeries(pick: Pick): FeaturedItem? {
+    private suspend fun loadFeaturedSeries(pick: BillboardPick): FeaturedItem? {
         val d = tmdb.tvDetails(pick.id, key, append = "images,content_ratings,external_ids")
         val seasons = d.seasons.count { it.season_number > 0 }.takeIf { it > 0 } ?: d.number_of_seasons
         return FeaturedItem(
@@ -271,23 +352,6 @@ class HomeExtrasSource @Inject constructor(
             certification = tvCertification(d.content_ratings),
         )
     }
-
-    private fun readPicks(raw: String?, week: String): List<Pick>? {
-        if (raw == null) return null
-        val parts = raw.split('|')
-        if (parts.size < 2 || parts[0] != week) return null
-        return parts.drop(1).mapNotNull { token ->
-            val (type, id, badge) = token.split(':').takeIf { it.size == 3 } ?: return@mapNotNull null
-            Pick(
-                type = runCatching { MediaType.valueOf(type) }.getOrNull() ?: return@mapNotNull null,
-                id = id.toIntOrNull() ?: return@mapNotNull null,
-                badge = runCatching { FeaturedBadge.valueOf(badge) }.getOrNull() ?: return@mapNotNull null,
-            )
-        }.takeIf { it.isNotEmpty() }
-    }
-
-    private fun writePicks(week: String, picks: List<Pick>) =
-        week + "|" + picks.joinToString("|") { "${it.type.name}:${it.id}:${it.badge.name}" }
 
     private fun weekKey(): String {
         val c = Calendar.getInstance(Locale("es", "ES"))
@@ -705,6 +769,13 @@ class HomeExtrasSource @Inject constructor(
     private fun isoDate(date: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
 
     private companion object {
+        /** Reserva de portadas: unos 6 días sin repetir. */
+        const val POOL_SIZE = 30
+        const val MIN_POOL = 10
+        /** Lo que se recuerda de cuándo salió cada título. */
+        const val SHOWN_DAYS = 60L
+        /** Preparar la reserva espera a que la intro y la entrada hayan terminado. */
+        const val PREPARE_DELAY_MS = 20_000L
         const val PAGE_SIZE = 20
         /** 100 títulos por fila como mucho (Ajustes): 5 páginas de TMDB. */
         const val MAX_CATEGORY_PAGES = 5
@@ -723,11 +794,4 @@ class HomeExtrasSource @Inject constructor(
             "vote_count.gte" to "300",
         )
     }
-}
-
-/** Si la primera de [items] es [other], pasa al final (las demás conservan su orden). */
-internal fun <T> avoidSameFirst(items: List<T>, other: T?, same: (T, T) -> Boolean): List<T> {
-    val first = items.firstOrNull() ?: return items
-    if (other == null || items.size < 2 || !same(first, other)) return items
-    return items.drop(1) + first
 }
