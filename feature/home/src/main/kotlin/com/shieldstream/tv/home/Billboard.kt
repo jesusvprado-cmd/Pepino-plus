@@ -344,10 +344,12 @@ internal fun CategoryChips(
     // Cada vez que se entra en la pestaña (a petición del dueño), el cursor cae en «Seguir viendo» si tienes algo a
     // medias; si no, en «Novedades películas» (Inicio) o «Estrenos 2026» (Películas); si no está, en la primera. Solo
     // al volver de una categoría o un apartado con Atrás sigue en la que dejaste ([LocalTabVisit] no cambia).
+    val january = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY
     val preferred = listOf(
         "section_${HomeSection.CONTINUE.name}",
         "section_${HomeSection.NEW_MOVIES.name}",
-        "category_${Category.NEW_RELEASES.name}",
+        // En enero los estrenos del año nuevo aún no se pueden ver en casa: la carpeta con contenido es la del año pasado.
+        "category_${(if (january) Category.LAST_YEAR_RELEASES else Category.NEW_RELEASES).name}",
     )
     val start = preferred.firstNotNullOfOrNull { key -> entries.indexOfFirst { it.key == key }.takeIf { it >= 0 } } ?: 0
     key(entries.map { it.key }, LocalTabVisit.current) {

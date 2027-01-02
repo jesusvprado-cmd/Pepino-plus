@@ -33,6 +33,8 @@ enum class Category(val forMovies: Boolean = true, val forTv: Boolean = true) {
     SPANISH,
     /** Películas estrenadas este año (el título lleva el año: «Estrenos 2026»). */
     NEW_RELEASES(forTv = false),
+    /** Las del año pasado: al cambiar de año, «Estrenos 2026» sigue junto a «Estrenos 2027», que empieza vacía. */
+    LAST_YEAR_RELEASES(forTv = false),
     ACTION,
     ADVENTURE,
     BOOKS,
@@ -58,7 +60,7 @@ enum class Category(val forMovies: Boolean = true, val forTv: Boolean = true) {
     ;
 
     companion object {
-        val DEFAULT_VISIBLE = setOf(PLATFORMS, IN_THEATERS, ACCLAIMED, CLASSICS, DRAMAS, SPANISH, NEW_RELEASES, ACTION, COMEDY, SCIFI, KIDS, FAMILY, DOCUMENTARY)
+        val DEFAULT_VISIBLE = setOf(PLATFORMS, IN_THEATERS, ACCLAIMED, CLASSICS, DRAMAS, SPANISH, NEW_RELEASES, LAST_YEAR_RELEASES, ACTION, COMEDY, SCIFI, KIDS, FAMILY, DOCUMENTARY)
         val DEFAULT_HIDDEN: Set<String> = entries.filterNot { it in DEFAULT_VISIBLE }.map { it.name }.toSet()
 
         val KIDS_SAFE = setOf(KIDS, FAMILY)

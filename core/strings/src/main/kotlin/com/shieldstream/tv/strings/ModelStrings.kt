@@ -20,7 +20,7 @@ val Category.titleResource: Int
         Category.MOODS -> R.string.category_moods
         Category.CRIME -> R.string.category_crime
         Category.SPANISH -> R.string.category_spanish
-        Category.NEW_RELEASES -> R.string.category_new_releases_year
+        Category.NEW_RELEASES, Category.LAST_YEAR_RELEASES -> R.string.category_new_releases_year
         Category.ACTION -> R.string.category_action
         Category.ADVENTURE -> R.string.category_adventure
         Category.BOOKS -> R.string.category_books
@@ -88,12 +88,19 @@ val com.shieldstream.tv.model.SubtitleEdge.labelResource: Int
 
 @Composable
 fun Category.localizedTitle(): String =
-    if (this == Category.NEW_RELEASES) localizedStringResource(titleResource, currentYear()) else localizedStringResource(titleResource)
+    releaseYear()?.let { localizedStringResource(titleResource, it) } ?: localizedStringResource(titleResource)
 
 fun Texts.categoryTitle(category: Category): String =
-    if (category == Category.NEW_RELEASES) get(category.titleResource, currentYear()) else get(category.titleResource)
+    category.releaseYear()?.let { get(category.titleResource, it) } ?: get(category.titleResource)
 
-/** Año actual, para «Estrenos 2026». */
+/** El año de «Estrenos 2027» y «Estrenos 2026»; null en las demás categorías. */
+fun Category.releaseYear(): Int? = when (this) {
+    Category.NEW_RELEASES -> currentYear()
+    Category.LAST_YEAR_RELEASES -> currentYear() - 1
+    else -> null
+}
+
+/** Año actual. */
 fun currentYear(): Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
 
 @Composable

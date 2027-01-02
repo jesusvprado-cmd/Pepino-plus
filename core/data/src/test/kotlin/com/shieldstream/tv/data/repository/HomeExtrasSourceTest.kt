@@ -61,6 +61,25 @@ class HomeExtrasSourceTest {
     }
 
     @Test
+    fun `releases keep a category for this year and another for last year`() = runTest {
+        val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        listOf(Category.NEW_RELEASES to thisYear, Category.LAST_YEAR_RELEASES to thisYear - 1).forEach { (category, year) ->
+            val tmdb = mockk<TmdbApi>()
+            val store = mockk<TokenStore>()
+            val queries = mutableListOf<Map<String, String>>()
+            every { store.tmdbKey } returns "tmdb-key"
+            coEvery { tmdb.discoverMovieQuery("tmdb-key", capture(queries)) } returns TmdbPaginated(
+                results = listOf(TmdbMovieDto(id = 1, poster_path = "/poster.jpg")),
+            )
+            val source = HomeExtrasSource(tmdb, ApplicationProvider.getApplicationContext(), store, mockk<Texts>(relaxed = true))
+
+            assertEquals(4, source.categoryRows(category, HomeFilter.MOVIES).size)
+            assertEquals(setOf(year.toString()), queries.map { it["primary_release_year"] }.toSet())
+            assertEquals(0, source.categoryRows(category, HomeFilter.TV).size)
+        }
+    }
+
+    @Test
     fun `home billboard shows new home releases and leaves out cinema only movies`() = runTest {
         val today = java.time.LocalDate.now().toString()
         fun trending(id: Int, type: String) =

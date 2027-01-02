@@ -754,11 +754,18 @@ private fun ControlsOverlay(
     val barActive = controlFocus == null
     val timeColor = if (barActive) Color.White else AppColors.TextSecondary
     Box(Modifier.fillMaxSize()) {
+        // Oscuro hasta pasar el episodio, que va bajo el logo, y luego se desvanece: sobre escenas claras no se leía.
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(170.dp)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent))),
+                .height(240.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.85f),
+                        0.52f to Color.Black.copy(alpha = 0.6f),
+                        1f to Color.Transparent,
+                    ),
+                ),
         )
         Column(
             Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 28.dp, end = 48.dp),
@@ -779,7 +786,7 @@ private fun ControlsOverlay(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = logoSubtitle,
-                        color = AppColors.TextSecondary,
+                        color = Color.White,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

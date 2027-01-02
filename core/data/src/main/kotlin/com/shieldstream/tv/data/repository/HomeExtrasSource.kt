@@ -2,6 +2,7 @@ package com.shieldstream.tv.data.repository
 
 import com.shieldstream.tv.strings.R as StringsR
 import com.shieldstream.tv.strings.Texts
+import com.shieldstream.tv.strings.releaseYear
 import com.shieldstream.tv.model.Lang
 import android.content.Context
 import android.util.Log
@@ -401,7 +402,7 @@ class HomeExtrasSource @Inject constructor(
         Category.IN_THEATERS -> Spec(null, null)
         Category.HORROR -> Spec(Query("27"), Query(keyword = "horror"))
         Category.SPANISH -> Spec(Query(country = "ES"), Query(country = "ES"))
-        Category.NEW_RELEASES -> Spec(Query(), null)
+        Category.NEW_RELEASES, Category.LAST_YEAR_RELEASES -> Spec(Query(), null)
         Category.ADVENTURE -> Spec(Query("12"), Query("10759"))
         Category.MYSTERY -> Spec(Query("9648"), Query("9648"))
         Category.KIDS -> Spec(Query("16,10751"), Query("10762"))
@@ -426,7 +427,7 @@ class HomeExtrasSource @Inject constructor(
             Category.MOODS -> moodRows(filter, n)
             Category.ACCLAIMED -> acclaimedRows(filter, n)
             Category.CLASSICS -> classicRows(filter, n)
-            Category.NEW_RELEASES -> newReleaseRows(filter, n)
+            Category.NEW_RELEASES, Category.LAST_YEAR_RELEASES -> newReleaseRows(category, filter, n)
             Category.PLATFORMS -> platformRows(filter, n)
             Category.IN_THEATERS -> inTheatersRows(filter, n)
             else -> standardRows(category, filter, n)
@@ -565,7 +566,6 @@ class HomeExtrasSource @Inject constructor(
         )
     }
 
-    /** Estrenos del año en curso: lo más visto, lo mejor valorado y lo último en salir (solo ya estrenadas). */
     /** «En cines» en Películas: lo que está en cartelera en España y lo que llega pronto, como la sección del Inicio. */
     private fun inTheatersRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
@@ -591,9 +591,11 @@ class HomeExtrasSource @Inject constructor(
         )
     }
 
-    private fun newReleaseRows(filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
+    /** Estrenos de este año o del pasado: lo más visto, lo mejor valorado y lo último en salir (solo ya estrenadas). */
+    private fun newReleaseRows(category: Category, filter: HomeFilter, n: Pages): List<Pair<String, suspend () -> List<CatalogItem>>> {
         if (filter == HomeFilter.TV) return emptyList()
-        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()
+        val lastYear = category == Category.LAST_YEAR_RELEASES
+        val year = category.releaseYear().toString()
         val today = isoDate(Date())
         val base = mapOf("primary_release_year" to year, "primary_release_date.lte" to today)
         val en = com.shieldstream.tv.model.Lang.isEnglish
@@ -605,7 +607,10 @@ class HomeExtrasSource @Inject constructor(
             (if (en) "Best rated" else "Mejor valorados") to suspend {
                 movies(Query(), base + mapOf("sort_by" to "vote_average.desc", "vote_count.gte" to "100"), 1, 1, n.single)
             },
-            (if (en) "Just released" else "Recién estrenados") to suspend {
+            when {
+                lastYear -> if (en) "Late in the year" else "Los últimos del año"
+                else -> if (en) "Just released" else "Recién estrenados"
+            } to suspend {
                 movies(Query(), base + mapOf("sort_by" to "primary_release_date.desc", "vote_count.gte" to "10"), 1, 1, n.single)
             },
             texts.get(StringsR.string.data_more_to_discover) to suspend {

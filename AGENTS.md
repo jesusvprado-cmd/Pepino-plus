@@ -299,7 +299,7 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   drop them (`withoutCinemaOnly`, `ReleaseWindowRepository.window`). OK
   opens the section's rows in place (`RowsBrowser`, like a category; Back returns to the roulette). Películas and
   Series keep the genre categories. Every time you enter Inicio, Películas or Series the roulette cursor lands on «Seguir viendo»
-  when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos 2026» (Películas), else the first
+  when something is half-watched, else «Novedades películas» (Inicio) or «Estrenos» of the year (Películas; in January, last year's), else the first
   entry (`LocalTabVisit`); only coming back from a category, a section or Details keeps the one you left. Only Inicio asks TMDB for rows (`CatalogRepository.getHome`);
   the other tabs and kids profiles get none.
 - «Aclamadas» in Películas and Series has three really different rows, not one list cut in pages: «De todos los
@@ -307,7 +307,8 @@ Pepino+ follows the look of Pepino IPTV, the owner's other app. All colors and t
   descubrir» (≥ 7.5 with few votes); each row drops the titles of the rows above (`SharedRow`). Row names never repeat
   the category word («Aclamadas · Series aclamadas» was removed). The same goes for every category: the name goes in
   front once («Estrenos 2026 · Más vistos»), never again in the row title. «Clásicas» goes by era (Edad de oro up to
-  1959, Años 60 y 70, Años 80 y 90; ≥ 7.5), so no film repeats.
+  1959, Años 60 y 70, Años 80 y 90; ≥ 7.5), so no film repeats. «Estrenos» has two categories whose year is worked out
+  by itself: this year (`NEW_RELEASES`) and last year (`LAST_YEAR_RELEASES`), since the new one starts the year empty.
 - «Plataformas» (`Category.PLATFORMS`) is the first category in Películas and Series, not in Inicio (the owner did not
   want movies and series mixed): one row per platform (Netflix, Prime Video, Max, Disney+, Apple TV+) with the most
   popular titles included in the subscription in Spain (`watch_region=ES`, flatrate). Names only, no logos. A title shows in
